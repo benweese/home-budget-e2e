@@ -12,7 +12,8 @@
 		"lint": "eslint .",
 		"typecheck": "tsc --noEmit -p .",
 		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format:check": "prettier --check .",
+		"prepare": "git config core.hooksPath .githooks || true"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "4.14.1",

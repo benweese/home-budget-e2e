@@ -27,6 +27,10 @@ Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`; `@iphone-
 the project). Accessibility scans use [playwright-test-commons](https://github.com/benweese/playwright-test-commons)'
 `expectNoA11yViolations`. Every run prints the home-budget commit it tested.
 
+Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs gitleaks
+(pinned 8.30.0, the Fedora 44 package: `sudo dnf install gitleaks`) on the staged changes, then the privacy plugin's hook if
+installed. A finding blocks the commit; never use `--no-verify`. gitleaks also runs in CI.
+
 ## Claude Code
 
 The repo uses the [benweese plugins](https://github.com/benweese/claude-plugins): qa, docs, workflow,
