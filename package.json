@@ -13,7 +13,7 @@
 		"typecheck": "tsc --noEmit -p .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
-		"prepare": "git config core.hooksPath .githooks || true"
+		"prepare": "git config core.hooksPath .githooks || echo \"warning: could not set core.hooksPath; run: git config core.hooksPath .githooks\" >&2"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "4.14.1",

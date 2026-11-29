@@ -27,10 +27,12 @@ Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`; `@iphone-
 the project). Accessibility scans use [playwright-test-commons](https://github.com/benweese/playwright-test-commons)'
 `expectNoA11yViolations`. Every run prints the home-budget commit it tested.
 
-Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs gitleaks
-(pinned 8.30.0, the Fedora 44 package: `sudo dnf install gitleaks`) on the staged changes, then the privacy plugin's hook if
-installed. A finding blocks the commit; never use `--no-verify`. gitleaks also runs in CI. CI pins gitleaks 8.30.1 in its own image. `core.hooksPath` applies to every branch: on a branch made before
-`.githooks/` existed, no pre-commit hook runs at all (not even the privacy scan), so rebase or merge main first.
+Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs
+gitleaks on the staged changes, then the privacy plugin's hook if installed. A finding blocks the commit;
+never use `--no-verify`. Install gitleaks with `sudo dnf install gitleaks` (Fedora), `brew install gitleaks`
+(macOS) or a release binary (https://github.com/gitleaks/gitleaks/releases). Any 8.30 or newer is fine
+locally; CI pins its exact image. `core.hooksPath` applies to every branch: on a branch made before
+`.githooks/` existed, no pre-commit hook runs at all (not even the privacy scan), so merge main first.
 
 ## Claude Code
 
