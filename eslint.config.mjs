@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
+import security from "eslint-plugin-security";
 import playwright from "eslint-plugin-playwright";
 import globals from "globals";
 import tseslint from "typescript-eslint";
@@ -8,6 +9,8 @@ export default tseslint.config(
 	{ ignores: ["node_modules/", "playwright-report/", "test-results/"] },
 	js.configs.recommended,
 	tseslint.configs.strictTypeChecked,
+	// Security rules, alongside CodeQL.
+	security.configs.recommended,
 	{ languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } } },
 	{ files: ["tests/**/*.ts"], ...playwright.configs["flat/recommended"] },
 	{

@@ -1,8 +1,8 @@
 # home-budget-e2e
 
-Public (audit passed 2026-11-27; secret scanning + push protection on). Playwright end-to-end and
-accessibility tests for [home-budget](https://github.com/benweese/home-budget) (iPhone, iPad, desktop). Read
-README.md first.
+Public (audit passed 2026-11-27; secret scanning + push protection on; code scanning on via CodeQL).
+Playwright end-to-end and accessibility tests for [home-budget](https://github.com/benweese/home-budget)
+(iPhone, iPad, desktop). Read README.md first.
 
 ## Rules
 
@@ -28,7 +28,7 @@ README.md first.
 
 ## Workflow
 
-- PR titles are Conventional Commits; squash merge only.
+- PR titles are Conventional Commits; CI green before merge; squash merge only.
 - Claude plugins (benweese marketplace): qa (test-file hook + auto review on, `.claude/qa.json`), docs,
   workflow, accessibility, privacy, guardrails — see README.
 - `.claude/board.json` and `.claude/qa/` (saved requirements) are local only (gitignored); never commit them.
