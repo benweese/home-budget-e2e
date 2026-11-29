@@ -174,3 +174,11 @@ vite.config.ts.timestamp-*
 playwright-report/
 test-results/
 blob-report/
+
+# Real data never goes in git (docs: Security baseline): spreadsheets and exports.
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods
+exports/
