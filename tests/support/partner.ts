@@ -25,11 +25,33 @@ export interface OpenOptions {
 	readonly now: (typeof NOW)[keyof typeof NOW];
 }
 
-/** Opens a page of the app as a person at a pinned moment, and waits until it has loaded. */
-export async function openSpend(page: Page, { as, now }: OpenOptions): Promise<void> {
-	await page.goto(`/spend?login=${as}&now=${encodeURIComponent(now)}`);
-	await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
+/** Opens a page of the app as a person at a pinned moment, and waits until its heading shows. */
+export async function openPage(
+	page: Page,
+	path: "/spend" | "/dashboard" | "/reconcile",
+	{ as, now }: OpenOptions,
+	heading: string,
+): Promise<void> {
+	await page.goto(`${path}?login=${as}&now=${encodeURIComponent(now)}`);
+	await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+}
+
+/** Opens Partner's page and waits until it has loaded. */
+export async function openSpend(page: Page, options: OpenOptions): Promise<void> {
+	await openPage(page, "/spend", options, "Can I spend this?");
 	await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
+}
+
+/** Opens the dashboard (Gomez's own, or what Morticia gets of it) and waits until it has loaded. */
+export async function openDashboard(page: Page, options: OpenOptions): Promise<void> {
+	await openPage(page, "/dashboard", options, "Dashboard");
+	await expect(page.getByRole("heading", { level: 2, name: "At a glance" })).toBeVisible();
+}
+
+/** Opens the Reconcile page as the admin on a screen wide enough for it, and waits until it has loaded. */
+export async function openReconcile(page: Page, options: OpenOptions): Promise<void> {
+	await openPage(page, "/reconcile", options, "Reconcile");
+	await expect(page.getByRole("heading", { level: 2, name: "Last run" })).toBeVisible();
 }
 
 export interface Purchase {
@@ -102,18 +124,25 @@ export function secondContext(
 
 const base64url = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 
+/** The stub login token the local Worker accepts (unsigned; it only exists under `AUTH_MODE=stub`). */
+export const stubToken = (as: Person): string =>
+	`${base64url({ alg: "none", typ: "JWT" })}.${base64url({ sub: `dev-${as}`, iss: "stub", stub: true })}.${base64url("unsigned")}`;
+
+/** The headers for a call straight to the local Worker as a person at a pinned moment (none for no login). */
+export const apiHeaders = (as: Person | undefined, now: OpenOptions["now"]): Record<string, string> => ({
+	"X-Now": now,
+	...(as === undefined ? {} : { "Cf-Access-Jwt-Assertion": stubToken(as) }),
+});
+
 /**
- * Reads Partner's snapshot straight from the local Worker as a person, at a pinned moment, with the stub login the local
- * Worker accepts (an unsigned token: it only exists under `AUTH_MODE=stub`). For checking what is really stored.
+ * Reads Partner's snapshot straight from the local Worker as a person, at a pinned moment. For checking what is really
+ * stored.
  */
 export async function apiSnapshot(
 	page: Page,
 	{ as, now }: OpenOptions,
 ): Promise<{ ledger: { entries: { id: string; note: string }[] } }> {
-	const token = `${base64url({ alg: "none", typ: "JWT" })}.${base64url({ sub: `dev-${as}`, iss: "stub", stub: true })}.${base64url("unsigned")}`;
-	const response = await page.request.get("/api/snapshot/partner", {
-		headers: { "Cf-Access-Jwt-Assertion": token, "X-Now": now },
-	});
+	const response = await page.request.get("/api/snapshot/partner", { headers: apiHeaders(as, now) });
 	expect(response.ok()).toBe(true);
 	return (await response.json()) as { ledger: { entries: { id: string; note: string }[] } };
 }

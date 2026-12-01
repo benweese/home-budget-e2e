@@ -26,6 +26,18 @@ const run = (command: string, args: string[], cwd: string): string =>
 		env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" },
 	});
 
+/** Temporary folders this process made and hasn't removed: removed on exit or interrupt too. */
+const tempDirs = new Set<string>();
+const makeTempDir = (prefix: string): string => {
+	const dir = mkdtempSync(path.join(os.tmpdir(), prefix));
+	tempDirs.add(dir);
+	return dir;
+};
+const removeTempDir = (dir: string): void => {
+	rmSync(dir, { recursive: true, force: true });
+	tempDirs.delete(dir);
+};
+
 export interface Template {
 	/** The seeded database's folder (`--persist-to`). */
 	readonly state: string;
@@ -34,16 +46,24 @@ export interface Template {
 
 /**
  * Migrates and seeds a local database into a new temporary folder: the app's own Addams seed (with the stub logins),
- * plus `venmo-payments.sql`.
+ * plus `venmo-payments.sql`. With `demo`, the app's local Reconcile demo rows too (`npm run db:seed:demo:local` in the
+ * app: three Didn't post, one Drop this?, one Not at bank) and `reconcile-history.sql` (30 older runs), which only the
+ * Reconcile tests want.
  */
-export function buildTemplate(): Template {
-	const dir = mkdtempSync(path.join(os.tmpdir(), "hb-e2e-db-"));
+export function buildTemplate({ demo = false }: { demo?: boolean } = {}): Template {
+	const dir = makeTempDir("hb-e2e-db-");
 	const state = path.join(dir, "state");
 	const cwd = workerDir();
 	run("node", ["scripts/write-seed-sql.mjs"], cwd);
 	const seed = readFileSync(path.join(cwd, ".wrangler/seed.sql"), "utf8");
 	const sqlFile = path.join(dir, "seed.sql");
-	writeFileSync(sqlFile, `${seed}\n${readFileSync(path.join(here, "venmo-payments.sql"), "utf8")}`);
+	let sql = `${seed}\n${readFileSync(path.join(here, "venmo-payments.sql"), "utf8")}`;
+	if (demo) {
+		run("node", ["scripts/write-demo-sql.mjs"], cwd);
+		sql += `\n${readFileSync(path.join(cwd, ".wrangler/demo-reconcile.sql"), "utf8")}`;
+		sql += `\n${readFileSync(path.join(here, "reconcile-history.sql"), "utf8")}`;
+	}
+	writeFileSync(sqlFile, sql);
 	const wrangler = (...args: string[]): string =>
 		run("npx", ["--no-install", "wrangler", "d1", ...args, "DB", "--local", "--persist-to", state], cwd);
 	wrangler("migrations", "apply");
@@ -51,7 +71,7 @@ export function buildTemplate(): Template {
 	return {
 		state,
 		remove: () => {
-			rmSync(dir, { recursive: true, force: true });
+			removeTempDir(dir);
 		},
 	};
 }
@@ -87,6 +107,7 @@ const killGroup = (child: ChildProcess, signal: NodeJS.Signals): void => {
 };
 const killAll = (): void => {
 	for (const child of running) killGroup(child, "SIGKILL");
+	for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 };
 process.once("exit", killAll);
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
@@ -107,7 +128,7 @@ const exited = (child: ChildProcess): Promise<void> =>
 
 /** Starts a Worker on its own copy of the template database and waits until it answers. */
 export async function startLocalServer(template: Template): Promise<LocalServer> {
-	const dir = mkdtempSync(path.join(os.tmpdir(), "hb-e2e-run-"));
+	const dir = makeTempDir("hb-e2e-run-");
 	const state = path.join(dir, "state");
 	mkdirSync(state);
 	cpSync(template.state, state, { recursive: true });
@@ -155,7 +176,7 @@ export async function startLocalServer(template: Template): Promise<LocalServer>
 		await Promise.race([exited(child), new Promise((resolve) => setTimeout(resolve, 5000))]);
 		killGroup(child, "SIGKILL");
 		running.delete(child);
-		rmSync(dir, { recursive: true, force: true });
+		removeTempDir(dir);
 	};
 	for (let i = 0; i < 240; i++) {
 		if (failure !== undefined || child.exitCode !== null) break;

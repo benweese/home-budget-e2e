@@ -10,11 +10,12 @@ const PORT = Number(process.env.APP_PORT ?? 8787);
 const baseURL = `http://127.0.0.1:${String(PORT)}`;
 
 /**
- * The Partner's-page tests (tests/partner-*.spec.ts) need the app built for a local Worker (`npm run app:build:local`)
- * and start Workers of their own, so they are not part of a plain `npm test`: set E2E_LOCAL_WORKER=1 to add them as
- * the partner-iphone / partner-ipad / partner-desktop projects (same devices and tags as the three above).
+ * The tests for Partner's page, the dashboard and Reconcile (tests/partner-*, dashboard-*, reconcile-*, roles-* and
+ * screens-*.spec.ts) need the app built for a local Worker (`npm run app:build:local`) and start Workers of their own, so
+ * they are not part of a plain `npm test`: set E2E_LOCAL_WORKER=1 to add them as the partner-iphone / partner-ipad /
+ * partner-desktop projects (same devices and tags as the three above; named for the first of these specs).
  */
-const PARTNER = /partner-.*\.spec\.ts$/;
+const PARTNER = /(partner|dashboard|reconcile|roles|screens)-.*\.spec\.ts$/;
 const partnerProjects =
 	process.env.E2E_LOCAL_WORKER === "1"
 		? [

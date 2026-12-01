@@ -22,10 +22,11 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 - `playwright.config.ts`: projects iphone / ipad (WebKit) and desktop (Chromium); `webServer` starts home-budget's
   `wrangler dev` from `APP_DIR` (default `../home-budget`, built first). Device-only tests use the
   `@iphone-only` / `@desktop-only` tags (no `test.skip`). Number new tests after the highest `#NNNN`.
-- `@partner` tests (Partner's page) are local-only until the API-backed Undo / Recently added / Move money stack is merged:
-  `E2E_LOCAL_WORKER=1` adds the `partner-*` projects, on the app built with `npm run app:build:local`; they start their
-  own local Workers (`tests/support/`): `test` reads only, `testWrites` gets a fresh Worker and database per test. Pin `now`
-  in every test.
+- `@partner`, `@dashboard`, `@reconcile` and `@roles` tests (`partner-*`, `dashboard-*`, `reconcile-*`, `roles-*`, `screens-*` specs) are
+  local-only until the API-backed Undo / Recently added / Move money / Reconcile stack is merged: `E2E_LOCAL_WORKER=1` adds the
+  `partner-*` projects, on the app built with `npm run app:build:local`; they start their own local Workers (`tests/support/`):
+  `test` / `testDemo` read only, `testWrites` / `testDemoWrites` get a fresh Worker and database per test (the Demo ones add the app's
+  Reconcile demo rows). Pin `now` in every test. Reconcile is desktop-only: tag its page tests `@desktop-only`, its phone card `@iphone-only`.
 - WebKit isn't supported on every Linux distro: use `npm run test:docker` (image pinned in
   `.github/docker/playwright`, must match `@playwright/test`).
 - Before every PR: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (or test:docker).
