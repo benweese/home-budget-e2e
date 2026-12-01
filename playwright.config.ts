@@ -25,6 +25,8 @@ export default defineConfig({
 	testDir: "./tests",
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
+	// A broken build stops the run early in CI instead of timing out test after test (minutes cost money).
+	maxFailures: process.env.CI ? 10 : 0,
 	retries: 0,
 	reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
 	globalSetup: "./tests/global-setup.ts",
