@@ -98,11 +98,16 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-full-${{ env.FULL }}
       # The system libraries are not in the cache, so they are installed every time; the download is skipped on a hit.
-      - run: npx playwright install-deps $BROWSERS
+      - run: |
+          # Word splitting is wanted: BROWSERS is a list ("chromium" or "chromium webkit").
+          # shellcheck disable=SC2086
+          npx playwright install-deps $BROWSERS
         env:
           BROWSERS: ${{ steps.browsers.outputs.list }}
       # On a cache hit the browsers are already there and this only checks. Chromium comes as the headless shell.
-      - run: npx playwright install --only-shell $BROWSERS
+      - run: |
+          # shellcheck disable=SC2086
+          npx playwright install --only-shell $BROWSERS
         env:
           BROWSERS: ${{ steps.browsers.outputs.list }}
       - name: Save the browsers
