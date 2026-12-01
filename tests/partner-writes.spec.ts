@@ -3,7 +3,9 @@ import {
 	envelopeCard,
 	moveForm,
 	NOW,
+	apiSnapshot,
 	openSpend,
+	secondContext,
 	recentRow,
 	recentlyAdded,
 	verdict,
@@ -69,6 +71,22 @@ test.describe("Partner's page: adding", { tag: "@partner" }, () => {
 		await expect(recentRow(page, "tea tin")).toContainText("Mon, Nov 30");
 		await expect(envelopeCard(page, "Groceries")).toContainText("$127.60 left");
 	});
+
+	test("#0052 Add it after No thanks: the money is added where it was checked and nothing is pulled", async ({
+		page,
+	}) => {
+		await check(page, { amount: "150", what: "party food", envelope: "Groceries" });
+		await page.getByRole("button", { name: "No thanks" }).click();
+		await page.getByRole("button", { name: "Add it" }).click();
+		await expect(page.getByText('Added $150.00 for "party food" on Thu, Dec 3')).toBeVisible();
+		await expect(recentRow(page, "party food")).toBeVisible();
+		// No money moved between envelopes: Shopping and Eating out keep what they had.
+		await expect(envelopeCard(page, "Shopping")).toContainText("$58.00 left");
+		await expect(envelopeCard(page, "Eating out")).toContainText("$48.50 left");
+		await page.reload();
+		await expect(envelopeCard(page, "Shopping")).toContainText("$58.00 left");
+		await expect(envelopeCard(page, "Eating out")).toContainText("$48.50 left");
+	});
 });
 
 test.describe("Partner's page: Needs a note", { tag: "@partner" }, () => {
@@ -90,6 +108,10 @@ test.describe("Partner's page: Needs a note", { tag: "@partner" }, () => {
 		await page.reload();
 		await expect(notes.getByRole("listitem")).toHaveCount(1);
 		await expect(notes.getByRole("textbox", { name: /received \$65\.00/ })).toBeVisible();
+		// What is stored: the app's words for it, "Venmo - <what>", on that one payment and no other.
+		const { ledger } = await apiSnapshot(page, { as: "morticia", now: NOW.thursday });
+		expect(ledger.entries.find((e) => e.id === "pay-locked")?.note).toBe("Venmo - swim goggles");
+		expect(ledger.entries.find((e) => e.id === "pay-received")?.note).toBe("Venmo payment");
 	});
 });
 
@@ -129,9 +151,9 @@ test.describe("Partner's page: moving money", { tag: "@partner" }, () => {
 		page,
 		browser,
 		baseURL,
-	}) => {
+	}, testInfo) => {
 		// A second tab (same person) takes all but $8.00 out of Shopping while this page still shows $58.00.
-		const other = await browser.newContext({ baseURL: baseURL ?? "" });
+		const other = await secondContext(browser, testInfo, baseURL);
 		try {
 			const second = await other.newPage();
 			await openSpend(second, { as: "morticia", now: NOW.thursday });
@@ -205,11 +227,11 @@ test.describe("Partner's page: Undo", { tag: "@partner" }, () => {
 		page,
 		browser,
 		baseURL,
-	}) => {
+	}, testInfo) => {
 		await check(page, { amount: "12", what: "oolong tea", envelope: "Groceries" });
 		await page.getByRole("button", { name: "Add it" }).click();
 		await expect(recentRow(page, "oolong tea")).toBeVisible();
-		const other = await browser.newContext({ baseURL: baseURL ?? "" });
+		const other = await secondContext(browser, testInfo, baseURL);
 		try {
 			const second = await other.newPage();
 			await openSpend(second, { as: "morticia", now: NOW.thursday });
@@ -227,11 +249,11 @@ test.describe("Partner's page: Undo", { tag: "@partner" }, () => {
 		await expect(recentRow(page, "oolong tea")).toHaveCount(0);
 	});
 
-	test("#0034 the admin can undo what the Member added", async ({ page, browser, baseURL }) => {
+	test("#0034 the admin can undo what the Member added", async ({ page, browser, baseURL }, testInfo) => {
 		await check(page, { amount: "12", what: "oolong tea", envelope: "Groceries" });
 		await page.getByRole("button", { name: "Add it" }).click();
 		await expect(recentRow(page, "oolong tea")).toBeVisible();
-		const other = await browser.newContext({ baseURL: baseURL ?? "" });
+		const other = await secondContext(browser, testInfo, baseURL);
 		try {
 			const admin = await other.newPage();
 			await openSpend(admin, { as: "gomez", now: NOW.thursday });
@@ -245,5 +267,21 @@ test.describe("Partner's page: Undo", { tag: "@partner" }, () => {
 		await page.reload();
 		await expect(recentRow(page, "oolong tea")).toHaveCount(0);
 		await expect(envelopeCard(page, "Groceries")).toContainText("$127.60 left");
+	});
+});
+
+test.describe("Partner's page: the admin's Undo", { tag: "@partner" }, () => {
+	test("#0041 the admin can undo his own entry; the Member's bank-locked one has no Undo", async ({
+		page,
+	}) => {
+		await openSpend(page, { as: "gomez", now: NOW.thursday });
+		await expect(recentRow(page, "Hemlock & Co.").getByRole("button", { name: /Undo/ })).toHaveCount(0);
+		await expect(recentRow(page, "Hemlock & Co.")).toContainText("it can't be undone");
+		await recentRow(page, "Model Rail Emporium")
+			.getByRole("button", { name: /^Undo Model Rail Emporium/ })
+			.click();
+		await expect(recentRow(page, "Model Rail Emporium")).toHaveCount(0);
+		await page.reload();
+		await expect(recentRow(page, "Model Rail Emporium")).toHaveCount(0);
 	});
 });

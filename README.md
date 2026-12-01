@@ -9,15 +9,6 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 Needs Node 24 and a built [home-budget](https://github.com/benweese/home-budget) checkout next to this repo
 (`npm ci && npm run app:build` there). Playwright starts its `wrangler dev` itself; nothing touches production.
 
-The Partner's-page tests (`@partner`) need the app built for the local Worker instead: `npm run app:build:local` in
-the home-budget checkout (the API data source, the stub login and the pinned clock; that build exists only for
-local runs). Each test pins its own "now" in the address (`?now=`) and signs in as Gomez (admin) or Morticia (member)
-with `?login=`. They start their own local Workers on their own copy of the seeded database (made once per run by
-global setup in a temporary folder): one shared Worker per Playwright worker for tests that only read, and a new
-one per test for tests that write (Add it, Undo, Move money, Save note). Nothing is left behind in the home-budget
-checkout except its gitignored `.wrangler/seed.sql`. The extra Venmo rows for "Needs a note" are in
-`tests/support/venmo-payments.sql`.
-
 ```sh
 npm ci
 npm test                 # all projects: iphone (WebKit), ipad (WebKit), desktop (Chromium)
@@ -32,9 +23,35 @@ APP_DIR=/path/to/home-budget npm test
 | `ipad`    | iPad Pro 11 (WebKit) | smoke, axe, 2-column layout                               |
 | `desktop` | Chromium, 1280×800   | smoke, axe, forced colours, 3-column layout               |
 
-Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`; `@iphone-only` / `@desktop-only` pick
+Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@partner`; `@iphone-only` / `@desktop-only` pick
 the project). Accessibility scans use [playwright-test-commons](https://github.com/benweese/playwright-test-commons)'
 `expectNoA11yViolations`. Every run prints the home-budget commit it tested.
+
+### Partner's-page tests (`@partner`): local only for now
+
+`tests/partner-*.spec.ts` are **not** part of a plain `npm test` or of the `e2e` workflow yet. They need two things the
+default run doesn't have:
+
+- home-budget built for the local Worker: `npm run app:build:local` there (the API data source, the stub login and the
+  pinned clock; that build exists only for local runs), on a checkout that has the API-backed Undo, Recently added and
+  Move money (its pull request and the stack under it) merged or checked out;
+- `E2E_LOCAL_WORKER=1`, which adds the `partner-iphone`, `partner-ipad` and `partner-desktop` projects.
+
+```sh
+(cd ../home-budget && npm ci && npm run app:build:local)
+E2E_LOCAL_WORKER=1 npx playwright test --project=partner-desktop --project=partner-iphone
+```
+
+Once that stack is merged, the workflow gets a local-mode build step and these projects join the CI run.
+
+Each test pins its own "now" in the address (`?now=`) and signs in as Gomez (admin) or Morticia (member) with
+`?login=`. The tests start their own `wrangler dev --local` Workers (never `--remote`) on their own copy of the seeded
+database, built the first time a test needs it, in a temporary folder: one shared Worker per Playwright worker for
+tests that only read, and a new one per test for tests that write (Add it, Undo, Move money, Save note). The
+home-budget checkout is only read, except for a gitignored `.wrangler/seed.sql` that its seed script writes; the
+temporary folders and Workers are removed when the tests end (or when the run is interrupted). The numbers in the
+assertions (envelope amounts, the Thursday, who added what) are the app's own Addams seed: when that seed changes,
+these tests change with it. The extra Venmo rows for "Needs a note" are in `tests/support/venmo-payments.sql`.
 
 Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs
 gitleaks on the staged changes, then the privacy plugin's hook if installed. A finding blocks the commit;

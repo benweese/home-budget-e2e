@@ -84,6 +84,9 @@ test.describe("Partner's page: the answers", { tag: "@partner" }, () => {
 			offers.getByRole("button", { name: "Yes, take $22.40 from Eating out ($48.50 left)" }),
 		).toBeVisible();
 		await expect(offers.getByRole("button", { name: "No thanks" })).toBeVisible();
+		// Only the two weekly envelopes that can cover the $22.40 are offered: not Groceries itself, not the custom ones.
+		await expect(offers.getByRole("button", { name: /^Yes, take/ })).toHaveCount(2);
+		await expect(offers.getByRole("button", { name: /Groceries|Fester|Private/ })).toHaveCount(0);
 		// Nothing can be added until the offer is answered.
 		await expect(page.getByRole("button", { name: "Add it" })).toBeHidden();
 	});
@@ -105,6 +108,13 @@ test.describe("Partner's page: the answers", { tag: "@partner" }, () => {
 		await expect(verdict(page, "Yes")).toBeVisible();
 		await expect(page.getByRole("button", { name: /^Yes, take/ })).toHaveCount(0);
 		await expect(page.getByRole("button", { name: "Add it" })).toBeVisible();
-		await expect(envelopeCard(page, "Shopping")).toContainText("$58.00 left");
+	});
+
+	test("#0053 Over the envelope by more than any envelope has: no pull is offered", async ({ page }) => {
+		// $200 is $72.40 over Groceries; Shopping has $58.00 and Eating out $48.50, so neither can cover it.
+		await check(page, { amount: "200", what: "party food", envelope: "Groceries" });
+		await expect(page.getByRole("button", { name: /^Yes, take/ })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "No thanks" })).toHaveCount(0);
+		await expect(page.getByText("It's $72.40 more than Groceries has left this week")).toBeVisible();
 	});
 });

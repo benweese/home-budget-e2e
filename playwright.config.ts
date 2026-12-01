@@ -9,6 +9,36 @@ const APP_DIR = path.resolve(process.env.APP_DIR ?? "../home-budget");
 const PORT = Number(process.env.APP_PORT ?? 8787);
 const baseURL = `http://127.0.0.1:${String(PORT)}`;
 
+/**
+ * The Partner's-page tests (tests/partner-*.spec.ts) need the app built for a local Worker (`npm run app:build:local`)
+ * and start Workers of their own, so they are not part of a plain `npm test`: set E2E_LOCAL_WORKER=1 to add them as
+ * the partner-iphone / partner-ipad / partner-desktop projects (same devices and tags as the three above).
+ */
+const PARTNER = /partner-.*\.spec\.ts$/;
+const partnerProjects =
+	process.env.E2E_LOCAL_WORKER === "1"
+		? [
+				{
+					name: "partner-iphone",
+					testMatch: PARTNER,
+					use: { ...devices["iPhone 15"] },
+					grepInvert: /@desktop-only/,
+				},
+				{
+					name: "partner-ipad",
+					testMatch: PARTNER,
+					use: { ...devices["iPad Pro 11"] },
+					grepInvert: /@(desktop|iphone)-only/,
+				},
+				{
+					name: "partner-desktop",
+					testMatch: PARTNER,
+					use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+					grepInvert: /@iphone-only/,
+				},
+			]
+		: [];
+
 export default defineConfig({
 	testDir: "./tests",
 	fullyParallel: true,
@@ -19,13 +49,20 @@ export default defineConfig({
 	use: { baseURL, trace: "retain-on-failure", colorScheme: "dark" },
 	projects: [
 		// Device-specific tests are tagged @iphone-only / @desktop-only; each project leaves out the others' tags.
-		{ name: "iphone", use: { ...devices["iPhone 15"] }, grepInvert: /@desktop-only/ },
-		{ name: "ipad", use: { ...devices["iPad Pro 11"] }, grepInvert: /@(desktop|iphone)-only/ },
+		{ name: "iphone", use: { ...devices["iPhone 15"] }, testIgnore: PARTNER, grepInvert: /@desktop-only/ },
+		{
+			name: "ipad",
+			use: { ...devices["iPad Pro 11"] },
+			testIgnore: PARTNER,
+			grepInvert: /@(desktop|iphone)-only/,
+		},
 		{
 			name: "desktop",
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+			testIgnore: PARTNER,
 			grepInvert: /@iphone-only/,
 		},
+		...partnerProjects,
 	],
 	webServer: {
 		command: `npx --no-install wrangler dev --port ${String(PORT)} --ip 127.0.0.1 --log-level warn`,

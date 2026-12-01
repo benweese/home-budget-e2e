@@ -60,21 +60,19 @@ test.describe("Partner's page: what can't be changed", { tag: "@partner" }, () =
 		const row = recentRow(page, "Private");
 		await expect(row).toContainText("Only the person who added this, or the admin, can undo it.");
 		await expect(row.getByRole("button", { name: /Undo/ })).toHaveCount(0);
-	});
-
-	test("#0041 the admin can undo his own entry and sees the Member's as locked", async ({ page }) => {
-		await openSpend(page, { as: "gomez", now: NOW.thursday });
-		await expect(
-			recentRow(page, "Model Rail Emporium").getByRole("button", { name: /^Undo Model Rail Emporium/ }),
-		).toBeVisible();
-		await expect(recentRow(page, "Hemlock & Co.")).toContainText("it can't be undone");
+		// Her view never names it: not the envelope's real name, not its tag.
+		await expect(page.getByText(/Model Rail|trains/i)).toHaveCount(0);
 	});
 
 	test("#0042 a Member's Needs a note is the Member's job: the admin's page doesn't list it", async ({
 		page,
 	}) => {
 		await openSpend(page, { as: "gomez", now: NOW.thursday });
+		await expect(page.getByRole("region", { name: "Recently added" })).toBeVisible();
 		await expect(page.getByRole("region", { name: "Needs a note" })).toHaveCount(0);
+		// Positive control: the same payments are listed for the Member on the same day.
+		await openSpend(page, { as: "morticia", now: NOW.thursday });
+		await expect(page.getByRole("region", { name: "Needs a note" }).getByRole("listitem")).toHaveCount(2);
 	});
 
 	test("#0043 Needs a note: an empty note is refused in words and nothing is saved", async ({ page }) => {
@@ -82,12 +80,9 @@ test.describe("Partner's page: what can't be changed", { tag: "@partner" }, () =
 		const notes = page.getByRole("region", { name: "Needs a note" });
 		await page.getByRole("button", { name: /^Save note for Venmo, sent \$20\.00/ }).click();
 		await expect(notes.getByRole("listitem")).toHaveCount(2);
-		await expect(
-			notes
-				.getByText(/note/i)
-				.filter({ hasText: /write|enter|add|need/i })
-				.first(),
-		).toBeVisible();
+		await expect(notes.getByText("Type what it was for.")).toBeVisible();
+		await page.reload();
+		await expect(notes.getByRole("listitem")).toHaveCount(2);
 	});
 
 	test("#0044 Log it anyway can be cancelled: Add it comes back and nothing is added", async ({ page }) => {
@@ -100,9 +95,14 @@ test.describe("Partner's page: what can't be changed", { tag: "@partner" }, () =
 		await expect(recentRow(page, "pool table")).toHaveCount(0);
 	});
 
-	test("#0045 Pick a day: a day before the 28 days allowed is refused in words", async ({ page }) => {
+	test("#0045 Pick a day: the 28th day back is accepted and the 29th is refused in words", async ({
+		page,
+	}) => {
 		await openSpend(page, { as: "morticia", now: NOW.thursday });
-		await check(page, { amount: "5", what: "old receipt", day: "2026-10-01" });
+		// Thu Dec 3 minus 28 days is Thu Nov 5.
+		await check(page, { amount: "5", what: "old receipt", day: "2026-11-05" });
+		await expect(verdict(page, "Yes")).toBeVisible();
+		await check(page, { amount: "5", what: "old receipt", day: "2026-11-04" });
 		await expect(page.getByText("Can't check that yet")).toBeVisible();
 		await expect(verdict(page, "Yes")).toHaveCount(0);
 	});

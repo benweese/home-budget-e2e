@@ -1,4 +1,11 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+	expect,
+	type Browser,
+	type BrowserContext,
+	type Locator,
+	type Page,
+	type TestInfo,
+} from "@playwright/test";
 
 /**
  * Pinned moments (every test says which one it uses; there is no default). The local Worker takes the clock from the
@@ -68,3 +75,45 @@ export const envelopeCard = (page: Page, name: string): Locator =>
 
 /** The "Move money" form. */
 export const moveForm = (page: Page): Locator => page.getByRole("form", { name: "Move money" });
+
+/**
+ * A second browser tab's context for a test that needs two people (or one person twice) on the same local Worker, with
+ * the same device settings as the test's own project. Fails loudly when the test has no base address.
+ */
+export function secondContext(
+	browser: Browser,
+	testInfo: TestInfo,
+	baseURL: string | undefined,
+): Promise<BrowserContext> {
+	if (baseURL === undefined || baseURL === "") {
+		throw new Error("This test has no baseURL, so no second tab can be opened.");
+	}
+	const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, colorScheme } = testInfo.project.use;
+	return browser.newContext({
+		baseURL,
+		...(viewport === undefined ? {} : { viewport }),
+		...(userAgent === undefined ? {} : { userAgent }),
+		...(deviceScaleFactor === undefined ? {} : { deviceScaleFactor }),
+		...(isMobile === undefined ? {} : { isMobile }),
+		...(hasTouch === undefined ? {} : { hasTouch }),
+		...(colorScheme === undefined ? {} : { colorScheme }),
+	});
+}
+
+const base64url = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+/**
+ * Reads Partner's snapshot straight from the local Worker as a person, at a pinned moment, with the stub login the local
+ * Worker accepts (an unsigned token: it only exists under `AUTH_MODE=stub`). For checking what is really stored.
+ */
+export async function apiSnapshot(
+	page: Page,
+	{ as, now }: OpenOptions,
+): Promise<{ ledger: { entries: { id: string; note: string }[] } }> {
+	const token = `${base64url({ alg: "none", typ: "JWT" })}.${base64url({ sub: `dev-${as}`, iss: "stub", stub: true })}.${base64url("unsigned")}`;
+	const response = await page.request.get("/api/snapshot/partner", {
+		headers: { "Cf-Access-Jwt-Assertion": token, "X-Now": now },
+	});
+	expect(response.ok()).toBe(true);
+	return (await response.json()) as { ledger: { entries: { id: string; note: string }[] } };
+}
