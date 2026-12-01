@@ -26,15 +26,22 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0072 no automated violations on Partner's page after a Yes answer and after Add it", async ({
-		page,
-	}) => {
+	test("#0072 no automated violations on Partner's page after a Yes answer", async ({ page }) => {
 		await page.goto("/spend?as=member");
 		await page.getByLabel("Amount").fill("12.50");
 		await page.getByLabel("What is it?").fill("tea");
 		await page.getByRole("button", { name: "Check" }).click();
 		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toBeVisible();
 		await expectNoA11yViolations(page);
+	});
+
+	test("#0084 no automated violations on Partner's page after Add it, with the new row in Recently added", async ({
+		page,
+	}) => {
+		await page.goto("/spend?as=member");
+		await page.getByLabel("Amount").fill("12.50");
+		await page.getByLabel("What is it?").fill("tea");
+		await page.getByRole("button", { name: "Check" }).click();
 		await page.getByRole("button", { name: "Add it" }).click();
 		await expect(page.getByRole("button", { name: /^Undo tea/ })).toBeVisible();
 		await expectNoA11yViolations(page);

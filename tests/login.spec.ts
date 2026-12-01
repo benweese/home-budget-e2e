@@ -5,7 +5,11 @@ import { openAs, PEOPLE, signedIn } from "./support/people";
 async function openSwitchPage(page: Page) {
 	const nav = page.getByRole("navigation", { name: "Switch page" });
 	const menu = nav.locator("summary");
+	// Wait for the navigation to be drawn (the row of links on a phone, the menu's summary on a wide screen) before
+	// asking which of the two it is.
+	await expect(nav.getByRole("link").or(menu).first()).toBeVisible();
 	if (await menu.isVisible()) await menu.click();
+	await expect(nav.getByRole("link").first()).toBeVisible();
 	return nav;
 }
 
@@ -47,7 +51,7 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 			const button = page.getByRole("button", { name: `Log in as ${person.name}` });
 			await expect(button).toBeVisible();
 			// The picture is decoration: the name is written next to it.
-			await expect(button.locator("svg.hb-avatar")).toHaveAttribute("aria-hidden", "true");
+			await expect(button.locator("svg")).toHaveAttribute("aria-hidden", "true");
 			const box = await button.boundingBox();
 			expect(box?.height ?? 0, `${person.name}'s button is at least 44px tall`).toBeGreaterThanOrEqual(44);
 		}
@@ -59,7 +63,7 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 		await openAs(page, "admin", "/spend");
 		const who = signedIn(page);
 		await expect(who).toHaveText("Signed in as Gomez");
-		await expect(who.locator("svg.hb-avatar")).toBeVisible();
+		await expect(who.locator("svg")).toBeVisible();
 	});
 
 	test(

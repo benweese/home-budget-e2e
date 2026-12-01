@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openAs } from "./support/people";
+import { openAs, signedIn } from "./support/people";
 
 test.describe("dashboard", { tag: "@dashboard" }, () => {
 	test("#0033 the admin's dashboard answers 'am I okay' first", async ({ page }) => {
@@ -31,7 +31,8 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await expect(chart).toContainText("The lowest is $5,213.40 on Thu, Dec 3");
 		await chart.getByText("Show the numbers").click();
 		await expect(chart.getByRole("table")).toBeVisible();
-		expect(await chart.getByRole("row").count()).toBeGreaterThan(30);
+		await expect(chart.getByRole("row")).not.toHaveCount(0);
+		await expect(chart.getByRole("row", { name: /^Thu, Dec 3 \$5,213\.40/ })).toBeVisible();
 	});
 
 	test("#0036 Add a charge from the dashboard saves it and says so", async ({ page }) => {
@@ -66,6 +67,6 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await openAs(page, "admin", "/dashboard");
 		await page.getByRole("link", { name: "Open Can I spend this?" }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-		await expect(page.locator(".signed-in")).toContainText("Gomez");
+		await expect(signedIn(page)).toContainText("Gomez");
 	});
 });

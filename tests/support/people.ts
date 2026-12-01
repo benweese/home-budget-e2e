@@ -1,6 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
-/** The fictional Addams household in the demo: Gomez is the admin, Morticia the member. */
+/**
+ * The fictional Addams household in the demo (home-budget's `packages/mocks`; the seed's Thursday, Dec 3, is "today" and
+ * its amounts are what the tests read): Gomez is the admin, Morticia the member. */
 export const PEOPLE = {
 	admin: { name: "Gomez", as: "admin" },
 	member: { name: "Morticia", as: "member" },
@@ -13,9 +15,9 @@ export async function openAs(page: Page, who: Who, path: string, extra = ""): Pr
 	await page.goto(`${path}?as=${who === "admin" ? PEOPLE.admin.as : PEOPLE.member.as}${extra}`);
 }
 
-/** The header's "Signed in as <name>" line. */
+/** The header's "Signed in as <name>" line (a paragraph with no role of its own, so found by its words). */
 export function signedIn(page: Page) {
-	return page.locator(".signed-in");
+	return page.getByRole("banner").locator("p", { hasText: "Signed in as" });
 }
 
 /** Waits until Partner's page has its numbers (the Check form is there). */

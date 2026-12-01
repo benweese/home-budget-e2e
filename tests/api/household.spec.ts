@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startLocalApi, SEED_NOW, type LocalApi } from "../support/local-api";
+import { signedIn } from "../support/people";
 
 /**
  * Partner's page, the dashboard and Reconcile against the real API: the Worker, a local D1 and the stub login, not the
@@ -9,19 +10,21 @@ import { startLocalApi, SEED_NOW, type LocalApi } from "../support/local-api";
  */
 test.describe.configure({ mode: "serial" });
 
-let api: LocalApi;
+let api: LocalApi | undefined;
 
 test.beforeAll(async () => {
+	// A vite build, a database and a Worker start cold: far more than the 30 seconds a hook gets by default.
+	test.setTimeout(240_000);
 	const appDir = path.resolve(process.env.APP_DIR ?? "../home-budget");
 	api = await startLocalApi(
 		appDir,
 		Number(process.env.API_PORT ?? 8790),
-		path.resolve("test-results/local-api"),
+		path.join(import.meta.dirname, "../../test-results/local-api"),
 	);
 });
 
 test.afterAll(() => {
-	api.stop();
+	api?.stop();
 });
 
 /** Opens a page as Gomez (admin) or Morticia (member), on the seed's Thursday. */
@@ -35,7 +38,7 @@ test.describe("the real API", { tag: "@api" }, () => {
 		page,
 	}) => {
 		await open(page, "morticia", "/spend");
-		await expect(page.locator(".signed-in")).toHaveText("Signed in as Morticia");
+		await expect(signedIn(page)).toHaveText("Signed in as Morticia");
 		await expect(page.getByText("Demo data.")).toHaveCount(0);
 		await expect(page.getByRole("button", { name: /^Log in as/ })).toHaveCount(0);
 	});
@@ -108,15 +111,16 @@ test.describe("the real API", { tag: "@api" }, () => {
 		await expect(page.getByText("Cauldron repair")).toHaveCount(0);
 	});
 
-	test("#0081 the member is told Reconcile is for the admin, and the Worker refuses the member too", async ({
-		page,
-		request,
-	}) => {
+	test("#0081 the member is told Reconcile is for the admin and sees none of its items", async ({ page }) => {
 		await open(page, "morticia", "/reconcile");
 		await expect(page.getByRole("heading", { level: 1, name: "This page is for the admin" })).toBeVisible();
 		await expect(page.getByText("Cauldron repair")).toHaveCount(0);
+	});
 
-		// The same question straight to the API, with each person's stub login (unsigned, public by design).
+	test("#0082 the Worker itself refuses Reconcile: 401 with no login, 403 for the member, 200 for the admin", async ({
+		request,
+	}) => {
+		// Each person's stub login, straight to the API (unsigned and public by design; only the local Worker takes it).
 		const b64 = (value: string) => Buffer.from(value).toString("base64url");
 		const token = (sub: string) =>
 			`${b64('{"alg":"none","typ":"JWT"}')}.${b64(JSON.stringify({ sub, iss: "stub", stub: true }))}.${b64("unsigned")}`;

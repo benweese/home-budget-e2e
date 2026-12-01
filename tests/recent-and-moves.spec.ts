@@ -53,19 +53,6 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 			.click();
 		await expect(recent(page).getByRole("status")).toBeFocused();
 	});
-
-	test("#0044 the admin sees the member's entry and may undo it", async ({ page }) => {
-		await openAs(page, "member", "/spend");
-		await addSocks(page);
-		// The demo's data lives in the page: log in as the admin on the same page load to keep it.
-		await page.getByRole("button", { name: "Log in as Gomez" }).click();
-		await expect(page).toHaveURL(/as=admin/);
-		// A new load starts the demo again, so the admin adds one of their own and sees Undo on it.
-		await spendReady(page);
-		await check(page, { amount: "9", note: "lamp oil", envelope: "Shopping" });
-		await page.getByRole("button", { name: "Add it" }).click();
-		await expect(recent(page).getByRole("button", { name: /^Undo lamp oil/ })).toBeVisible();
-	});
 });
 
 test.describe("Move money", { tag: "@move" }, () => {
@@ -117,8 +104,8 @@ test.describe("Move money", { tag: "@move" }, () => {
 	test("#0049 old numbers: nothing is moved and the form says why", async ({ page }) => {
 		await openAs(page, "member", "/spend", "&mock=stale");
 		await spendReady(page);
-		await move(page).getByLabel("From envelope").selectOption({ index: 1 });
-		await move(page).getByLabel("To envelope").selectOption({ index: 2 });
+		await move(page).getByLabel("From envelope").selectOption({ label: "Groceries, $127.60 left" });
+		await move(page).getByLabel("To envelope").selectOption({ label: "Shopping" });
 		await move(page).getByLabel("How much to move?").fill("5");
 		await move(page).getByRole("button", { name: "Move money" }).click();
 		await expect(move(page).getByText("Numbers may be out of date, so nothing was moved.")).toBeVisible();

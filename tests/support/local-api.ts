@@ -1,5 +1,6 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { rmSync } from "node:fs";
+import net from "node:net";
 import path from "node:path";
 
 /** A running local Worker with the API build of the app and its own fresh local D1. */
@@ -22,12 +23,25 @@ export const SEED_NOW = NOW;
  * `AUTH_MODE=stub`. Nothing here deploys, uses `--remote` or reads a secret.
  */
 export async function startLocalApi(appDir: string, port: number, workDir: string): Promise<LocalApi> {
+	if (path.basename(workDir) !== "local-api") {
+		throw new Error(`Refusing to wipe ${workDir}: the work folder must be called local-api.`);
+	}
+	if (await portInUse(port)) {
+		throw new Error(
+			`Something already answers on port ${String(port)}. Stop it, or set API_PORT: the API tests need their own fresh server and database.`,
+		);
+	}
 	const origin = `http://127.0.0.1:${String(port)}`;
 	const web = path.join(appDir, "apps/web");
 	const worker = path.join(appDir, "apps/worker");
 	const dist = path.join(workDir, "web");
 	const state = path.join(workDir, "state");
-	const env = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" };
+	// Local only, by construction: no Cloudflare token or account id from the developer's shell reaches wrangler.
+	const env = Object.fromEntries(
+		Object.entries({ ...process.env, WRANGLER_SEND_METRICS: "false", CI: "true" }).filter(
+			([name]) => !name.startsWith("CLOUDFLARE_"),
+		),
+	);
 	const run = (cwd: string, file: string, args: string[]) => {
 		execFileSync(file, args, { cwd, env, stdio: ["ignore", "ignore", "inherit"] });
 	};
@@ -104,7 +118,16 @@ export async function startLocalApi(appDir: string, port: number, workDir: strin
 		} catch {
 			// already gone
 		}
+		// A server that ignores SIGTERM must not outlive the run (it would hold the CI step open).
+		setTimeout(() => {
+			try {
+				if (wrangler.pid !== undefined) process.kill(-wrangler.pid, "SIGKILL");
+			} catch {
+				// already gone
+			}
+		}, 5_000).unref();
 	};
+	process.once("exit", stop);
 	for (let i = 0; i < 240; i++) {
 		if (failure !== undefined) {
 			stop();
@@ -119,4 +142,18 @@ export async function startLocalApi(appDir: string, port: number, workDir: strin
 	}
 	stop();
 	throw new Error("wrangler dev didn't answer /api/health within 2 minutes");
+}
+
+/** Does something already accept connections on this port? */
+function portInUse(port: number): Promise<boolean> {
+	return new Promise((resolve) => {
+		const socket = net.connect({ port, host: "127.0.0.1" });
+		socket.once("connect", () => {
+			socket.destroy();
+			resolve(true);
+		});
+		socket.once("error", () => {
+			resolve(false);
+		});
+	});
 }
