@@ -11,21 +11,56 @@ Needs Node 24 and a built [home-budget](https://github.com/benweese/home-budget)
 
 ```sh
 npm ci
-npm test                 # all projects: iphone (WebKit), ipad (WebKit), desktop (Chromium)
-npm test -- --project=desktop
-npm run test:docker      # same suite in the official Playwright image (for Linux distros WebKit doesn't support)
+npm test                          # every project (needs WebKit as well as Chromium)
+npm test -- --project=desktop --project=phone --project=api   # what CI runs on a pull request (Chromium only)
+npm test -- --project=desktop tests/spend.spec.ts            # one file
+npm run test:docker               # the whole suite in the official Playwright image (for Linux distros WebKit doesn't support)
 APP_DIR=/path/to/home-budget npm test
 ```
 
-| Project   | Device               | Covers                                                    |
-| --------- | -------------------- | --------------------------------------------------------- |
-| `iphone`  | iPhone 15 (WebKit)   | smoke, axe, Increase Contrast, 310% text, 1-column layout |
-| `ipad`    | iPad Pro 11 (WebKit) | smoke, axe, 2-column layout                               |
-| `desktop` | Chromium, 1280×800   | smoke, axe, forced colours, 3-column layout               |
+Two kinds of test, two servers:
 
-Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`; `@iphone-only` / `@desktop-only` pick
-the project). Accessibility scans use [playwright-test-commons](https://github.com/benweese/playwright-test-commons)'
-`expectNoA11yViolations`. Every run prints the home-budget commit it tested.
+- **Demo tests** (`tests/*.spec.ts`) run against the demo build: mock data (the fictional Addams household),
+  writes kept in memory, so a page load starts over and they run in parallel. `?as=admin|member` picks Gomez or
+  Morticia, `?mock=stale|over|recent|cleanrun|error…` picks a state (home-budget's `apps/web/CLAUDE.md` lists them).
+- **API tests** (`tests/api/`) run against the real Worker with a fresh local D1 and the stub login
+  (`?login=gomez|morticia`). The spec builds that variant of the app (`vite build --mode localdev`, into
+  `test-results/local-api`, so the demo build is left alone), makes the database and starts its own `wrangler dev`
+  on `API_PORT` (default 8790), then they run in order on that one database. They prove what the demo can't:
+  a write is still there after a reload, one person sees the other's entry, and the Worker (not the page) refuses
+  a member. Local only: never `--remote`.
+
+| Project   | Device                       | Covers                                                      |
+| --------- | ---------------------------- | ----------------------------------------------------------- |
+| `desktop` | Chromium, 1280×800           | demo tests, axe, forced colours, 3-column layout, Reconcile |
+| `phone`   | iPhone 15 screen in Chromium | demo tests at 390px, the desktop-only card, 1-column layout |
+| `api`     | Chromium, 1280×800           | the real API (above)                                        |
+| `iphone`  | iPhone 15 (WebKit)           | demo tests, Increase Contrast, 310% text, 1-column layout   |
+| `ipad`    | iPad Pro 11 (WebKit)         | demo tests, 2-column layout                                 |
+
+| File                       | Flows                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `login.spec.ts`            | Log in as Gomez / Morticia, avatars, "Signed in as", the Switch page menu by role           |
+| `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers      |
+| `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view            |
+| `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                             |
+| `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                   |
+| `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin" |
+| `api/household.spec.ts`    | the same flows through the real API, with reloads                                           |
+| `a11y.spec.ts` and friends | axe on every page, forced colours, reader settings, layout                                  |
+
+Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
+pick the project: `phone` and `iphone` run the first, `desktop` the second). Accessibility scans use
+[playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run
+prints the home-budget commit it tested.
+
+## CI
+
+- **Here** (`.github/workflows/e2e.yml`): every pull request and push to main runs lint, then the Chromium-only
+  projects (desktop, phone, api) against home-budget's `main`. The Chromium download is cached; only runs on main
+  write the cache. The nightly run (and "Run workflow") also installs WebKit and runs every project.
+- **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium-only projects
+  against its own code, with this repo's `main` as the tests.
 
 Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs
 gitleaks on the staged changes, then the privacy plugin's hook if installed. A finding blocks the commit;
