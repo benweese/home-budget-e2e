@@ -85,18 +85,33 @@ test.describe("Reconcile: the buttons", { tag: ["@reconcile", "@desktop-only"] }
 	test("#0090 all four done: Nothing needs you, and the information list is still there", async ({
 		page,
 	}) => {
-		for (const name of [
-			"Skip this one: Bat feed delivery, Tue, Nov 24",
-			"Still coming: Cauldron repair, Wed, Nov 25",
-			"Ended: Thing's manicure, Sat, Nov 21",
-		]) {
+		const needs = page.getByRole("region", { name: "Needs you" });
+		// Each press waits for its own words and for the count to drop before the next one.
+		for (const [name, words, count] of [
+			[
+				"Skip this one: Bat feed delivery, Tue, Nov 24",
+				"Skipped. It's archived, not deleted, and the item it came from carries on.",
+				"3 items need you.",
+			],
+			[
+				"Still coming: Cauldron repair, Wed, Nov 25",
+				"Okay, it's still coming. It will roll forward again.",
+				"2 items need you.",
+			],
+			[
+				"Ended: Thing's manicure, Sat, Nov 21",
+				"Ended. It's archived, and the item it came from ends here.",
+				"1 item needs you.",
+			],
+		] as const) {
 			await page.getByRole("button", { name }).click();
-			await expect(status(page)).not.toBeEmpty();
+			await expect(status(page)).toContainText(words);
+			await expect(needs).toContainText(count);
 		}
 		const row = groupOf(page, /^Drop this\?/).getByRole("listitem");
 		await row.getByRole("button", { name: /^Drop this\?/ }).click();
 		await row.getByRole("button", { name: /^Yes, drop it/ }).click();
-		const needs = page.getByRole("region", { name: "Needs you" });
+		await expect(status(page)).toContainText("Dropped. It's archived, not deleted.");
 		await expect(needs).toContainText("Nothing needs you.");
 		await page.reload();
 		await expect(needs).toContainText("Nothing needs you.");

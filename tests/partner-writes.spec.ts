@@ -193,7 +193,7 @@ test.describe("Partner's page: Undo", { tag: "@partner" }, () => {
 		await recentRow(page, "oolong tea")
 			.getByRole("button", { name: /^Undo oolong tea/ })
 			.click();
-		await expect(recentlyAdded(page).getByText("Undone.")).toBeVisible();
+		await expect(recentlyAdded(page).getByText("Undone. The entry is archived, not deleted.")).toBeVisible();
 		await expect(recentRow(page, "oolong tea")).toHaveCount(0);
 		await expect(envelopeCard(page, "Groceries")).toContainText("$127.60 left");
 		await page.reload();
@@ -205,7 +205,7 @@ test.describe("Partner's page: Undo", { tag: "@partner" }, () => {
 		await check(page, { amount: "12", what: "oolong tea", envelope: "Groceries" });
 		await page.getByRole("button", { name: "Add it" }).click();
 		await page.getByRole("button", { name: /^Undo adding oolong tea/ }).click();
-		await expect(page.getByText("Undone.").first()).toBeVisible();
+		await expect(page.getByText("Undone. The entry is archived, not deleted.").first()).toBeVisible();
 		await expect(recentRow(page, "oolong tea")).toHaveCount(0);
 		await expect(envelopeCard(page, "Groceries")).toContainText("$127.60 left");
 	});

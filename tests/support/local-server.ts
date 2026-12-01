@@ -1,6 +1,7 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- every path here is made from os.tmpdir(), mkdtemp or APP_DIR, never from input */
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -38,6 +39,46 @@ const removeTempDir = (dir: string): void => {
 	tempDirs.delete(dir);
 };
 
+const sleep = (ms: number): void => {
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+};
+
+/**
+ * Runs `work` while holding a lock shared by every Playwright worker (a `mkdir`, which is atomic). The app's seed scripts
+ * write the same files in its own folder (`.wrangler/seed.sql`, `.wrangler/demo-reconcile.sql`), so two workers
+ * building their databases at once would overwrite each other's. A lock left by a killed run is taken over after a minute.
+ */
+function withSeedLock<T>(work: () => T): T {
+	const lock = path.join(
+		os.tmpdir(),
+		`hb-e2e-seed-${createHash("sha1").update(appDir()).digest("hex").slice(0, 10)}.lock`,
+	);
+	const until = Date.now() + 120_000;
+	for (;;) {
+		try {
+			mkdirSync(lock);
+			break;
+		} catch {
+			let age: number;
+			try {
+				age = Date.now() - statSync(lock).mtimeMs;
+			} catch {
+				// Released between our attempt and the look: try again at once.
+				continue;
+			}
+			if (age > 60_000) rmSync(lock, { recursive: true, force: true });
+			else if (Date.now() > until)
+				throw new Error("Timed out waiting for another worker to finish making the seed files.");
+			else sleep(100);
+		}
+	}
+	try {
+		return work();
+	} finally {
+		rmSync(lock, { recursive: true, force: true });
+	}
+}
+
 export interface Template {
 	/** The seeded database's folder (`--persist-to`). */
 	readonly state: string;
@@ -54,15 +95,18 @@ export function buildTemplate({ demo = false }: { demo?: boolean } = {}): Templa
 	const dir = makeTempDir("hb-e2e-db-");
 	const state = path.join(dir, "state");
 	const cwd = workerDir();
-	run("node", ["scripts/write-seed-sql.mjs"], cwd);
-	const seed = readFileSync(path.join(cwd, ".wrangler/seed.sql"), "utf8");
 	const sqlFile = path.join(dir, "seed.sql");
-	let sql = `${seed}\n${readFileSync(path.join(here, "venmo-payments.sql"), "utf8")}`;
-	if (demo) {
-		run("node", ["scripts/write-demo-sql.mjs"], cwd);
-		sql += `\n${readFileSync(path.join(cwd, ".wrangler/demo-reconcile.sql"), "utf8")}`;
-		sql += `\n${readFileSync(path.join(here, "reconcile-history.sql"), "utf8")}`;
-	}
+	// The app's scripts write into its own folder: generate and read both files while holding the lock.
+	const sql = withSeedLock(() => {
+		run("node", ["scripts/write-seed-sql.mjs"], cwd);
+		let text = `${readFileSync(path.join(cwd, ".wrangler/seed.sql"), "utf8")}\n${readFileSync(path.join(here, "venmo-payments.sql"), "utf8")}`;
+		if (demo) {
+			run("node", ["scripts/write-demo-sql.mjs"], cwd);
+			text += `\n${readFileSync(path.join(cwd, ".wrangler/demo-reconcile.sql"), "utf8")}`;
+			text += `\n${readFileSync(path.join(here, "reconcile-history.sql"), "utf8")}`;
+		}
+		return text;
+	});
 	writeFileSync(sqlFile, sql);
 	const wrangler = (...args: string[]): string =>
 		run("npx", ["--no-install", "wrangler", "d1", ...args, "DB", "--local", "--persist-to", state], cwd);
@@ -126,8 +170,23 @@ const exited = (child: ChildProcess): Promise<void> =>
 			});
 	});
 
-/** Starts a Worker on its own copy of the template database and waits until it answers. */
+/**
+ * Starts a Worker on its own copy of the template database and waits until it answers. The port is picked by asking the
+ * system for a free one and handing it to wrangler, so another process can take it in between: that start is tried again
+ * (up to 3 times) on new ports.
+ */
 export async function startLocalServer(template: Template): Promise<LocalServer> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await startOnce(template);
+		} catch (error) {
+			const taken = error instanceof Error && /EADDRINUSE|address already in use|in use/i.test(error.message);
+			if (!taken || attempt >= 3) throw error;
+		}
+	}
+}
+
+async function startOnce(template: Template): Promise<LocalServer> {
 	const dir = makeTempDir("hb-e2e-run-");
 	const state = path.join(dir, "state");
 	mkdirSync(state);

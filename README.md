@@ -50,9 +50,12 @@ Once that stack is merged, the workflow gets a local-mode build step and these p
 | `partner-*` (#0013-#0053)                                 | Partner's page: every answer, the pull offer, Add it, Log it anyway, Save note, moves, Undo, axe |
 | `dashboard-*` (#0054-#0069)                               | Gomez's dashboard and what Morticia gets of it, the desktop menu, Add a charge                   |
 | `reconcile-*` (#0070-#0091)                               | the Reconcile page, its buttons, the run filter, who may open it, the desktop-only card          |
-| `roles-api.spec.ts`, `screens-a11y.spec.ts` (#0092-#0106) | who may call which route (asked of the Worker), axe and forced colours on the new screens        |
+| `roles-api.spec.ts`, `screens-a11y.spec.ts` (#0092-#0123) | who may call which route (asked of the Worker), axe and forced colours on the new screens        |
 
 Reconcile is a desktop-only page: its tests are tagged `@desktop-only`, and the card a phone gets is `@iphone-only`.
+The `partner-ipad` project leaves out every `@desktop-only` and `@iphone-only` test, so the Reconcile page, its card, the
+menus and the forced-colours checks have **no iPad coverage** (an iPad in portrait is narrower than the Reconcile page
+and gets the card, but nothing here tests that).
 
 Each test pins its own "now" in the address (`?now=`) and signs in as Gomez (admin) or Morticia (member) with
 `?login=`. The tests start their own `wrangler dev --local` Workers (never `--remote`) on their own copy of the seeded

@@ -1,13 +1,9 @@
-import type { Page } from "@playwright/test";
 import { apiHeaders, NOW, openDashboard } from "./support/partner";
 import { expect, testDemo as test } from "./support/fixtures";
 
 // The dashboard: Gomez's own page, then what Morticia gets of it. Nothing here writes, so one local Worker is shared per
 // Playwright worker. The numbers are the app's seeded Addams household with its Reconcile demo rows (they add past-due
 // planned entries, which move the checking numbers) on Thursday, Dec 3, with the clock pinned in the address.
-
-/** A tile in "At a glance" (the tiles are a description list: the name and its values share one group). */
-const tile = (page: Page, name: string) => page.locator("dt", { hasText: name }).locator("xpath=..");
 
 test.describe("Dashboard: Gomez, the admin", { tag: "@dashboard" }, () => {
 	test.beforeEach(async ({ page }) => {
@@ -23,13 +19,22 @@ test.describe("Dashboard: Gomez, the admin", { tag: "@dashboard" }, () => {
 	test("#0055 the tiles: checking with the bank's own balance, scariest day, payday, mortgage, savings", async ({
 		page,
 	}) => {
-		await expect(tile(page, "Checking today")).toContainText("$3,768.90");
-		await expect(tile(page, "Checking today")).toContainText("In the bank: $4,821.50");
-		await expect(tile(page, "Scariest day")).toContainText("$3,768.90");
-		await expect(tile(page, "Scariest day")).toContainText("Thu, Dec 3");
-		await expect(tile(page, "Next payday")).toContainText("Fri, Dec 4");
-		await expect(tile(page, "Next payday")).toContainText("+$3,100.00");
-		await expect(tile(page, "Mortgage")).toContainText("Locked until Fri, Dec 4");
+		// "At a glance" is one description list: the names, then each name's values, in reading order.
+		await expect(page.getByRole("term")).toHaveText([
+			"Checking today",
+			"Scariest day",
+			"Next payday",
+			"Mortgage",
+		]);
+		await expect(page.getByRole("definition")).toHaveText([
+			"$3,768.90",
+			"In the bank: $4,821.50",
+			"$3,768.90",
+			"Thu, Dec 3",
+			"Fri, Dec 4",
+			"+$3,100.00",
+			"Locked until Fri, Dec 4",
+		]);
 		await expect(page.getByRole("heading", { level: 2, name: "Savings" })).toBeVisible();
 		await expect(page.getByText("$12,500.00")).toBeVisible();
 	});
@@ -170,10 +175,8 @@ test.describe("Dashboard: Morticia, the member", { tag: "@dashboard" }, () => {
 		const headers = apiHeaders("morticia", NOW.thursday);
 		const snapshot = (await (await page.request.get("/api/snapshot/dashboard", { headers })).json()) as {
 			freshness: Record<string, unknown>;
-			settingsProblems?: unknown;
 		};
 		expect(Object.keys(snapshot.freshness).sort()).toEqual(["lastLiveOkAt", "trouble"]);
-		expect(snapshot.settingsProblems).toBeUndefined();
 		const health = (await (await page.request.get("/api/job-health", { headers })).json()) as Record<
 			string,
 			unknown

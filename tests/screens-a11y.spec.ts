@@ -8,13 +8,13 @@ import { expect, testDemo as test } from "./support/fixtures";
 // a screen is accessible. Reading order, focus and the rest are reviewed by hand against home-budget's accessibility notes.
 
 test.describe("Accessibility: the dashboard", { tag: ["@dashboard", "@a11y"] }, () => {
-	test("#0096 Gomez's dashboard: no automated violations found", async ({ page }) => {
+	test("#0113 Gomez's dashboard: no automated violations found", async ({ page }) => {
 		await openDashboard(page, { as: "gomez", now: NOW.thursday });
 		await expect(page.getByRole("main")).toBeVisible();
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0097 Gomez's dashboard with the chart's numbers open: no automated violations found", async ({
+	test("#0114 Gomez's dashboard with the chart's numbers open: no automated violations found", async ({
 		page,
 	}) => {
 		await openDashboard(page, { as: "gomez", now: NOW.thursday });
@@ -23,20 +23,20 @@ test.describe("Accessibility: the dashboard", { tag: ["@dashboard", "@a11y"] }, 
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0098 Gomez's dashboard on a stale day: no automated violations found", async ({ page }) => {
+	test("#0115 Gomez's dashboard on a stale day: no automated violations found", async ({ page }) => {
 		await openDashboard(page, { as: "gomez", now: NOW.staleSunday });
 		await expect(page.getByText("Numbers may be out of date.")).toBeVisible();
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0099 Morticia's dashboard (Reconcile disabled): no automated violations found", async ({ page }) => {
+	test("#0116 Morticia's dashboard (Reconcile disabled): no automated violations found", async ({ page }) => {
 		await openDashboard(page, { as: "morticia", now: NOW.thursday });
 		await expect(page.getByRole("button", { name: "Reconcile" })).toBeDisabled();
 		await expectNoA11yViolations(page);
 	});
 
 	test(
-		"#0100 forced colours on the dashboard: no violations besides colour contrast",
+		"#0117 forced colours on the dashboard: no violations besides colour contrast",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.emulateMedia({ forcedColors: "active" });
@@ -50,7 +50,7 @@ test.describe("Accessibility: the dashboard", { tag: ["@dashboard", "@a11y"] }, 
 
 test.describe("Accessibility: Reconcile", { tag: ["@reconcile", "@a11y"] }, () => {
 	test(
-		"#0101 the page for Gomez: no automated violations found",
+		"#0118 the page for Gomez: no automated violations found",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openReconcile(page, { as: "gomez", now: NOW.thursday });
@@ -60,7 +60,7 @@ test.describe("Accessibility: Reconcile", { tag: ["@reconcile", "@a11y"] }, () =
 	);
 
 	test(
-		"#0102 the page while Drop this? is asking: no automated violations found",
+		"#0119 the page while Drop this? is asking: no automated violations found",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openReconcile(page, { as: "gomez", now: NOW.thursday });
@@ -71,7 +71,7 @@ test.describe("Accessibility: Reconcile", { tag: ["@reconcile", "@a11y"] }, () =
 	);
 
 	test(
-		"#0103 the page with the Failed runs filter on: no automated violations found",
+		"#0120 the page with the Failed runs filter on: no automated violations found",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openReconcile(page, { as: "gomez", now: NOW.thursday });
@@ -82,7 +82,7 @@ test.describe("Accessibility: Reconcile", { tag: ["@reconcile", "@a11y"] }, () =
 	);
 
 	test(
-		"#0104 forced colours on the page: no violations besides colour contrast",
+		"#0121 forced colours on the page: no violations besides colour contrast",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.emulateMedia({ forcedColors: "active" });
@@ -93,7 +93,7 @@ test.describe("Accessibility: Reconcile", { tag: ["@reconcile", "@a11y"] }, () =
 	);
 
 	test(
-		"#0105 the desktop-only card on a phone: no automated violations found",
+		"#0122 the desktop-only card on a phone: no automated violations found",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openPage(page, "/reconcile", { as: "gomez", now: NOW.thursday }, "Reconcile");
@@ -102,7 +102,7 @@ test.describe("Accessibility: Reconcile", { tag: ["@reconcile", "@a11y"] }, () =
 		},
 	);
 
-	test("#0106 Morticia's 'This page is for the admin': no automated violations found", async ({ page }) => {
+	test("#0123 Morticia's 'This page is for the admin': no automated violations found", async ({ page }) => {
 		await openPage(page, "/reconcile", { as: "morticia", now: NOW.thursday }, "This page is for the admin");
 		await expect(page.getByRole("main")).toBeVisible();
 		await expectNoA11yViolations(page);

@@ -15,7 +15,7 @@ const baseURL = `http://127.0.0.1:${String(PORT)}`;
  * they are not part of a plain `npm test`: set E2E_LOCAL_WORKER=1 to add them as the partner-iphone / partner-ipad /
  * partner-desktop projects (same devices and tags as the three above; named for the first of these specs).
  */
-const PARTNER = /(partner|dashboard|reconcile|roles|screens)-.*\.spec\.ts$/;
+const PARTNER = /[\\/](partner|dashboard|reconcile|roles|screens)-[^\\/]*\.spec\.ts$/;
 const partnerProjects =
 	process.env.E2E_LOCAL_WORKER === "1"
 		? [

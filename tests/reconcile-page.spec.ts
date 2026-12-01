@@ -26,17 +26,16 @@ test.describe("Reconcile: what the admin reads", { tag: ["@reconcile", "@desktop
 		const last = page.getByRole("region", { name: "Last run" });
 		await expect(last).toContainText("Live run, today, 9:00 AM. It worked.");
 		await expect(last).toContainText("The bank's balance and the record match.");
-		for (const [label, value] of [
-			["Matched", "4"],
-			["Amount differs", "1"],
-			["At the bank, not in the record", "0"],
-			["In the record, not at the bank", "0"],
-			["Still pending", "1"],
-			["Added", "0"],
-			["Changed", "1"],
-		] as const) {
-			await expect(last.locator("dt", { hasText: label }).locator("xpath=..")).toContainText(value);
-		}
+		await expect(last.getByRole("term")).toHaveText([
+			"Matched",
+			"Amount differs",
+			"At the bank, not in the record",
+			"In the record, not at the bank",
+			"Still pending",
+			"Added",
+			"Changed",
+		]);
+		await expect(last.getByRole("definition")).toHaveText(["4", "1", "0", "0", "1", "0", "1"]);
 	});
 
 	test("#0072 Needs you: the count, and that it comes from the last live run", async ({ page }) => {
@@ -85,10 +84,8 @@ test.describe("Reconcile: what the admin reads", { tag: ["@reconcile", "@desktop
 		await expect(groupOf(page, /^Not at bank/)).toContainText("Sundial polish");
 		const differs = groupOf(page, /^Amount differs/);
 		await expect(differs).toContainText("Hemlock & Co.");
-		await expect(differs.locator("dt", { hasText: "Bank's amount" }).locator("xpath=..")).toContainText(
-			"$42.00",
-		);
-		await expect(differs.locator("dt", { hasText: "It was" }).locator("xpath=..")).toContainText("$40.00");
+		await expect(differs.getByRole("term")).toHaveText(["Bank's amount", "It was"]);
+		await expect(differs.getByRole("definition")).toHaveText(["$42.00", "$40.00"]);
 		await expect(differs).toContainText("Added by Morticia");
 	});
 
@@ -159,20 +156,31 @@ test.describe("Reconcile: who and what screen", { tag: "@reconcile" }, () => {
 	test("#0080 the Worker refuses Morticia the Reconcile data (403) and a person with no login (401)", async ({
 		request,
 	}) => {
+		const refused = { error: { code: "forbidden", message: "Only an Admin can open the Reconcile page." } };
 		const asMember = await request.get("/api/reconcile", { headers: apiHeaders("morticia", NOW.thursday) });
 		expect(asMember.status()).toBe(403);
-		expect(await asMember.json()).toEqual({
-			error: { code: "forbidden", message: "Only an Admin can open the Reconcile page." },
-		});
+		expect(await asMember.json()).toEqual(refused);
+		const body = { itemId: "didntPost:entry-demo-bats", action: "skip", requestId: "e2e-member-press" };
 		const press = await request.post("/api/reconcile/actions", {
 			headers: apiHeaders("morticia", NOW.thursday),
-			data: { itemId: "didntPost:entry-demo-bats", action: "skip", requestId: "e2e-member-press" },
+			data: body,
 		});
 		expect(press.status()).toBe(403);
+		expect(await press.json()).toEqual(refused);
+		const noLogin = { error: { code: "unauthorized", message: "Sign in to use the budget." } };
 		const anonymous = await request.get("/api/reconcile", { headers: apiHeaders(undefined, NOW.thursday) });
 		expect(anonymous.status()).toBe(401);
+		expect(await anonymous.json()).toEqual(noLogin);
+		const anonymousPress = await request.post("/api/reconcile/actions", {
+			headers: apiHeaders(undefined, NOW.thursday),
+			data: body,
+		});
+		expect(anonymousPress.status()).toBe(401);
+		expect(await anonymousPress.json()).toEqual(noLogin);
+		// And the Member's refused press changed nothing: the entry is still waiting for the admin.
 		const asAdmin = await request.get("/api/reconcile", { headers: apiHeaders("gomez", NOW.thursday) });
 		expect(asAdmin.status()).toBe(200);
+		expect(JSON.stringify(await asAdmin.json())).toContain("entry-demo-bats");
 	});
 
 	test(
