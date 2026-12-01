@@ -9,6 +9,15 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 Needs Node 24 and a built [home-budget](https://github.com/benweese/home-budget) checkout next to this repo
 (`npm ci && npm run app:build` there). Playwright starts its `wrangler dev` itself; nothing touches production.
 
+The Partner's-page tests (`@partner`) need the app built for the local Worker instead: `npm run app:build:local` in
+the home-budget checkout (the API data source, the stub login and the pinned clock; that build exists only for
+local runs). Each test pins its own "now" in the address (`?now=`) and signs in as Gomez (admin) or Morticia (member)
+with `?login=`. They start their own local Workers on their own copy of the seeded database (made once per run by
+global setup in a temporary folder): one shared Worker per Playwright worker for tests that only read, and a new
+one per test for tests that write (Add it, Undo, Move money, Save note). Nothing is left behind in the home-budget
+checkout except its gitignored `.wrangler/seed.sql`. The extra Venmo rows for "Needs a note" are in
+`tests/support/venmo-payments.sql`.
+
 ```sh
 npm ci
 npm test                 # all projects: iphone (WebKit), ipad (WebKit), desktop (Chromium)

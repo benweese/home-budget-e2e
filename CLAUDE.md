@@ -22,6 +22,8 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 - `playwright.config.ts`: projects iphone / ipad (WebKit) and desktop (Chromium); `webServer` starts home-budget's
   `wrangler dev` from `APP_DIR` (default `../home-budget`, built first). Device-only tests use the
   `@iphone-only` / `@desktop-only` tags (no `test.skip`). Number new tests after the highest `#NNNN`.
+- `@partner` tests (Partner's page) run on the app built with `npm run app:build:local` and start their own local Workers
+  (`tests/support/`): `test` reads only, `testWrites` gets a fresh Worker and database per test. Pin `now` in every test.
 - WebKit isn't supported on every Linux distro: use `npm run test:docker` (image pinned in
   `.github/docker/playwright`, must match `@playwright/test`).
 - Before every PR: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (or test:docker).
