@@ -3,7 +3,7 @@ import {
 	expectSignedInAs,
 	expectedLoginNames,
 	loginButtons,
-	expectMenuLinks,
+	expectMenu,
 	openMenu,
 	switchTo,
 	whoIsIn,
@@ -65,13 +65,13 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 	});
 
 	test(
-		"#0018 on a wide screen the admin's menu also lists Reconcile; the member's does not",
+		"#0018 on a wide screen the admin's menu also lists Reconcile; the member's has neither Reconcile nor Settings",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
-			await expectMenuLinks(page, ["Dashboard", "Can I spend this?", "Reconcile"]);
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
 			await openAs(page, "member", "/spend");
-			await expectMenuLinks(page, ["Dashboard", "Can I spend this?"]);
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile", "Settings"] });
 		},
 	);
 
@@ -80,7 +80,7 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
-			await expectMenuLinks(page, ["Dashboard", "Can I spend this?"]);
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile"] });
 		},
 	);
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginButtons, expectMenuLinks, switchPageNav } from "./support/menu";
+import { expectMenu, loginButtons, switchPageNav } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
@@ -61,10 +61,10 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 	test("#0089 Reconcile is in the Menu for the admin on a wide screen only", async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await openAs(page, "admin", "/spend");
-		await expectMenuLinks(page, ["Dashboard", "Can I spend this?", "Reconcile"]);
+		await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
 		await page.setViewportSize({ width: 390, height: 800 });
 		await openAs(page, "admin", "/spend");
-		await expectMenuLinks(page, ["Dashboard", "Can I spend this?"]);
+		await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile"] });
 	});
 
 	test("#0090 the login is one button that flips the person, keeps focus and says so", async ({ page }) => {

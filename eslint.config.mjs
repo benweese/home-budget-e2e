@@ -19,7 +19,7 @@ export default tseslint.config(
 		rules: {
 			"playwright/expect-expect": [
 				"warn",
-				{ assertFunctionNames: ["expect", "expectMenuLinks", "expectSignedInAs"] },
+				{ assertFunctionNames: ["expect", "expectMenu", "expectSignedInAs"] },
 			],
 		},
 	},

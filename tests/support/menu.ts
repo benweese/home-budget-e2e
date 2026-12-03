@@ -38,11 +38,17 @@ export async function openMenu(page: Page): Promise<Locator> {
 }
 
 /**
- * Asserts the menu lists exactly these pages, in this order, opening it first. It retries until the list settles: the new
- * menu decides whether to list Reconcile from the screen width after the page has drawn.
+ * Asserts the menu lists every page in `has` and none in `lacks`, opening it first. Other entries are fine: the app
+ * gains pages (Settings for the admin, the Lynx Ledger for everyone), so the list is never compared whole. It retries
+ * until the list settles: the new menu decides whether to list Reconcile from the screen width after the page has drawn.
  */
-export async function expectMenuLinks(page: Page, names: readonly string[]): Promise<void> {
-	await expect((await openMenu(page)).getByRole("link")).toHaveText([...names]);
+export async function expectMenu(
+	page: Page,
+	{ has, lacks = [] }: { has: readonly string[]; lacks?: readonly string[] },
+): Promise<void> {
+	const nav = await openMenu(page);
+	for (const name of has) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+	for (const name of lacks) await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
 }
 
 /** Every demo login button in the header: the old "Log in as <name>" pair, or the new single "Logged in as <name>". */
