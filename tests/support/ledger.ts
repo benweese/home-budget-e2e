@@ -40,9 +40,15 @@ export function entry(page: Page, name: string, amount = ""): Locator {
 	return page.getByRole("button", { name: words });
 }
 
-/** The list item of that transaction (what a person reads: the name, the signed amount, the tags). */
+/**
+ * The list item of that transaction (what a person reads: the name, the signed amount, the tags). It does not need the entry
+ * to be a button, so it works on a build that has the day view but not yet the edit form (where entries are plain text).
+ */
 export function entryRow(page: Page, name: string, amount = ""): Locator {
-	return page.getByRole("listitem").filter({ has: entry(page, name, amount) });
+	// `name` and `amount` are fixed text from the tests, never user input.
+	// eslint-disable-next-line security/detect-non-literal-regexp
+	const words = new RegExp(`^(?:(?:Edit|View) )?${escapeRegExp(name)}.*${escapeRegExp(amount)}`);
+	return page.getByRole("listitem").filter({ hasText: words });
 }
 
 /**

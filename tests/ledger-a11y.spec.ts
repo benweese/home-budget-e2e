@@ -9,17 +9,19 @@ import { addButton, addTransaction, entry, openLedger, showDay } from "./support
  * Contrast and Smart Invert still need a person with a device.
  */
 test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, () => {
-	const states: readonly (readonly [number, string, string, "admin" | "member"])[] = [
-		[121, "the default day", "", "admin"],
-		[122, "the member's view", "", "member"],
-		[123, "a red Danger zone", "&mock=red", "admin"],
-		[124, "all clear", "&mock=clear", "admin"],
-		[125, "numbers that may be out of date", "&mock=stale", "admin"],
+	/** What each state says in words, so a broken `?mock=` switch (which would scan the default page) cannot pass silently. */
+	const states: readonly (readonly [number, string, string, "admin" | "member", string])[] = [
+		[121, "the default day", "", "admin", "Above the cushion"],
+		[122, "the member's view", "", "member", "Above the cushion"],
+		[123, "a red Danger zone", "&mock=red", "admin", "Mon Dec 14: -$335.05 (below zero)"],
+		[124, "all clear", "&mock=clear", "admin", "No day in the next 90 days"],
+		[125, "numbers that may be out of date", "&mock=stale", "admin", "Numbers may be out of date"],
 	];
-	for (const [number, name, extra, who] of states) {
+	for (const [number, name, extra, who, words] of states) {
 		test(`#0${String(number)} no automated violations on the ledger: ${name}`, async ({ page }) => {
 			await openLedger(page, who, extra);
 			await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+			await expect(page.getByText(words).first()).toBeVisible();
 			await expectNoA11yViolations(page);
 		});
 	}
@@ -58,46 +60,50 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0129 no automated violations with an edit form open, asking to Remove, and saved", async ({
-		page,
-	}) => {
-		await openLedger(page, "admin");
-		await entry(page, "Lurch Hardware", "-$32.10").click();
-		await expect(page.getByLabel("Amount")).toBeFocused();
-		await expectNoA11yViolations(page);
-		await page.getByRole("button", { name: "Remove this transaction" }).click();
-		await expect(page.getByRole("group", { name: "Remove Lurch Hardware, -$32.10?" })).toBeVisible();
-		await expectNoA11yViolations(page);
-		await page.getByRole("button", { name: "Keep it" }).click();
-		await page.getByLabel("Amount").fill("0");
-		await page.getByRole("button", { name: "Save changes" }).click();
-		await expect(page.getByText(/^Nothing was saved\./)).toBeVisible();
-		await expectNoA11yViolations(page);
-		await page.getByLabel("Amount").fill("35.00");
-		await page.getByRole("button", { name: "Save changes" }).click();
-		await expect(page.getByRole("button", { name: "Undo editing Lurch Hardware" })).toBeVisible();
-		await expectNoA11yViolations(page);
-	});
+	test(
+		"#0129 no automated violations with an edit form open, asking to Remove, and saved",
+		{ tag: "@ledger-edit" },
+		async ({ page }) => {
+			await openLedger(page, "admin");
+			await entry(page, "Lurch Hardware", "-$32.10").click();
+			await expect(page.getByLabel("Amount")).toBeFocused();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Remove this transaction" }).click();
+			await expect(page.getByRole("group", { name: "Remove Lurch Hardware, -$32.10?" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Keep it" }).click();
+			await page.getByLabel("Amount").fill("0");
+			await page.getByRole("button", { name: "Save changes" }).click();
+			await expect(page.getByText(/^Nothing was saved\./)).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByLabel("Amount").fill("35.00");
+			await page.getByRole("button", { name: "Save changes" }).click();
+			await expect(page.getByRole("button", { name: "Undo editing Lurch Hardware" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
 
-	test("#0130 no automated violations on a locked entry and on another person's Private one", async ({
-		page,
-	}) => {
-		await openLedger(page, "admin");
-		await showDay(page, "2026-12-01", "Tue Dec 1");
-		await entry(page, "Graveside Grocer", "-$87.40").click();
-		await expect(page.getByRole("checkbox", { name: "Private" })).toBeVisible();
-		await expectNoA11yViolations(page);
-		await showDay(page, "2026-12-04", "Fri Dec 4");
-		await entry(page, "Private transaction").click();
-		await expect(page.getByText(/Only Morticia can undo it\./)).toBeVisible();
-		await expectNoA11yViolations(page);
-	});
+	test(
+		"#0130 no automated violations on a locked entry and on another person's Private one",
+		{ tag: "@ledger-edit" },
+		async ({ page }) => {
+			await openLedger(page, "admin");
+			await showDay(page, "2026-12-01", "Tue Dec 1");
+			await entry(page, "Graveside Grocer", "-$87.40").click();
+			await expect(page.getByRole("checkbox", { name: "Private" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await showDay(page, "2026-12-04", "Fri Dec 4");
+			await entry(page, "Private transaction").click();
+			await expect(page.getByText(/Only Morticia can undo it\./)).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
 });
 
 test.describe("the Lynx Ledger: layout and reader settings", { tag: ["@ledger", "@layout"] }, () => {
 	test(
 		"#0131 at 390px the ledger never scrolls sideways, with a form open or not",
-		{ tag: "@iphone-only" },
+		{ tag: ["@iphone-only", "@ledger-edit"] },
 		async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			await openLedger(page, "admin");
