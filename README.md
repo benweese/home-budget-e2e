@@ -12,7 +12,7 @@ Needs Node 24 and a built [home-budget](https://github.com/benweese/home-budget)
 ```sh
 npm ci
 npm test                          # every project (needs WebKit as well as Chromium)
-npm test -- --project=desktop --project=phone --project=api --grep-invert @new-menu   # what CI runs on a pull request (Chromium only)
+npm test -- --project=desktop --project=phone --project=api   # what CI runs on a pull request (Chromium only)
 npm test -- --project=desktop tests/spend.spec.ts            # one file
 npm run test:docker               # the whole suite in the official Playwright image (for Linux distros WebKit doesn't support)
 APP_DIR=/path/to/home-budget npm test
@@ -53,10 +53,12 @@ Two kinds of test, two servers:
 The page menu and the demo login have two versions (the old "Switch page" menu with two "Log in as" buttons, and the
 new one "Menu" with one "Logged in as" button). The specs go through `tests/support/menu.ts` (`openMenu`,
 `switchTo`, `expectSignedInAs`), which works with both, so the order the two repos merge in does not matter. The tests
-that only make sense with the new header are in `menu-new.spec.ts`, tagged `@new-menu`: CI leaves them out
-(`--grep-invert @new-menu`) and `playwright.config.ts` leaves them out for an app whose `SiteNav.tsx` has no
-`<span>Menu</span>` (home-budget's own pull-request check runs this repo's `main` with its own command). Once the new header is on
-home-budget's `main`, remove the tag, the flag and that check.
+that only make sense with the new header are in `menu-new.spec.ts`, tagged `@new-menu`. `playwright.config.ts` is the one
+place that leaves them out, and only for an app whose `SiteNav.tsx` still has the old `Switch page` summary (it prints
+a warning when it does; any other app, or an unreadable file, runs them). `NEW_MENU=1` forces them on, `NEW_MENU=0` off.
+The CI workflows have no flag for it: home-budget's own pull-request check runs this repo's `main` with its own
+command, so the config has to decide. Once the new header is on home-budget's `main`, remove the tag, the override and
+that check, and the old-header branches in `tests/support/menu.ts`.
 
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
 pick the project: `phone` and `iphone` run the first, `desktop` the second). Accessibility scans use

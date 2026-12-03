@@ -1,16 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { loginButtons, menuLinks, switchPageNav } from "./support/menu";
+import { loginButtons, expectMenuLinks, switchPageNav } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
  * The header as home-budget's page-menu change draws it: ONE "Menu" button at every width, and ONE login button that
- * flips the demo person. These only make sense with that header, so they are tagged `@new-menu` and the CI runs
- * leave them out (`--grep-invert @new-menu`) until that change is merged in home-budget. No test here skips itself:
- * against the old header they fail, which is the point of keeping them out of runs against it.
+ * flips the demo person. These only make sense with that header, so they are tagged `@new-menu` and
+ * playwright.config.ts leaves them out while the app under test still has the old header (it says so when it does;
+ * NEW_MENU=1 runs them anyway). No test here skips itself: against the old header they fail.
  */
 test.describe("the page menu and the login button", { tag: ["@new-menu", "@login"] }, () => {
-	for (const width of [320, 1280]) {
-		test(`#0085 at ${String(width)}px the pages are behind one Menu button, closed until pressed`, async ({
+	for (const [number, width] of [
+		["0085", 320],
+		["0086", 1280],
+	] as const) {
+		test(`#${number} at ${String(width)}px the pages are behind one Menu button, closed until pressed`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width, height: 800 });
@@ -31,7 +34,7 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 		});
 	}
 
-	test("#0086 Escape closes the Menu and puts focus back on its button", async ({ page }) => {
+	test("#0087 Escape closes the Menu and puts focus back on its button", async ({ page }) => {
 		// On a phone-sized screen, where the old header had no menu at all.
 		await page.setViewportSize({ width: 320, height: 800 });
 		await openAs(page, "member", "/spend");
@@ -44,7 +47,7 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 		await expect(menu).toBeFocused();
 	});
 
-	test("#0087 picking a page closes the Menu and opens the page", async ({ page }) => {
+	test("#0088 picking a page closes the Menu and opens the page", async ({ page }) => {
 		// On a phone-sized screen, where the old header had no menu at all.
 		await page.setViewportSize({ width: 320, height: 800 });
 		await openAs(page, "member", "/spend");
@@ -55,16 +58,16 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 		await expect(nav.getByRole("link")).toHaveCount(0);
 	});
 
-	test("#0088 Reconcile is in the Menu for the admin on a wide screen only", async ({ page }) => {
+	test("#0089 Reconcile is in the Menu for the admin on a wide screen only", async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await openAs(page, "admin", "/spend");
-		expect(await menuLinks(page)).toEqual(["Dashboard", "Can I spend this?", "Reconcile"]);
+		await expectMenuLinks(page, ["Dashboard", "Can I spend this?", "Reconcile"]);
 		await page.setViewportSize({ width: 390, height: 800 });
 		await openAs(page, "admin", "/spend");
-		expect(await menuLinks(page)).toEqual(["Dashboard", "Can I spend this?"]);
+		await expectMenuLinks(page, ["Dashboard", "Can I spend this?"]);
 	});
 
-	test("#0089 the login is one button that flips the person, keeps focus and says so", async ({ page }) => {
+	test("#0090 the login is one button that flips the person, keeps focus and says so", async ({ page }) => {
 		await openAs(page, "member", "/spend");
 		await expect(loginButtons(page)).toHaveCount(1);
 		const button = page.getByRole("banner").getByRole("button", { name: "Logged in as Morticia" });
@@ -85,10 +88,10 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 		await expect(page).toHaveURL(/as=member/);
 	});
 
-	test("#0090 the demo header no longer has the old signed-in line or demo note", async ({ page }) => {
+	test("#0091 the demo header no longer has the old signed-in line or demo note", async ({ page }) => {
 		await openAs(page, "member", "/spend");
 		await expect(page.getByRole("button", { name: "Logged in as Morticia" })).toBeVisible();
 		await expect(page.getByRole("banner").getByText("Signed in as")).toHaveCount(0);
-		await expect(page.getByText("Demo data")).toHaveCount(0);
+		await expect(page.getByRole("banner").getByText("Demo data")).toHaveCount(0);
 	});
 });

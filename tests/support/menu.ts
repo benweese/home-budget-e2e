@@ -6,7 +6,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    and a "Signed in as <name>" line;
  *  - the new one: one "Menu" button at every width, and ONE button "Logged in as <name>" that flips the person.
  * The specs call these, never the header's words, so the order the two repos merge in does not matter. Once the old
- * header is gone, the old branches here can be deleted.
+ * header is gone, the old branches here can be deleted. The run-time old/new branches below are intentional until that
+ * follow-up: detecting the header from the page is what lets the same spec pass against both.
  */
 
 /** The "Switch page" navigation landmark (its name is the same in both versions). */
@@ -36,9 +37,12 @@ export async function openMenu(page: Page): Promise<Locator> {
 	return nav;
 }
 
-/** The names of the page links the menu lists, opening it first. */
-export async function menuLinks(page: Page): Promise<string[]> {
-	return (await openMenu(page)).getByRole("link").allInnerTexts();
+/**
+ * Asserts the menu lists exactly these pages, in this order, opening it first. It retries until the list settles: the new
+ * menu decides whether to list Reconcile from the screen width after the page has drawn.
+ */
+export async function expectMenuLinks(page: Page, names: readonly string[]): Promise<void> {
+	await expect((await openMenu(page)).getByRole("link")).toHaveText([...names]);
 }
 
 /** Every demo login button in the header: the old "Log in as <name>" pair, or the new single "Logged in as <name>". */
@@ -77,9 +81,11 @@ export function whoIsIn(page: Page): Locator {
 		.or(header.getByRole("button", { name: /^Logged in as / }));
 }
 
-/** Asserts the header says `name` is using the app. */
+/** Asserts the header says exactly "Signed in as <name>" (old) or "Logged in as <name>" (new). */
 export async function expectSignedInAs(page: Page, name: string): Promise<void> {
-	await expect(whoIsIn(page)).toContainText(name);
+	// `name` is a fictional first name from the tests, never user input.
+	// eslint-disable-next-line security/detect-non-literal-regexp
+	await expect(whoIsIn(page)).toHaveText(new RegExp(`^(Signed|Logged) in as ${name}$`));
 }
 
 /**

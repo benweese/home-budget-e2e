@@ -3,7 +3,7 @@ import {
 	expectSignedInAs,
 	expectedLoginNames,
 	loginButtons,
-	menuLinks,
+	expectMenuLinks,
 	openMenu,
 	switchTo,
 	whoIsIn,
@@ -69,9 +69,9 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
-			expect(await menuLinks(page)).toEqual(["Dashboard", "Can I spend this?", "Reconcile"]);
+			await expectMenuLinks(page, ["Dashboard", "Can I spend this?", "Reconcile"]);
 			await openAs(page, "member", "/spend");
-			expect(await menuLinks(page)).toEqual(["Dashboard", "Can I spend this?"]);
+			await expectMenuLinks(page, ["Dashboard", "Can I spend this?"]);
 		},
 	);
 
@@ -80,7 +80,7 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
-			expect(await menuLinks(page)).toEqual(["Dashboard", "Can I spend this?"]);
+			await expectMenuLinks(page, ["Dashboard", "Can I spend this?"]);
 		},
 	);
 
