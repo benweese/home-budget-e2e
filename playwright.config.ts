@@ -52,6 +52,66 @@ if (newMenuOff.length > 0 && process.env.E2E_NEW_MENU_WARNED === undefined) {
 	);
 }
 
+/**
+ * Tests tagged @ledger need home-budget's Lynx Ledger page (the `/ledger` route). Until the Ledger changes are merged
+ * they are left out of runs against an app without it, for the same reason as @new-menu above (home-budget's own
+ * pull-request check runs this repo's main). It fails open: only an app whose `routes.tsx` was read and never mentions the ledger
+ * is excluded; an unreadable file or a refactor runs them. LEDGER=1 forces them on, LEDGER=0 forces them off.
+ * Delete all of this (and the tag) once home-budget's main has the Lynx Ledger.
+ */
+function ledgerTestsOn(): boolean {
+	if (process.env.LEDGER === "1") return true;
+	if (process.env.LEDGER === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/routes.tsx"), "utf8");
+	} catch {
+		return true;
+	}
+	// The route is listed as `PATHS.ledger` (paths.ts holds "/ledger"), so the word is what to look for.
+	return /ledger/i.test(source);
+}
+const ledgerOff: RegExp[] = ledgerTestsOn() ? [] : [/@ledger/];
+if (ledgerOff.length > 0 && process.env.E2E_LEDGER_WARNED === undefined) {
+	process.env.E2E_LEDGER_WARNED = "1";
+	console.warn(
+		"home-budget does not have the Lynx Ledger page yet: leaving out the @ledger tests (LEDGER=1 runs them).",
+	);
+}
+
+/**
+ * Tests tagged @ledger-collapse (they are also @ledger) need the shared envelope widget's phone fold (home-budget's
+ * `EnvelopeCards.tsx` with a `narrow` prop), which lands separately from the ledger. Same rule and same way out as above:
+ * only a widget that was read and has no fold is excluded; LEDGER_COLLAPSE=1|0 overrides. Delete with the rest.
+ */
+function ledgerCollapseTestsOn(): boolean {
+	if (process.env.LEDGER_COLLAPSE === "1") return true;
+	if (process.env.LEDGER_COLLAPSE === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/pages/spend/EnvelopeCards.tsx"), "utf8");
+	} catch {
+		return true;
+	}
+	return /\bnarrow\b/.test(source);
+}
+const collapseOff: RegExp[] = ledgerCollapseTestsOn() ? [] : [/@ledger-collapse/];
+if (
+	collapseOff.length > 0 &&
+	ledgerOff.length === 0 &&
+	process.env.E2E_LEDGER_COLLAPSE_WARNED === undefined
+) {
+	process.env.E2E_LEDGER_COLLAPSE_WARNED = "1";
+	console.warn(
+		"home-budget's envelope cards do not fold on a phone yet: leaving out the @ledger-collapse tests (LEDGER_COLLAPSE=1 runs them).",
+	);
+}
+const off = [...newMenuOff, ...ledgerOff, ...collapseOff];
+
 export default defineConfig({
 	testDir: "./tests",
 	fullyParallel: true,
@@ -68,26 +128,26 @@ export default defineConfig({
 			name: "desktop",
 			testIgnore: demoOnly,
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
-			grepInvert: [/@iphone-only/, ...newMenuOff],
+			grepInvert: [/@iphone-only/, ...off],
 		},
 		// An iPhone-sized screen in Chromium: the phone layout without installing WebKit.
 		{
 			name: "phone",
 			testIgnore: demoOnly,
 			use: { ...devices["iPhone 15"], defaultBrowserType: "chromium" },
-			grepInvert: [/@desktop-only/, ...newMenuOff],
+			grepInvert: [/@desktop-only/, ...off],
 		},
 		{
 			name: "iphone",
 			testIgnore: demoOnly,
 			use: { ...devices["iPhone 15"] },
-			grepInvert: [/@desktop-only/, ...newMenuOff],
+			grepInvert: [/@desktop-only/, ...off],
 		},
 		{
 			name: "ipad",
 			testIgnore: demoOnly,
 			use: { ...devices["iPad Pro 11"] },
-			grepInvert: [/@(desktop|iphone)-only/, ...newMenuOff],
+			grepInvert: [/@(desktop|iphone)-only/, ...off],
 		},
 		// The real API: one server and one database, so one worker, in order.
 		{

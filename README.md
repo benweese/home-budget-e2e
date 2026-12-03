@@ -42,6 +42,10 @@ Two kinds of test, two servers:
 | -------------------------- | ------------------------------------------------------------------------------------------- |
 | `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                   |
 | `menu-new.spec.ts`         | `@new-menu`: the one Menu at every width, Escape and focus, the single login button         |
+| `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add    |
+| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked entries, Private                   |
+| `ledger-envelopes.spec.ts` | `@ledger-collapse`: the envelope strip's phone fold and its Open total                      |
+| `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text            |
 | `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers      |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view            |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                             |
@@ -60,6 +64,13 @@ The CI workflows have no flag for it: home-budget's own pull-request check runs 
 command, so the config has to decide. Once the new header is on home-budget's `main`, remove the tag, the override and
 that check, and the old-header branches in `tests/support/menu.ts`.
 
+The Lynx Ledger tests are gated the same way, for the same reason (home-budget's pull-request check runs this repo's
+`main` against code that may not have the page yet). `playwright.config.ts` leaves out `@ledger` when the app's
+`apps/web/src/routes.tsx` was read and never mentions the ledger, and `@ledger-collapse` (also `@ledger`) when
+`EnvelopeCards.tsx` has no phone fold (no `narrow` prop). Each prints one warning when it does, and fails open: an
+unreadable file runs the tests. `LEDGER=1|0` and `LEDGER_COLLAPSE=1|0` override. The one follow-up: once the Lynx Ledger and the
+envelope fold are on home-budget's `main`, delete both gates in `playwright.config.ts`, these two overrides and the
+`@ledger-collapse` tag.
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
 pick the project: `phone` and `iphone` run the first, `desktop` the second). Accessibility scans use
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run

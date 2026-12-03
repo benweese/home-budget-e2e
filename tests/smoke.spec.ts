@@ -29,7 +29,8 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 
 	test("#0004 gallery: pressing Save counts the press", async ({ page }) => {
 		await page.goto("/gallery");
-		await page.getByRole("button", { name: "Save" }).click();
+		// The component demo is the first on the page; the Lynx Ledger's edit states (also on the gallery) have Save buttons too.
+		await page.getByRole("button", { name: "Save", exact: true }).first().click();
 		await expect(page.getByText("Pressed 1 times.")).toBeVisible();
 	});
 
