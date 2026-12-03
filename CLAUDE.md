@@ -19,9 +19,16 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 
 ## Tests
 
-- `playwright.config.ts`: projects iphone / ipad (WebKit) and desktop (Chromium); `webServer` starts home-budget's
-  `wrangler dev` from `APP_DIR` (default `../home-budget`, built first). Device-only tests use the
-  `@iphone-only` / `@desktop-only` tags (no `test.skip`). Number new tests after the highest `#NNNN`.
+- `playwright.config.ts`: projects desktop and phone (both Chromium), api (Chromium, the real Worker) and iphone /
+  ipad (WebKit, nightly only); `webServer` starts home-budget's `wrangler dev` from `APP_DIR` (default
+  `../home-budget`, built first) for the demo tests. Device-only tests use the `@iphone-only` / `@desktop-only` tags
+  (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
+- Demo tests (`tests/*.spec.ts`) use the mock data: `?as=admin|member`, `?mock=…` (home-budget `apps/web/CLAUDE.md`),
+  helpers in `tests/support/people.ts`. API tests (`tests/api/`) start their own local Worker and fresh local D1 from
+  the spec (`tests/support/local-api.ts`): local only, never `--remote`, no Cloudflare credentials passed on. They run
+  in order on one database, so keep them in one serial file.
+- CI (pull requests, pushes) runs Chromium only (`--project=desktop --project=phone --project=api`) with the browser
+  download cached; the cache is saved only by runs on main, the nightly and manual runs. WebKit runs nightly. Keep it lean.
 - WebKit isn't supported on every Linux distro: use `npm run test:docker` (image pinned in
   `.github/docker/playwright`, must match `@playwright/test`).
 - Before every PR: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (or test:docker).

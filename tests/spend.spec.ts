@@ -1,0 +1,113 @@
+import { expect, test } from "@playwright/test";
+import { check, openAs, spendReady } from "./support/people";
+
+test.describe("Partner's page", { tag: "@spend" }, () => {
+	test("#0020 shows next payday and the envelopes with what is left", async ({ page }) => {
+		await openAs(page, "member", "/spend");
+		await spendReady(page);
+		await expect(page.getByRole("region", { name: "Next payday" })).toContainText("Fri, Dec 4");
+		const envelopes = page.getByRole("region", { name: "Envelopes this week" });
+		await expect(envelopes).toContainText("Groceries");
+		await expect(envelopes).toContainText("$127.60 left");
+		await expect(envelopes).toContainText("of $245.00");
+	});
+
+	test("#0021 Check says Yes for a small purchase and saves nothing", async ({ page }) => {
+		await openAs(page, "member", "/spend");
+		await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
+		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toBeVisible();
+		await expect(page.getByText("Groceries: $115.10 left after this.")).toBeVisible();
+		await expect(page.getByText('Add $12.50 for "tea" on Thu, Dec 3 to Groceries.')).toBeVisible();
+		// Check only answers: the envelope still shows the old number.
+		await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$127.60 left");
+	});
+
+	test("#0022 Add it saves the purchase and the envelope card goes down", async ({ page }) => {
+		await openAs(page, "member", "/spend");
+		await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
+		await page.getByRole("button", { name: "Add it" }).click();
+		await expect(page.getByText('Added $12.50 for "tea" on Thu, Dec 3 to Groceries.')).toBeVisible();
+		await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$115.10 left");
+		await expect(page.getByRole("button", { name: "Add it" })).toHaveCount(0);
+	});
+
+	test("#0023 a purchase the envelope can't cover still says Yes when the budget can, and explains", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		await check(page, { amount: "200", note: "party food", envelope: "Groceries" });
+		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toBeVisible();
+		await expect(page.getByText(/more than Groceries has left this week/)).toBeVisible();
+	});
+
+	test("#0024 an amount that isn't money is refused in the field, with the cursor put back on it", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		await check(page, { amount: "abc" });
+		const amount = page.getByLabel("Amount");
+		await expect(amount).toBeFocused();
+		await expect(amount).toHaveAccessibleDescription(/Enter an amount in dollars and cents, like 12\.50\./);
+		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toHaveCount(0);
+	});
+
+	test("#0025 Pick a day shows a date field; Today hides it again", async ({ page }) => {
+		await openAs(page, "member", "/spend");
+		await spendReady(page);
+		await expect(page.getByLabel("Which day?")).toHaveCount(0);
+		await page.getByRole("radio", { name: "Pick a day" }).check();
+		await expect(page.getByLabel("Which day?")).toBeVisible();
+		await page.getByRole("radio", { name: "Today" }).check();
+		await expect(page.getByLabel("Which day?")).toHaveCount(0);
+	});
+
+	test("#0026 an entry with no note can be checked, but Add it says to add a note first", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		await check(page, { amount: "5" });
+		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toBeVisible();
+		// The button says why it can't be pressed (aria-disabled, not removed, so a screen reader still finds it).
+		const addIt = page.getByRole("button", { name: "Add it" });
+		await expect(addIt).toHaveAttribute("aria-disabled", "true");
+		await expect(addIt).toHaveAccessibleDescription("Add a short note first, so you know what it was.");
+	});
+
+	test("#0027 Needs a note: a note can be saved on a Venmo payment, and the payment leaves the list", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		const section = page.getByRole("region", { name: "Needs a note" });
+		await expect(section.getByRole("button", { name: "Save" })).toHaveCount(2);
+		await section.getByRole("textbox", { name: /sent \$20\.00 on Sat, Nov 28/ }).fill("pizza night");
+		await section.getByRole("button", { name: "Save" }).first().click();
+		await expect(section.getByRole("button", { name: "Save" })).toHaveCount(1);
+		await expect(section.getByRole("textbox", { name: /sent \$20\.00/ })).toHaveCount(0);
+	});
+
+	test("#0028 saving a note with nothing typed says to type what it was for", async ({ page }) => {
+		await openAs(page, "member", "/spend");
+		const section = page.getByRole("region", { name: "Needs a note" });
+		await section.getByRole("button", { name: "Save" }).first().click();
+		await expect(section.getByText("Type what it was for.")).toBeVisible();
+		await expect(section.getByRole("button", { name: "Save" })).toHaveCount(2);
+	});
+
+	test("#0029 old numbers say so, and offer no cheerful answer", async ({ page }) => {
+		await openAs(page, "member", "/spend", "&mock=stale");
+		await expect(page.getByText("Numbers may be out of date — ask Gomez.")).toBeVisible();
+		await check(page, { amount: "5", note: "tea" });
+		await expect(page.getByRole("heading", { level: 2, name: "Ask Gomez" })).toBeVisible();
+	});
+
+	test("#0030 a server that can't be reached shows a message with Try again", async ({ page }) => {
+		await openAs(page, "member", "/spend", "&mock=error");
+		await expect(page.getByText("Couldn't load the page")).toBeVisible();
+		await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+	});
+
+	test("#0031 an envelope that is already over shows it as over", async ({ page }) => {
+		await openAs(page, "member", "/spend", "&mock=over");
+		await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$12.40 over");
+	});
+});
