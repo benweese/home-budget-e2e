@@ -118,12 +118,13 @@ jobs:
           key: ${{ steps.browser-cache.outputs.cache-primary-key }}
       - name: Run the tests (Chromium only)
         if: env.FULL != 'true'
-        run: npx playwright test --project=desktop --project=phone --project=api
+        # @new-menu: tests for home-budget's one-Menu header, left out until that change is merged there.
+        run: npx playwright test --project=desktop --project=phone --project=api --grep-invert @new-menu
         env:
           APP_DIR: home-budget
       - name: Run the tests (every project)
         if: env.FULL == 'true'
-        run: npx playwright test
+        run: npx playwright test --grep-invert @new-menu
         env:
           APP_DIR: home-budget
       - if: failure()
