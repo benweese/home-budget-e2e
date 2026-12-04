@@ -23,6 +23,9 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
   ipad (WebKit, nightly only); `webServer` starts home-budget's `wrangler dev` from `APP_DIR` (default
   `../home-budget`, built first) for the demo tests. Device-only tests use the `@iphone-only` / `@desktop-only` tags
   (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
+- Page menu and demo login: use `tests/support/menu.ts` (`openMenu`, `switchTo`, `expectSignedInAs`), never the header's words,
+  so a spec passes against the old header and the new one. `@new-menu` tests (`menu-new.spec.ts`) need the new header
+  and are left out by `playwright.config.ts` (only it; `NEW_MENU=1|0` overrides) until home-budget has it on `main`.
 - Demo tests (`tests/*.spec.ts`) use the mock data: `?as=admin|member`, `?mock=…` (home-budget `apps/web/CLAUDE.md`),
   helpers in `tests/support/people.ts`. API tests (`tests/api/`) start their own local Worker and fresh local D1 from
   the spec (`tests/support/local-api.ts`): local only, never `--remote`, no Cloudflare credentials passed on. They run

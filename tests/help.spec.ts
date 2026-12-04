@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { openAs, signedIn } from "./support/people";
+import { expectSignedInAs } from "./support/menu";
+import { openAs } from "./support/people";
 
 test.describe("Help and Emergency", { tag: "@help" }, () => {
 	test("#0052 Help explains each answer with example cards that say they are examples", async ({ page }) => {
@@ -35,14 +36,14 @@ test.describe("Help and Emergency", { tag: "@help" }, () => {
 		await openAs(page, "member", "/spend");
 		await page.getByRole("link", { name: "Help", exact: true }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
-		await expect(signedIn(page)).toContainText("Morticia");
+		await expectSignedInAs(page, "Morticia");
 	});
 
 	test("#0083 Help's link to the Emergency page opens it, keeping who you are", async ({ page }) => {
 		await openAs(page, "member", "/help");
 		await page.getByRole("link", { name: "Open the Emergency page" }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Emergency" })).toBeVisible();
-		await expect(signedIn(page)).toContainText("Morticia");
+		await expectSignedInAs(page, "Morticia");
 	});
 
 	test("#0056 Emergency tells the member what to do when the admin can't be reached, with no links to a vault", async ({

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -21,6 +22,36 @@ const API_PORT = Number(process.env.API_PORT ?? 8790);
 
 const demoOnly = "**/api/**";
 
+/**
+ * Tests tagged @new-menu need home-budget's one-Menu header and single login button. Until that change is merged
+ * they are left out of runs against an app that still has the old header. home-budget's own pull-request check runs
+ * this repo's main with its own command, so this is the one place that decides (there is no flag in the workflows).
+ * It fails open: only an app whose SiteNav.tsx positively has the old `Switch page` summary is excluded; anything
+ * else (new header, an unreadable file, a refactor) runs them. NEW_MENU=1 forces them on, NEW_MENU=0 forces them off.
+ * Delete all of this (and the tag) once home-budget has only the new header.
+ */
+function newMenuTestsOn(): boolean {
+	if (process.env.NEW_MENU === "1") return true;
+	if (process.env.NEW_MENU === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/components/SiteNav.tsx"), "utf8");
+	} catch {
+		return true;
+	}
+	return !/<summary[^>]*>\s*Switch page\s*<\/summary>/.test(source);
+}
+const newMenuOff: RegExp[] = newMenuTestsOn() ? [] : [/@new-menu/];
+if (newMenuOff.length > 0 && process.env.E2E_NEW_MENU_WARNED === undefined) {
+	// Workers load this file again and inherit the environment: say it once.
+	process.env.E2E_NEW_MENU_WARNED = "1";
+	console.warn(
+		"home-budget still has the old page menu: leaving out the @new-menu tests (NEW_MENU=1 runs them).",
+	);
+}
+
 export default defineConfig({
 	testDir: "./tests",
 	fullyParallel: true,
@@ -37,21 +68,26 @@ export default defineConfig({
 			name: "desktop",
 			testIgnore: demoOnly,
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
-			grepInvert: /@iphone-only/,
+			grepInvert: [/@iphone-only/, ...newMenuOff],
 		},
 		// An iPhone-sized screen in Chromium: the phone layout without installing WebKit.
 		{
 			name: "phone",
 			testIgnore: demoOnly,
 			use: { ...devices["iPhone 15"], defaultBrowserType: "chromium" },
-			grepInvert: /@desktop-only/,
+			grepInvert: [/@desktop-only/, ...newMenuOff],
 		},
-		{ name: "iphone", testIgnore: demoOnly, use: { ...devices["iPhone 15"] }, grepInvert: /@desktop-only/ },
+		{
+			name: "iphone",
+			testIgnore: demoOnly,
+			use: { ...devices["iPhone 15"] },
+			grepInvert: [/@desktop-only/, ...newMenuOff],
+		},
 		{
 			name: "ipad",
 			testIgnore: demoOnly,
 			use: { ...devices["iPad Pro 11"] },
-			grepInvert: /@(desktop|iphone)-only/,
+			grepInvert: [/@(desktop|iphone)-only/, ...newMenuOff],
 		},
 		// The real API: one server and one database, so one worker, in order.
 		{

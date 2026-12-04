@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { openAs, signedIn } from "./support/people";
+import { expectSignedInAs } from "./support/menu";
+import { openAs } from "./support/people";
 
 test.describe("dashboard", { tag: "@dashboard" }, () => {
 	test("#0033 the admin's dashboard answers 'am I okay' first", async ({ page }) => {
@@ -67,6 +68,6 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await openAs(page, "admin", "/dashboard");
 		await page.getByRole("link", { name: "Open Can I spend this?" }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-		await expect(signedIn(page)).toContainText("Gomez");
+		await expectSignedInAs(page, "Gomez");
 	});
 });

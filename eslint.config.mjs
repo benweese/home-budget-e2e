@@ -14,6 +14,16 @@ export default tseslint.config(
 	{ languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } } },
 	{ files: ["tests/**/*.ts"], ...playwright.configs["flat/recommended"] },
 	{
+		// Helpers in tests/support/menu.ts that end in an assertion count as one.
+		files: ["tests/**/*.ts"],
+		rules: {
+			"playwright/expect-expect": [
+				"warn",
+				{ assertFunctionNames: ["expect", "expectMenu", "expectSignedInAs"] },
+			],
+		},
+	},
+	{
 		files: ["**/*.mjs"],
 		extends: [tseslint.configs.disableTypeChecked],
 		languageOptions: { globals: globals.node },
