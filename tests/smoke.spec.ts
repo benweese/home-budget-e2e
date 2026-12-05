@@ -5,7 +5,8 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 		page,
 	}) => {
 		await page.goto("/");
-		await expect(page).toHaveTitle("Can I spend this? – Budget Ben");
+		// The app is being renamed (Budget Ben to Budget Bob): accept both until the rename has shipped.
+		await expect(page).toHaveTitle(/^Can I spend this\? – Budget (Ben|Bob)$/);
 		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
 		await expect(page.getByRole("contentinfo")).toContainText("Connected");
 	});
