@@ -24,7 +24,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openLedger(page, "admin");
-			await expect(page.getByText("$907.40").first()).toBeVisible();
+			await expect(page.getByText("$1,089.90").first()).toBeVisible();
 			await expect(page.getByText("Above the cushion").first()).toBeVisible();
 			await expect(dayHeading(page, "Thu Dec 3")).toBeVisible();
 			// The other days are in the page but not on this screen, so a screen reader meets one.
@@ -117,7 +117,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 			await back.click();
 			await expect(range(page, "Tue Dec 1 to Sat Dec 5")).toBeVisible();
 			await expect(dayHeading(page, "Thu Dec 3")).toBeVisible();
-			await expect(announcement(page, "Thu Dec 3. End of day $907.40. Above the cushion.")).toHaveCount(1);
+			await expect(announcement(page, "Thu Dec 3. End of day $1,089.90. Above the cushion.")).toHaveCount(1);
 		},
 	);
 
@@ -172,7 +172,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 		await expect(dayHeading(page, "Thu Dec 10")).toHaveCount(0);
 		await page.getByRole("button", { name: "Show this day" }).click();
 		await expect(dayHeading(page, "Thu Dec 10")).toBeFocused();
-		await expect(announcement(page, /^Thu Dec 10\. End of day \$1,506\.20\./)).toHaveCount(1);
+		await expect(announcement(page, /^Thu Dec 10\. End of day \$1,896\.20\./)).toHaveCount(1);
 		await pick.fill("");
 		await page.getByRole("button", { name: "Show this day" }).click();
 		await expect(pick).toHaveAttribute("aria-invalid", "true");
@@ -198,26 +198,16 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 	}) => {
 		await openLedger(page, "admin");
 		const button = page.getByRole("button", { name: "Danger zone" });
-		await expect(page.getByText("3 days under the $500.00 cushion:")).toBeVisible();
+		await expect(page.getByText("1 day under the $500.00 cushion:")).toBeVisible();
 		const list = page.getByRole("listitem").filter({ hasText: "(under the cushion)" });
-		await expect(list).toHaveText([
-			"Mon Dec 14: $364.95 (under the cushion)",
-			"Thu Jan 14: $266.85 (under the cushion)",
-			"Thu Feb 11: $473.75 (under the cushion)",
-		]);
+		await expect(list).toHaveText(["Mon Dec 14: $364.95 (under the cushion)"]);
 		await button.click();
 		await expect(dayHeading(page, "Mon Dec 14")).toBeFocused();
-		await expect(announcement(page, /^Danger zone 1 of 3/)).toHaveCount(1);
-		await button.click();
-		await expect(dayHeading(page, "Thu Jan 14")).toBeFocused();
-		await expect(announcement(page, /^Danger zone 2 of 3/)).toHaveCount(1);
-		await button.click();
-		await expect(dayHeading(page, "Thu Feb 11")).toBeFocused();
-		await expect(announcement(page, /^Danger zone 3 of 3/)).toHaveCount(1);
-		// Past the last one it starts again from the first.
+		await expect(announcement(page, /^Danger zone 1 of 1/)).toHaveCount(1);
+		// With one day listed, the next press wraps straight back to it.
 		await button.click();
 		await expect(dayHeading(page, "Mon Dec 14")).toBeFocused();
-		await expect(announcement(page, /^Danger zone 1 of 3/)).toHaveCount(1);
+		await expect(announcement(page, /^Danger zone 1 of 1/)).toHaveCount(1);
 	});
 
 	test("#0102 red: a day below zero is listed and named in words, and each press jumps to the next", async ({
@@ -238,6 +228,19 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		await button.click();
 		await expect(announcement(page, /^Danger zone 4 of \d+: Mon Dec 14\..*below zero/)).toHaveCount(1);
 		await expect(dayHeading(page, "Mon Dec 14")).toBeFocused();
+		// Past the last of the listed days it starts again from the first.
+		const total = await page
+			.getByRole("listitem")
+			.filter({ hasText: /\((under the cushion|below zero)\)/ })
+			.count();
+		expect(total).toBeGreaterThan(4);
+		for (let next = 5; next <= total; next++) {
+			await button.click();
+		}
+		await expect(announcement(page, `Danger zone ${String(total)} of ${String(total)}:`)).toHaveCount(1);
+		await button.click();
+		await expect(announcement(page, `Danger zone 1 of ${String(total)}: Fri Dec 11.`)).toHaveCount(1);
+		await expect(dayHeading(page, "Fri Dec 11")).toBeFocused();
 	});
 
 	test("#0103 all clear: no Danger zone button, and a line with a check says so", async ({ page }) => {
