@@ -3,10 +3,9 @@ import { openLedger } from "./support/ledger";
 
 /**
  * The ledger's envelope strip ("Envelopes this week"): on a phone it is folded behind one button that shows the Open total as
- * text, and a wide screen has no button and always shows the cards. Tagged @ledger and @ledger-collapse: the fold is the
- * shared envelope widget's change, so playwright.config.ts also leaves these out for an app whose widget doesn't have it yet.
+ * text, and a wide screen has no button and always shows the cards. Tagged @ledger.
  */
-test.describe("the Lynx Ledger: the envelope strip", { tag: ["@ledger", "@ledger-collapse"] }, () => {
+test.describe("the Lynx Ledger: the envelope strip", { tag: "@ledger" }, () => {
 	test(
 		"#0134 on a phone the strip is folded and shows the Open total as text; the button opens it",
 		{ tag: "@iphone-only" },

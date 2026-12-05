@@ -3,10 +3,10 @@ import { entry, entryRow, openLedger, showDay } from "./support/ledger";
 
 /**
  * Editing on the Lynx Ledger: press a transaction, change it, set its status by hand, make it Private, remove it, Undo.
- * Tagged @ledger and @ledger-edit (see playwright.config.ts: the edit form lands after the page). Every page load starts the demo over, so each test edits freely. Today (Thu Dec 3)
+ * Tagged @ledger. Every page load starts the demo over, so each test edits freely. Today (Thu Dec 3)
  * holds two typed charges, Lurch Hardware (-$32.10) and Gloom Coffee (-$19.50), both Charged.
  */
-test.describe("the Lynx Ledger: edit", { tag: ["@ledger", "@ledger-edit"] }, () => {
+test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 	/** Today's Lurch Hardware (a later day has a planned one too, so the amount says which). */
 	const lurch = (page: Page, amount = "-$32.10") => entry(page, "Lurch Hardware", amount);
 	const lurchRow = (page: Page, amount = "-$32.10") => entryRow(page, "Lurch Hardware", amount);
@@ -302,7 +302,7 @@ test.describe("the Lynx Ledger: edit", { tag: ["@ledger", "@ledger-edit"] }, () 
 	});
 });
 
-test.describe("the Lynx Ledger: Private", { tag: ["@ledger", "@ledger-edit"] }, () => {
+test.describe("the Lynx Ledger: Private", { tag: "@ledger" }, () => {
 	test("#0119 another person's Private charge reads 'Private transaction' with its amount, and opens read-only", async ({
 		page,
 	}) => {

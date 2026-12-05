@@ -15,7 +15,7 @@ const range = (page: Page, text: string) => page.getByText(text).last();
 
 /**
  * The Lynx Ledger (home-budget's `/ledger`): the day-by-day view, moving between days, the Danger zone and Add a transaction.
- * Tagged @ledger: playwright.config.ts leaves these out while the app under test has no Lynx Ledger page yet.
+ * Tagged @ledger.
  * The demo's Thursday, Dec 3, is today; a phone shows one day and a wide screen five (from 60rem).
  */
 test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {

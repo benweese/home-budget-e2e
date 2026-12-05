@@ -62,7 +62,7 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 
 	test(
 		"#0129 no automated violations with an edit form open, asking to Remove, and saved",
-		{ tag: "@ledger-edit" },
+		{ tag: "@ledger" },
 		async ({ page }) => {
 			await openLedger(page, "admin");
 			await entry(page, "Lurch Hardware", "-$32.10").click();
@@ -85,7 +85,7 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 
 	test(
 		"#0130 no automated violations on a locked entry and on another person's Private one",
-		{ tag: "@ledger-edit" },
+		{ tag: "@ledger" },
 		async ({ page }) => {
 			await openLedger(page, "admin");
 			await showDay(page, "2026-12-01", "Tue Dec 1");
@@ -103,7 +103,7 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 test.describe("the Lynx Ledger: layout and reader settings", { tag: ["@ledger", "@layout"] }, () => {
 	test(
 		"#0131 at 390px the ledger never scrolls sideways, with a form open or not",
-		{ tag: ["@iphone-only", "@ledger-edit"] },
+		{ tag: ["@iphone-only", "@ledger"] },
 		async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			await openLedger(page, "admin");
