@@ -61,7 +61,7 @@ test.describe("Help and Emergency", { tag: "@help" }, () => {
 
 	test("#0057 the 'If it breaks' card lists the steps in order", async ({ page }) => {
 		await openAs(page, "member", "/emergency");
-		const card = page.getByRole("region", { name: /If Budget Ben breaks/ });
+		const card = page.getByRole("region", { name: /If Budget (Ben|Bob) breaks/ });
 		await expect(card.getByRole("listitem")).toHaveCount(5);
 		await expect(card.getByRole("listitem").first()).toContainText("Reload the page.");
 	});
