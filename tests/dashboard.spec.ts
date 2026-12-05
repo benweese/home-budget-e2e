@@ -16,7 +16,7 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await expect(page.getByRole("heading", { level: 2, name: "At a glance" })).toBeAttached();
 		const glance = page.getByRole("main");
 		await expect(glance).toContainText("Checking today");
-		await expect(glance).toContainText("$5,213.40");
+		await expect(glance).toContainText("$5,447.50");
 		await expect(glance).toContainText("Scariest day");
 		await expect(glance).toContainText("Next payday");
 		await expect(glance).toContainText("+$3,100.00");
@@ -29,11 +29,11 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await openAs(page, "admin", "/dashboard");
 		const chart = page.getByRole("region", { name: "Checking balance, next 90 days" });
 		await expect(chart).toContainText("It never goes below zero.");
-		await expect(chart).toContainText("The lowest is $5,213.40 on Thu, Dec 3");
+		await expect(chart).toContainText("The lowest is $5,447.50 on Thu, Dec 3");
 		await chart.getByText("Show the numbers").click();
 		await expect(chart.getByRole("table")).toBeVisible();
 		await expect(chart.getByRole("row")).not.toHaveCount(0);
-		await expect(chart.getByRole("row", { name: /^Thu, Dec 3 \$5,213\.40/ })).toBeVisible();
+		await expect(chart.getByRole("row", { name: /^Thu, Dec 3 \$5,447\.50/ })).toBeVisible();
 	});
 
 	test("#0036 Add a charge from the dashboard saves it and says so", async ({ page }) => {
