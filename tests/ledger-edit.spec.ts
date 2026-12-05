@@ -1,0 +1,341 @@
+import { expect, test, type Page } from "@playwright/test";
+import { entry, entryRow, openLedger, showDay } from "./support/ledger";
+
+/**
+ * Editing on the Lynx Ledger: press a transaction, change it, set its status by hand, make it Private, remove it, Undo.
+ * Tagged @ledger and @ledger-edit (see playwright.config.ts: the edit form lands after the page). Every page load starts the demo over, so each test edits freely. Today (Thu Dec 3)
+ * holds two typed charges, Lurch Hardware (-$32.10) and Gloom Coffee (-$19.50), both Charged.
+ */
+test.describe("the Lynx Ledger: edit", { tag: ["@ledger", "@ledger-edit"] }, () => {
+	/** Today's Lurch Hardware (a later day has a planned one too, so the amount says which). */
+	const lurch = (page: Page, amount = "-$32.10") => entry(page, "Lurch Hardware", amount);
+	const lurchRow = (page: Page, amount = "-$32.10") => entryRow(page, "Lurch Hardware", amount);
+	const form = (page: Page) => page.getByRole("heading", { level: 2, name: /^Edit transaction: / });
+	const removeButton = (page: Page) => page.getByRole("button", { name: "Remove this transaction" });
+	const save = (page: Page) => page.getByRole("button", { name: "Save changes" });
+
+	test("#0111 pressing a transaction opens its form on the page with focus on Amount; Close puts it back", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		const button = lurch(page);
+		await button.click();
+		await expect(
+			page.getByRole("heading", { level: 2, name: "Edit transaction: Lurch Hardware" }),
+		).toBeVisible();
+		await expect(button).toHaveAttribute("aria-expanded", "true");
+		await expect(page.getByLabel("Amount")).toBeFocused();
+		await expect(page.getByLabel("Amount")).toHaveValue("32.10");
+		await expect(page.getByLabel("What is it?")).toHaveValue("Lurch Hardware");
+		await expect(page.getByLabel("Which day?")).toHaveValue("2026-12-03");
+		await expect(page.getByLabel("Which envelope?")).toHaveValue("shopping");
+		await expect(page.getByLabel("Status")).toHaveValue("charged");
+		// One form at a time: the Add form is not here.
+		await expect(page.getByRole("heading", { level: 2, name: "Add a transaction" })).toHaveCount(0);
+		// Close saves nothing, and focus goes back to the transaction.
+		await page.getByLabel("Amount").fill("99.00");
+		await page.getByRole("button", { name: "Close" }).click();
+		await expect(form(page)).toHaveCount(0);
+		await expect(button).toBeFocused();
+		await expect(button).not.toHaveAttribute("aria-expanded", "true");
+		await expect(lurchRow(page)).toContainText("-$32.10");
+	});
+
+	test("#0112 saving a change updates the day, says so with Undo, and Undo puts it back", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+		await lurch(page).click();
+		await page.getByLabel("Amount").fill("35.00");
+		await save(page).click();
+		await expect(page.getByText("Saved. Lurch Hardware, -$35.00, Charged.")).toBeVisible();
+		await expect(lurchRow(page, "-$35.00")).toBeVisible();
+		await expect(page.getByText("In $0.00 · Out $54.50")).toBeVisible();
+		await expect(form(page)).toHaveCount(0);
+		await expect(lurch(page, "-$35.00")).toBeFocused();
+		await page.getByRole("button", { name: "Undo editing Lurch Hardware" }).click();
+		await expect(page.getByText("Undone. Lurch Hardware is back as it was.")).toBeVisible();
+		await expect(lurchRow(page)).toContainText("-$32.10");
+		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+	});
+
+	test("#0113 mistakes sit on their fields and in one summary, with focus on the first; nothing is saved", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await lurch(page).click();
+		await page.getByLabel("Amount").fill("0");
+		await page.getByLabel("What is it?").fill("");
+		await save(page).click();
+		await expect(page.getByText("Nothing was saved. Fix the 2 marked fields and try again.")).toBeVisible();
+		await expect(page.getByLabel("Amount")).toBeFocused();
+		await expect(page.getByLabel("Amount")).toHaveAttribute("aria-invalid", "true");
+		await expect(page.getByLabel("What is it?")).toHaveAttribute("aria-invalid", "true");
+		await expect(page.getByText("Enter an amount greater than zero, like 12.50.")).toBeVisible();
+		// Moving onto a locked day is refused in words too.
+		await page.getByLabel("Amount").fill("5.00");
+		await page.getByLabel("What is it?").fill("Lurch Hardware");
+		await page.getByLabel("Which day?").fill("2026-12-01");
+		await save(page).click();
+		await expect(
+			page.getByText("Tue Dec 1 is posted and locked, so nothing can be moved onto it. Pick another day."),
+		).toBeVisible();
+		await expect(page.getByLabel("Which day?")).toBeFocused();
+	});
+
+	test("#0114 the status is set by hand: Posted says Awaiting the bank, is not locked, and has no Remove", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await lurch(page).click();
+		await expect(removeButton(page)).toBeVisible();
+		await page.getByLabel("Status").selectOption("posted");
+		await save(page).click();
+		await expect(
+			page.getByText("Saved. Lurch Hardware, -$32.10, Posted. It locks once the bank confirms it."),
+		).toBeVisible();
+		await expect(lurchRow(page)).toContainText("Awaiting the bank");
+		await expect(lurchRow(page)).not.toContainText("Locked.");
+		// Still open for changes, but it can't be removed while Posted.
+		await lurch(page).click();
+		await expect(page.getByLabel("Amount")).not.toHaveAttribute("readonly");
+		await expect(removeButton(page)).toHaveCount(0);
+		await expect(
+			page.getByText(
+				"Pending and Posted transactions can't be removed. To remove one, set it back to Charged first.",
+			),
+		).toBeVisible();
+	});
+
+	test("#0115 Remove asks first: Keep it changes nothing; Yes deletes it for good, with Undo to bring it back", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+		await lurch(page).click();
+		await removeButton(page).click();
+		const question = page.getByRole("group", { name: "Remove Lurch Hardware, -$32.10?" });
+		await expect(question).toBeFocused();
+		await expect(question).toContainText(
+			"It leaves the balance and its envelope, and it is deleted for good.",
+		);
+		await page.getByRole("button", { name: "Keep it" }).click();
+		await expect(question).toHaveCount(0);
+		await expect(removeButton(page)).toBeFocused();
+		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+		await removeButton(page).click();
+		await page.getByRole("button", { name: "Yes, remove it" }).click();
+		await expect(
+			page.getByText("Removed. Lurch Hardware is out of the balance. It is deleted for good."),
+		).toBeVisible();
+		await expect(lurchRow(page)).toHaveCount(0);
+		await expect(page.getByText("In $0.00 · Out $19.50")).toBeVisible();
+		await page.getByRole("button", { name: "Undo removing Lurch Hardware" }).click();
+		await expect(page.getByText("Undone. Lurch Hardware is back.")).toBeVisible();
+		await expect(lurchRow(page)).toContainText("-$32.10");
+		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+	});
+
+	test("#0116 a Pending charge from the bank keeps the bank's amount and has no Remove, and says why", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-02", "Wed Dec 2");
+		await expect(entryRow(page, "The Raven's Roost")).toContainText("Pending");
+		await entry(page, "The Raven's Roost").click();
+		const amount = page.getByLabel("Amount");
+		await expect(amount).toHaveAttribute("readonly");
+		await expect(amount).toHaveAttribute("aria-readonly", "true");
+		await expect(page.getByText("The bank sets this amount.")).toBeVisible();
+		await expect(removeButton(page)).toHaveCount(0);
+		await expect(
+			page.getByText(
+				"Pending and Posted transactions can't be removed. To remove one, set it back to Charged first.",
+			),
+		).toBeVisible();
+		// Set back to Charged by hand, and it can be removed.
+		await page.getByLabel("Status").selectOption("charged");
+		await save(page).click();
+		await expect(page.getByText(/^Saved\. The Raven's Roost, -\$26\.50, Charged\./)).toBeVisible();
+		await entry(page, "The Raven's Roost").click();
+		await expect(removeButton(page)).toBeVisible();
+	});
+
+	test("#0117 a locked entry is read-only: only Private is open, with its own Save and Undo", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-01", "Tue Dec 1");
+		await expect(entryRow(page, "Graveside Grocer", "-$87.40")).toContainText("Locked.");
+		await entry(page, "Graveside Grocer", "-$87.40").click();
+		await expect(page.getByRole("heading", { level: 2, name: "Graveside Grocer" })).toBeVisible();
+		await expect(page.getByText("Locked.", { exact: false }).first()).toBeVisible();
+		// No field to change, no note (it didn't need one), no Remove.
+		await expect(page.getByLabel("Amount")).toHaveCount(0);
+		await expect(page.getByLabel("What is it?")).toHaveCount(0);
+		await expect(removeButton(page)).toHaveCount(0);
+		await page.getByRole("checkbox", { name: "Private" }).check();
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText("Saved. Graveside Grocer, private.")).toBeVisible();
+		const row = entryRow(page, "Graveside Grocer", "-$87.40");
+		await expect(row).toContainText("Private");
+		await page.getByRole("button", { name: "Undo saving Graveside Grocer" }).click();
+		await expect(page.getByText("Undone. Graveside Grocer is back as it was.")).toBeVisible();
+		await expect(row).not.toContainText("Private");
+	});
+
+	test("#0118 the note is open only on the entry that needed one, and stays open once it is filled in", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		// The weekend's Venmo is folded into Mon Nov 30.
+		await showDay(page, "2026-11-30", "Mon Nov 30");
+		await expect(entryRow(page, "Venmo")).toContainText("Needs a note");
+		await entry(page, "Venmo").click();
+		await page.getByLabel("What is it?").fill("Venmo payment");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText(/That still doesn't say what it was/)).toBeVisible();
+		await page.getByLabel("What is it?").fill("Venmo - birthday cake");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText("Saved. Venmo - birthday cake. It no longer needs a note.")).toBeVisible();
+		await expect(entryRow(page, "Venmo - birthday cake")).not.toContainText("Needs a note");
+		await entry(page, "Venmo - birthday cake").click();
+		await expect(page.getByLabel("What is it?")).toHaveValue("Venmo - birthday cake");
+		await expect(page.getByText("You can still fix the note if you got it wrong.")).toBeVisible();
+		// Another locked entry, which needed no note, has no note field.
+		await entry(page, "Graveside Grocer", "-$64.90").click();
+		await expect(page.getByLabel("What is it?")).toHaveCount(0);
+	});
+
+	test("#0137 a Planned charge offers Remove, asks first, and Undo brings it back", async ({ page }) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		const trip = entryRow(page, "Pugsley's school trip", "-$60.00");
+		await expect(trip).toContainText("Planned");
+		await entry(page, "Pugsley's school trip", "-$60.00").click();
+		await expect(page.getByLabel("Status")).toHaveValue("planned");
+		await removeButton(page).click();
+		await expect(page.getByRole("group", { name: "Remove Pugsley's school trip, -$60.00?" })).toBeFocused();
+		await page.getByRole("button", { name: "Yes, remove it" }).click();
+		await expect(page.getByText(/^Removed\. Pugsley's school trip is out of the balance\./)).toBeVisible();
+		await expect(trip).toHaveCount(0);
+		await page.getByRole("button", { name: "Undo removing Pugsley's school trip" }).click();
+		await expect(page.getByText("Undone. Pugsley's school trip is back.")).toBeVisible();
+		await expect(trip).toContainText("-$60.00");
+	});
+
+	test("#0138 income has no envelope (switched off, with the reason), and a Planned one can be removed", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2027-01-08", "Fri Jan 8");
+		await expect(entryRow(page, "Morticia's commission", "+$1,290.00")).toContainText("Planned");
+		await entry(page, "Morticia's commission", "+$1,290.00").click();
+		const envelope = page.getByLabel("Which envelope?");
+		await expect(envelope).toBeDisabled();
+		await expect(envelope).toHaveAccessibleDescription("Income has no envelope.");
+		await expect(removeButton(page)).toBeVisible();
+		await removeButton(page).click();
+		await page.getByRole("button", { name: "Yes, remove it" }).click();
+		await expect(page.getByText(/^Removed\. Morticia's commission is out of the balance\./)).toBeVisible();
+		await expect(entryRow(page, "Morticia's commission")).toHaveCount(0);
+	});
+
+	test("#0139 the edit form's status line is one live region from the start: Saved is put into the same node", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await lurch(page).click();
+		// Rendered once, under the heading, with no words yet (a region that arrives with its words is not announced).
+		const status = page
+			.getByRole("region", { name: /^Edit transaction/ })
+			.getByRole("status", { includeHidden: true });
+		await expect(status).toHaveCount(1);
+		await expect(status).toBeEmpty();
+		await status.evaluate((node) => {
+			node.setAttribute("data-probe", "same-node");
+		});
+		await page.getByLabel("Amount").fill("0");
+		await save(page).click();
+		await expect(status).toContainText("Nothing was saved.");
+		await expect(status).toHaveAttribute("data-probe", "same-node");
+		await page.getByLabel("Amount").fill("35.00");
+		await save(page).click();
+		await expect(status).toContainText("Saved. Lurch Hardware, -$35.00, Charged.");
+		await expect(status).toHaveAttribute("data-probe", "same-node");
+		await expect(status).toHaveCount(1);
+	});
+
+	test("#0140 the Removed line is put into that same node, and so is the answer to Undo", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await lurch(page).click();
+		const status = page
+			.getByRole("region", { name: /^Edit transaction/ })
+			.getByRole("status", { includeHidden: true });
+		await status.evaluate((node) => {
+			node.setAttribute("data-probe", "same-node");
+		});
+		await removeButton(page).click();
+		await page.getByRole("button", { name: "Yes, remove it" }).click();
+		await expect(status).toContainText("Removed. Lurch Hardware is out of the balance.");
+		await expect(status).toHaveAttribute("data-probe", "same-node");
+		await page.getByRole("button", { name: "Undo removing Lurch Hardware" }).click();
+		await expect(status).toContainText("Undone. Lurch Hardware is back.");
+		await expect(status).toHaveAttribute("data-probe", "same-node");
+		await expect(status).toHaveCount(1);
+	});
+
+	test("#0141 the Remove question is described by its own words, so a screen reader reads what Yes does", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await lurch(page).click();
+		await removeButton(page).click();
+		const question = page.getByRole("group", { name: "Remove Lurch Hardware, -$32.10?" });
+		await expect(question).toBeFocused();
+		await expect(question).toHaveAccessibleDescription(
+			/^Remove Lurch Hardware, -\$32\.10\? It leaves the balance and its envelope, and it is deleted for good\. You can undo this right after/,
+		);
+	});
+});
+
+test.describe("the Lynx Ledger: Private", { tag: ["@ledger", "@ledger-edit"] }, () => {
+	test("#0119 another person's Private charge reads 'Private transaction' with its amount, and opens read-only", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		const row = entryRow(page, "Private transaction");
+		await expect(row).toContainText("Money out");
+		await expect(row).toContainText("-$48.00");
+		await expect(page.getByText("Birthday present for Gomez")).toHaveCount(0);
+		await entry(page, "Private transaction").click();
+		await expect(page.getByRole("heading", { level: 2, name: "Private transaction" }).first()).toBeVisible();
+		await expect(page.getByText(/Only Morticia can undo it\./)).toBeVisible();
+		await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+		await expect(page.getByRole("checkbox", { name: "Private" })).toHaveCount(0);
+		await page.getByRole("button", { name: "Close" }).click();
+		await expect(entry(page, "Private transaction")).toBeFocused();
+	});
+
+	test("#0120 the person who made it Private reads it, and can untick Private on their own", async ({
+		page,
+	}) => {
+		await openLedger(page, "member");
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		const row = entryRow(page, "Birthday present for Gomez");
+		await expect(row).toContainText("-$48.00");
+		await expect(row).toContainText("Private");
+		await expect(page.getByText("Private transaction")).toHaveCount(0);
+		await entry(page, "Birthday present for Gomez").click();
+		const box = page.getByRole("checkbox", { name: "Private" });
+		await expect(box).toBeChecked();
+		await box.uncheck();
+		await page.getByRole("button", { name: "Save changes" }).click();
+		await expect(page.getByText(/^Saved\. Birthday present for Gomez/)).toBeVisible();
+		await expect(entryRow(page, "Birthday present for Gomez")).not.toContainText("Private");
+	});
+});
