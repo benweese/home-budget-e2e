@@ -8,8 +8,7 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 
 - **Public code, no personal data:** no real amounts, names, account or card numbers, emails, addresses or
   production domains in tests, fixtures, snapshots, docs or commits. Test data is fictional.
-- **One exception:** the app's name "Budget Ben" (the owner's first name, chosen as the brand) may appear in
-  tests and snapshots, e.g. checking the page title. No other real names, ever.
+- **No real names, ever.** The app's name is "Budget Bob" (the brand, not a person's name); title and name checks expect exactly that.
 - **No references to private trackers** in commits, PRs or code (no issue numbers from elsewhere).
   Branches use this repo's own issue numbers.
 - Tests run against home-budget's local `wrangler dev` (later the demo), **never production**.
@@ -19,9 +18,21 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 
 ## Tests
 
-- `playwright.config.ts`: projects iphone / ipad (WebKit) and desktop (Chromium); `webServer` starts home-budget's
-  `wrangler dev` from `APP_DIR` (default `../home-budget`, built first). Device-only tests use the
-  `@iphone-only` / `@desktop-only` tags (no `test.skip`). Number new tests after the highest `#NNNN`.
+- `playwright.config.ts`: projects desktop and phone (both Chromium), api (Chromium, the real Worker) and iphone /
+  ipad (WebKit, nightly only); `webServer` starts home-budget's `wrangler dev` from `APP_DIR` (default
+  `../home-budget`, built first) for the demo tests. Device-only tests use the `@iphone-only` / `@desktop-only` tags
+  (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
+- Page menu and demo login: use `tests/support/menu.ts` (`openMenu`, `switchTo`, `expectSignedInAs`), never the header's words,
+  so a spec passes against the old header and the new one. `@new-menu` tests (`menu-new.spec.ts`) need the new header
+  and are left out by `playwright.config.ts` (only it; `NEW_MENU=1|0` overrides) until home-budget has it on `main`.
+- Lynx Ledger tests (`ledger*.spec.ts`, helpers in `tests/support/ledger.ts`) are tagged `@ledger`; they always run.
+  A wide screen shows five days, so name a transaction with its amount (`entry(page, name, amount)`); `showDay` works on both layouts.
+- Demo tests (`tests/*.spec.ts`) use the mock data: `?as=admin|member`, `?mock=…` (home-budget `apps/web/CLAUDE.md`),
+  helpers in `tests/support/people.ts`. API tests (`tests/api/`) start their own local Worker and fresh local D1 from
+  the spec (`tests/support/local-api.ts`): local only, never `--remote`, no Cloudflare credentials passed on. They run
+  in order on one database, so keep them in one serial file.
+- CI (pull requests, pushes) runs Chromium only (`--project=desktop --project=phone --project=api`) with the browser
+  download cached; the cache is saved only by runs on main, the nightly and manual runs. WebKit runs nightly. Keep it lean.
 - WebKit isn't supported on every Linux distro: use `npm run test:docker` (image pinned in
   `.github/docker/playwright`, must match `@playwright/test`).
 - Before every PR: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (or test:docker).

@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("smoke", { tag: "@smoke" }, () => {
-	test("#0001 home shows the app name, the page heading and a working connection", async ({ page }) => {
+	test("#0001 home opens Partner's page, with the app name in the title and a working connection", async ({
+		page,
+	}) => {
 		await page.goto("/");
-		await expect(page).toHaveTitle("Budget Ben");
-		await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
-		await expect(page.getByRole("status")).toHaveText("Connected");
+		await expect(page).toHaveTitle(/^Can I spend this\? – Budget Bob$/);
+		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
+		await expect(page.getByRole("contentinfo")).toContainText("Connected");
 	});
 
 	test("#0002 the skip link moves focus to the main content", async ({ page }) => {
@@ -17,15 +19,18 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 		await expect(page.getByRole("main")).toBeFocused();
 	});
 
-	test("#0003 an unknown path still opens the app", async ({ page }) => {
+	test("#0003 an unknown path says Page not found, with a way home", async ({ page }) => {
 		const response = await page.goto("/some/unknown/page");
 		expect(response?.status()).toBe(200);
-		await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+		await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+		await page.getByRole("link", { name: "Go to the home page" }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
 	});
 
 	test("#0004 gallery: pressing Save counts the press", async ({ page }) => {
 		await page.goto("/gallery");
-		await page.getByRole("button", { name: "Save" }).click();
+		// The component demo is the first on the page; the Lynx Ledger's edit states (also on the gallery) have Save buttons too.
+		await page.getByRole("button", { name: "Save", exact: true }).first().click();
 		await expect(page.getByText("Pressed 1 times.")).toBeVisible();
 	});
 

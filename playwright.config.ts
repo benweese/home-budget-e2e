@@ -1,30 +1,106 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end tests for home-budget, run against its local `wrangler dev` (never production). APP_DIR points
  * at a home-budget checkout that has been built (`npm ci && npm run app:build`); default: ../home-budget.
+ *
+ * Two kinds of test, two servers:
+ *  - tests/*.spec.ts run against the demo build (mock data, writes in memory; a page load starts over), served
+ *    here by `webServer`. They can run in parallel.
+ *  - tests/api/*.spec.ts run against the local-API build with a fresh local D1 and the stub login. That server
+ *    starts itself from the spec (tests/support/local-api.ts), so a run of only the demo projects never builds it.
+ *
+ * CI (pull requests, pushes) runs the three Chromium projects: desktop, phone and api. WebKit (iphone, ipad)
+ * runs nightly and by hand. All of it stays on this machine; nothing touches production.
  */
 const APP_DIR = path.resolve(process.env.APP_DIR ?? "../home-budget");
 const PORT = Number(process.env.APP_PORT ?? 8787);
 const baseURL = `http://127.0.0.1:${String(PORT)}`;
+const API_PORT = Number(process.env.API_PORT ?? 8790);
+
+const demoOnly = "**/api/**";
+
+/**
+ * Tests tagged @new-menu need home-budget's one-Menu header and single login button. Until that change is merged
+ * they are left out of runs against an app that still has the old header. home-budget's own pull-request check runs
+ * this repo's main with its own command, so this is the one place that decides (there is no flag in the workflows).
+ * It fails open: only an app whose SiteNav.tsx positively has the old `Switch page` summary is excluded; anything
+ * else (new header, an unreadable file, a refactor) runs them. NEW_MENU=1 forces them on, NEW_MENU=0 forces them off.
+ * Delete all of this (and the tag) once home-budget has only the new header.
+ */
+function newMenuTestsOn(): boolean {
+	if (process.env.NEW_MENU === "1") return true;
+	if (process.env.NEW_MENU === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/components/SiteNav.tsx"), "utf8");
+	} catch {
+		return true;
+	}
+	return !/<summary[^>]*>\s*Switch page\s*<\/summary>/.test(source);
+}
+const newMenuOff: RegExp[] = newMenuTestsOn() ? [] : [/@new-menu/];
+if (newMenuOff.length > 0 && process.env.E2E_NEW_MENU_WARNED === undefined) {
+	// Workers load this file again and inherit the environment: say it once.
+	process.env.E2E_NEW_MENU_WARNED = "1";
+	console.warn(
+		"home-budget still has the old page menu: leaving out the @new-menu tests (NEW_MENU=1 runs them).",
+	);
+}
+
+const off = [...newMenuOff];
 
 export default defineConfig({
 	testDir: "./tests",
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
+	// A broken build stops the run early in CI instead of timing out test after test (minutes cost money).
+	maxFailures: process.env.CI ? 10 : 0,
 	retries: 0,
 	reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
 	globalSetup: "./tests/global-setup.ts",
 	use: { baseURL, trace: "retain-on-failure", colorScheme: "dark" },
 	projects: [
 		// Device-specific tests are tagged @iphone-only / @desktop-only; each project leaves out the others' tags.
-		{ name: "iphone", use: { ...devices["iPhone 15"] }, grepInvert: /@desktop-only/ },
-		{ name: "ipad", use: { ...devices["iPad Pro 11"] }, grepInvert: /@(desktop|iphone)-only/ },
 		{
 			name: "desktop",
+			testIgnore: demoOnly,
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
-			grepInvert: /@iphone-only/,
+			grepInvert: [/@iphone-only/, ...off],
+		},
+		// An iPhone-sized screen in Chromium: the phone layout without installing WebKit.
+		{
+			name: "phone",
+			testIgnore: demoOnly,
+			use: { ...devices["iPhone 15"], defaultBrowserType: "chromium" },
+			grepInvert: [/@desktop-only/, ...off],
+		},
+		{
+			name: "iphone",
+			testIgnore: demoOnly,
+			use: { ...devices["iPhone 15"] },
+			grepInvert: [/@desktop-only/, ...off],
+		},
+		{
+			name: "ipad",
+			testIgnore: demoOnly,
+			use: { ...devices["iPad Pro 11"] },
+			grepInvert: [/@(desktop|iphone)-only/, ...off],
+		},
+		// The real API: one server and one database, so one worker, in order.
+		{
+			name: "api",
+			testMatch: "api/**/*.spec.ts",
+			fullyParallel: false,
+			use: {
+				...devices["Desktop Chrome"],
+				viewport: { width: 1280, height: 800 },
+				baseURL: `http://127.0.0.1:${String(API_PORT)}`,
+			},
 		},
 	],
 	webServer: {
