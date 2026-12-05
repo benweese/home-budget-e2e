@@ -28,7 +28,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 			await expect(page.getByText("Above the cushion").first()).toBeVisible();
 			await expect(dayHeading(page, "Thu Dec 3")).toBeVisible();
 			// The other days are in the page but not on this screen, so a screen reader meets one.
-			for (const other of ["Tue Dec 1", "Wed Dec 2", "Fri Dec 4", "Mon Dec 7"]) {
+			for (const other of ["Tue Dec 1", "Wed Dec 2", "Fri Dec 4", "Sat Dec 5"]) {
 				await expect(dayHeading(page, other)).toHaveCount(0);
 			}
 			await expect(page.getByRole("button", { name: "Last week" })).toHaveCount(0);
@@ -65,8 +65,8 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 			await page.getByRole("button", { name: "Tomorrow" }).click();
 			await expect(page.getByRole("button", { name: "Today" })).not.toHaveAttribute("aria-disabled");
 			await page.getByRole("button", { name: "Day after" }).click();
-			// Friday's next business day is Monday: the weekend is folded into it.
-			await expect(dayHeading(page, "Mon Dec 7")).toBeFocused();
+			// A weekend that is still ahead keeps its days apart: Friday's next day is Saturday.
+			await expect(dayHeading(page, "Sat Dec 5")).toBeFocused();
 			await page.getByRole("button", { name: "Today" }).click();
 			await expect(dayHeading(page, "Thu Dec 3")).toBeFocused();
 		},
@@ -77,14 +77,14 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openLedger(page, "admin");
-			for (const day of ["Tue Dec 1", "Wed Dec 2", "Thu Dec 3", "Fri Dec 4", "Mon Dec 7"]) {
+			for (const day of ["Tue Dec 1", "Wed Dec 2", "Thu Dec 3", "Fri Dec 4", "Sat Dec 5"]) {
 				await expect(dayHeading(page, day)).toBeVisible();
 			}
 			// Five days (the page has other level-2 headings, like the envelope strip's).
 			await expect(
-				page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Tue|Wed|Thu|Fri|Mon) / }),
+				page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Tue|Wed|Thu|Fri|Sat|Sun|Mon) / }),
 			).toHaveCount(5);
-			await expect(range(page, "Tue Dec 1 to Mon Dec 7")).toBeVisible();
+			await expect(range(page, "Tue Dec 1 to Sat Dec 5")).toBeVisible();
 			await expect(page.getByRole("button", { name: "Tomorrow" })).toHaveCount(0);
 			await expect(page.getByRole("button", { name: "Yesterday" })).toHaveCount(0);
 			// Each day says what kind of day it is, in words.
@@ -109,29 +109,44 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 			await expect(dayHeading(page, "Thu Dec 3")).toHaveCount(0);
 			await expect(announcement(page, /^Wed Nov 25\. End of day/)).toHaveCount(1);
 			await page.getByRole("button", { name: "Next week" }).click();
-			await expect(range(page, "Tue Dec 1 to Mon Dec 7")).toBeVisible();
+			await expect(range(page, "Tue Dec 1 to Sat Dec 5")).toBeVisible();
 			await page.getByRole("button", { name: "Next week" }).click();
-			await expect(page.getByText("Tue Dec 8 to Mon Dec 14")).toBeVisible();
+			await expect(page.getByText("Sun Dec 6 to Thu Dec 10")).toBeVisible();
 			await expect(dayHeading(page, "Thu Dec 10")).toBeVisible();
 			await expect(back).not.toHaveAttribute("aria-disabled");
 			await back.click();
-			await expect(range(page, "Tue Dec 1 to Mon Dec 7")).toBeVisible();
+			await expect(range(page, "Tue Dec 1 to Sat Dec 5")).toBeVisible();
 			await expect(dayHeading(page, "Thu Dec 3")).toBeVisible();
 			await expect(announcement(page, "Thu Dec 3. End of day $907.40. Above the cushion.")).toHaveCount(1);
 		},
 	);
 
-	test("#0097 a weekend is folded into the next business day, and says so", async ({ page }) => {
+	test("#0097 a weekend that is over and posted is folded into the next business day, and says so", async ({
+		page,
+	}) => {
 		await openLedger(page, "admin");
-		await showDay(page, "2026-12-07", "Mon Dec 7");
+		await showDay(page, "2026-11-30", "Mon Nov 30");
 		await expect(page.getByText("Weekend folded in")).toBeVisible();
 		await expect(
-			page.getByText("Includes Sat Dec 5 and Sun Dec 6. The bank posts these on Mon."),
+			page.getByText("Includes Sat Nov 28 and Sun Nov 29. The bank posts these on Mon."),
 		).toBeVisible();
-		// There is no column of its own for a Saturday or a Sunday.
-		await expect(dayHeading(page, "Sat Dec 5")).toHaveCount(0);
-		await expect(dayHeading(page, "Sun Dec 6")).toHaveCount(0);
+		// There is no column of its own for that Saturday or Sunday.
+		await expect(dayHeading(page, "Sat Nov 28")).toHaveCount(0);
+		await expect(dayHeading(page, "Sun Nov 29")).toHaveCount(0);
 	});
+
+	test(
+		"#0142 a weekend still ahead keeps a column for each day, and nothing is folded in",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await openLedger(page, "admin");
+			await showDay(page, "2026-12-06", "Sun Dec 6");
+			await expect(dayHeading(page, "Sat Dec 5")).toBeVisible();
+			await expect(dayHeading(page, "Mon Dec 7")).toBeVisible();
+			await expect(page.getByText("Weekend folded in")).toHaveCount(0);
+			await expect(page.getByText("The bank posts these on Mon.")).toHaveCount(0);
+		},
+	);
 
 	test("#0098 a holiday is folded into the next business day, and says so", async ({ page }) => {
 		await openLedger(page, "admin");
@@ -216,10 +231,12 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		await expect(dayHeading(page, "Fri Dec 11")).toBeFocused();
 		await expect(announcement(page, /^Danger zone 1 of \d+: Fri Dec 11\./)).toHaveCount(1);
 		await button.click();
-		// Days in a row are one stop; the line names the lowest of them and says it is below zero.
-		await expect(
-			announcement(page, /^Danger zone 2 of \d+: Sat Dec 12, Sun Dec 13 and Mon Dec 14\..*below zero/),
-		).toHaveCount(1);
+		// A weekend ahead is a column per day, so each day is its own stop.
+		await expect(announcement(page, /^Danger zone 2 of \d+: Sat Dec 12\./)).toHaveCount(1);
+		await button.click();
+		await expect(announcement(page, /^Danger zone 3 of \d+: Sun Dec 13\./)).toHaveCount(1);
+		await button.click();
+		await expect(announcement(page, /^Danger zone 4 of \d+: Mon Dec 14\..*below zero/)).toHaveCount(1);
 		await expect(dayHeading(page, "Mon Dec 14")).toBeFocused();
 	});
 

@@ -149,7 +149,7 @@ test.describe("the Lynx Ledger: layout and reader settings", { tag: ["@ledger", 
 			expect(overflow).toBeLessThanOrEqual(1);
 			const tops = await page
 				.getByRole("heading", { level: 2 })
-				.filter({ hasText: /^(Tue|Wed|Thu|Fri|Mon) / })
+				.filter({ hasText: /^(Tue|Wed|Thu|Fri|Sat|Sun|Mon) / })
 				.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
 			expect(tops).toHaveLength(5);
 			// One row: the five days start at the same height.
