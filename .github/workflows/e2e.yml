@@ -1,7 +1,13 @@
 # End-to-end + accessibility tests against home-budget's local `wrangler dev` (never production).
 # Runs on PRs, pushes to main, nightly (catches app changes that break e2e) and by hand, always against
-# home-budget main. Also callable from home-budget as a reusable workflow (wired up with deploy gating later). The "lint" and "e2e" jobs are
-# required checks on main. Every run prints the home-budget commit it tested.
+# home-budget main. (home-budget's own pull requests run this suite against their own code: home-budget's
+# .github/workflows/e2e.yml.) The "lint" and "e2e" jobs are required checks on main. Every run prints the
+# home-budget commit it tested.
+#
+# Lean on minutes: pull requests and pushes run Chromium only (the desktop and phone-sized projects, plus the
+# local-API project), with the Chromium download cached. The nightly run and a manual run also run the WebKit
+# projects (iPhone, iPad). The cache is only ever written by runs on main, the nightly and manual runs, never by
+# a pull request.
 name: e2e
 
 on:
@@ -51,6 +57,9 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    env:
+      # Pull requests and pushes: Chromium only. Nightly and manual runs add WebKit for the iPhone and iPad projects.
+      FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,7 +76,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          # No npm cache in this job: it builds home-budget from an input ref, and a cache written here could be
+          # No npm cache in this job: it builds and runs home-budget code, and a cache written here could be
           # restored by later runs on main (CodeQL: actions/cache-poisoning).
       - run: git config --global url."https://github.com/".insteadOf ssh://git@github.com/
       - name: Build home-budget
@@ -76,8 +85,45 @@ jobs:
           npm ci
           npm run app:build
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npx playwright test
+      - name: Browsers to install
+        id: browsers
+        run: |
+          if [ "$FULL" = "true" ]; then echo "list=chromium webkit" >> "$GITHUB_OUTPUT"; else echo "list=chromium" >> "$GITHUB_OUTPUT"; fi
+      # Restore only. Saving is a separate step that never runs for a pull request, so code from a branch can't
+      # plant a browser that a later run on main would start.
+      - name: Restore the browsers
+        id: browser-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-full-${{ env.FULL }}
+      # The system libraries are not in the cache, so they are installed every time; the download is skipped on a hit.
+      - run: |
+          # Word splitting is wanted: BROWSERS is a list ("chromium" or "chromium webkit").
+          # shellcheck disable=SC2086
+          npx playwright install-deps $BROWSERS
+        env:
+          BROWSERS: ${{ steps.browsers.outputs.list }}
+      # On a cache hit the browsers are already there and this only checks. Chromium comes as the headless shell.
+      - run: |
+          # shellcheck disable=SC2086
+          npx playwright install --only-shell $BROWSERS
+        env:
+          BROWSERS: ${{ steps.browsers.outputs.list }}
+      - name: Save the browsers
+        if: github.event_name != 'pull_request' && steps.browser-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browser-cache.outputs.cache-primary-key }}
+      - name: Run the tests (Chromium only)
+        if: env.FULL != 'true'
+        run: npx playwright test --project=desktop --project=phone --project=api
+        env:
+          APP_DIR: home-budget
+      - name: Run the tests (every project)
+        if: env.FULL == 'true'
+        run: npx playwright test
         env:
           APP_DIR: home-budget
       - if: failure()

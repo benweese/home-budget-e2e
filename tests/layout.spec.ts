@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const expected: Record<string, number> = { iphone: 1, ipad: 2, desktop: 3 };
+const expected: Record<string, number> = { phone: 1, iphone: 1, ipad: 2, desktop: 3 };
 
 test.describe("layout", { tag: "@layout" }, () => {
 	test("#0010 the grid has 1 column on iPhone, 2 on iPad, 3 on desktop", async ({ page }, testInfo) => {
