@@ -49,6 +49,8 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 
 	for (const path of ["/", "/gallery"]) {
 		test(`#0006 no automated violations on ${path} (WCAG 2.0–2.2 A + AA)`, async ({ page }) => {
+			// The gallery holds every state of every page, so axe has a lot to read (about 30 s on CI and growing).
+			if (path === "/gallery") test.slow();
 			await page.goto(path);
 			await expect(page.getByRole("main")).toBeVisible();
 			await expectNoA11yViolations(page);
@@ -60,6 +62,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			`#0007 forced colours on ${path}: no violations besides colour contrast`,
 			{ tag: "@desktop-only" },
 			async ({ page }) => {
+				if (path === "/gallery") test.slow();
 				await page.emulateMedia({ forcedColors: "active" });
 				await page.goto(path);
 				// axe's colour-contrast rule reads author colours, not the forced system palette Chromium draws.
