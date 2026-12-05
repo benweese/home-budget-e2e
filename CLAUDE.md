@@ -8,8 +8,7 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 
 - **Public code, no personal data:** no real amounts, names, account or card numbers, emails, addresses or
   production domains in tests, fixtures, snapshots, docs or commits. Test data is fictional.
-- **No real names, ever.** The app's name is "Budget Bob" (the brand, not a person's name). While the app's rename
-  from "Budget Ben" ships, title and name checks accept either (`/Budget (Ben|Bob)/`); a follow-up tightens them to Bob.
+- **No real names, ever.** The app's name is "Budget Bob" (the brand, not a person's name); title and name checks expect exactly that.
 - **No references to private trackers** in commits, PRs or code (no issue numbers from elsewhere).
   Branches use this repo's own issue numbers.
 - Tests run against home-budget's local `wrangler dev` (later the demo), **never production**.
