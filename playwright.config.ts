@@ -68,6 +68,30 @@ function avatarMenuOn(): boolean {
 const avatarOff: RegExp[] = avatarMenuOn() ? [/@no-avatar-menu/] : [/@avatar-menu/];
 
 /**
+ * Tests tagged @unlock need home-budget's admin changes to locked lines: "Unlock this line" and "Lock it again", the
+ * admin's fix of a locked line's envelope and note with one Save, and the member's "Only <admin> can unlock it." Until
+ * they are on home-budget's `main` they are left out of runs against an app without them (home-budget's own
+ * pull-request check runs this repo's main, so this is the one place that decides). Decided from whether the app's edit
+ * form has the unlock step (the identifier `askUnlock` in `EditTransaction.tsx`, which must stay in step with the
+ * app: a rename there would silently switch these tests off); it fails open only when the file is unreadable.
+ * UNLOCK=1 forces them on, UNLOCK=0 off. Delete this and the tag once the change is on home-budget's main.
+ */
+function unlockTestsOn(): boolean {
+	if (process.env.UNLOCK === "1") return true;
+	if (process.env.UNLOCK === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/pages/ledger/EditTransaction.tsx"), "utf8");
+	} catch {
+		return true;
+	}
+	return source.includes("askUnlock");
+}
+const unlockOff: RegExp[] = unlockTestsOn() ? [] : [/@unlock/];
+
+/**
  * Tests tagged @money-rule need home-budget's one money rule: money out in red with a real minus (U+2212), money in with
  * no sign, an over envelope reading "-$12.40 left" with that minus, and no "Open the dashboard" or "Back to ..." links
  * in the pages (the Menu reaches them). The ones tagged @no-money-rule are the old links' checks they replace. Decided
@@ -93,7 +117,7 @@ const moneyRule = moneyRuleOn();
 process.env.E2E_MONEY_RULE = moneyRule ? "1" : "0";
 const moneyOff: RegExp[] = moneyRule ? [/@no-money-rule/] : [/@money-rule/];
 
-const off = [...newMenuOff, ...avatarOff, ...moneyOff];
+const off = [...newMenuOff, ...avatarOff, ...unlockOff, ...moneyOff];
 
 export default defineConfig({
 	testDir: "./tests",
