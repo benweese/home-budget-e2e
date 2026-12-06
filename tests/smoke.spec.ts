@@ -28,14 +28,14 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 	});
 
 	test("#0004 gallery: pressing Save counts the press", async ({ page }) => {
-		await page.goto("/gallery");
-		// The component demo is the first on the page; the Lynx Ledger's edit states (also on the gallery) have Save buttons too.
+		await page.goto("/gallery?part=components");
+		// Only the components part: the whole gallery is slow to load on a busy runner, and it holds other Save buttons too.
 		await page.getByRole("button", { name: "Save", exact: true }).first().click();
 		await expect(page.getByText("Pressed 1 times.")).toBeVisible();
 	});
 
 	test("#0011 gallery: the unavailable button is aria-disabled and says why", async ({ page }) => {
-		await page.goto("/gallery");
+		await page.goto("/gallery?part=components");
 		const addIt = page.getByRole("button", { name: "Add it", exact: true });
 		await expect(addIt).toHaveAttribute("aria-disabled", "true");
 		await expect(addIt).toHaveAccessibleDescription("Fill in a name first.");
