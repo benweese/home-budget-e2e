@@ -22,7 +22,12 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await expect(glance).toContainText("+$3,100.00");
 		await expect(glance).toContainText("Locked until Fri, Dec 4");
 		await expect(glance).toContainText("$8,400.00");
-		await expect(glance).toContainText("$13,000.00");
+	});
+
+	// Owed to family is a wide-screen card: the phone's layout starts without it, so it isn't on the page at all.
+	test("#0149 the wide dashboard shows Owed to family", { tag: "@desktop-only" }, async ({ page }) => {
+		await openAs(page, "admin", "/dashboard");
+		await expect(page.getByRole("main")).toContainText("$13,000.00");
 	});
 
 	test("#0035 the balance chart has its words, and Show the numbers opens the table", async ({ page }) => {
