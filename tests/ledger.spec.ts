@@ -4,11 +4,13 @@ import {
 	addTransaction,
 	announcement,
 	dayHeading,
+	entry,
 	entryRow,
 	openLedger,
 	showDay,
 } from "./support/ledger";
 import { openMenu } from "./support/menu";
+import { income, inOutTotals, out } from "./support/money";
 
 /** The range between Last week and Next week (the envelope strip says the same words once more, above it, so the last one). */
 const range = (page: Page, text: string) => page.getByText(text).last();
@@ -155,7 +157,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 		await expect(page.getByText("Includes Thu Nov 26. The bank posts it on Fri.")).toBeVisible();
 		await expect(dayHeading(page, "Thu Nov 26")).toHaveCount(0);
 		// The folded charge says it came from Thursday, in its own tag, and keeps its amount.
-		const folded = entryRow(page, "Raven Eats", "-$58.30");
+		const folded = entryRow(page, "Raven Eats", "$58.30");
 		await expect(folded).toBeVisible();
 		await expect(folded.getByText("Thu", { exact: true })).toBeVisible();
 	});
@@ -216,7 +218,7 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		await openLedger(page, "admin", "&mock=red");
 		const button = page.getByRole("button", { name: "Danger zone" });
 		await expect(page.getByText("at least one below zero:")).toBeVisible();
-		await expect(page.getByText("Mon Dec 14: -$335.05 (below zero)")).toBeVisible();
+		await expect(page.getByText(`Mon Dec 14: ${out("335.05")} (below zero)`)).toBeVisible();
 		await button.click();
 		await expect(dayHeading(page, "Fri Dec 11")).toBeFocused();
 		await expect(announcement(page, /^Danger zone 1 of \d+: Fri Dec 11\./)).toHaveCount(1);
@@ -273,26 +275,28 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		page,
 	}) => {
 		await openLedger(page, "admin");
-		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+		await expect(page.getByText(inOutTotals("0.00", "51.60"))).toBeVisible();
 		await addButton(page).click();
 		await page.getByLabel("Amount").fill("6.40");
 		await page.getByLabel("What is it?").fill("Test tea");
 		await page.getByLabel("Which envelope?").selectOption({ label: "Groceries" });
 		await page.getByRole("button", { name: "Add transaction" }).click();
-		const added = page.getByRole("status").filter({ hasText: /^Added\. Test tea, -\$6\.40, Thu Dec 3\./ });
+		const added = page
+			.getByRole("status")
+			.filter({ hasText: /^Added\. Test tea, [-\u2212]\$6\.40, Thu Dec 3\./ });
 		await expect(added).toBeVisible();
 		await expect(added).toBeFocused();
 		await expect(entryRow(page, "Test tea")).toContainText("Money out");
-		await expect(entryRow(page, "Test tea")).toContainText("-$6.40");
+		await expect(entryRow(page, "Test tea")).toContainText(out("6.40"));
 		await expect(entryRow(page, "Test tea")).toContainText("Charged");
 		await expect(entryRow(page, "Test tea")).toContainText("Groceries");
-		await expect(page.getByText("In $0.00 · Out $58.00")).toBeVisible();
+		await expect(page.getByText(inOutTotals("0.00", "58.00"))).toBeVisible();
 		// The form is ready for the next one.
 		await expect(page.getByLabel("Amount")).toHaveValue("");
 		await page.getByRole("button", { name: "Undo adding Test tea" }).click();
 		await expect(page.getByText(/deleted for good/)).toBeVisible();
 		await expect(entryRow(page, "Test tea")).toHaveCount(0);
-		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+		await expect(page.getByText(inOutTotals("0.00", "51.60"))).toBeVisible();
 	});
 
 	test("#0136 on today a charge comes out Charged, and on a day ahead it comes out Planned", async ({
@@ -300,7 +304,7 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 	}) => {
 		await openLedger(page, "admin");
 		await addTransaction(page, { amount: "3.10", note: "Test today" });
-		await expect(page.getByText(/^Added\. Test today, -\$3\.10, Thu Dec 3\./)).toBeVisible();
+		await expect(page.getByText(/^Added\. Test today, [-\u2212]\$3\.10, Thu Dec 3\./)).toBeVisible();
 		await expect(entryRow(page, "Test today")).toContainText("Charged");
 		await expect(entryRow(page, "Test today")).not.toContainText("Planned");
 		await showDay(page, "2026-12-04", "Fri Dec 4");
@@ -308,7 +312,7 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		await page.getByLabel("Amount").fill("4.20");
 		await page.getByLabel("What is it?").fill("Test ahead");
 		await page.getByRole("button", { name: "Add transaction" }).click();
-		await expect(page.getByText(/^Added\. Test ahead, -\$4\.20, Fri Dec 4\./)).toBeVisible();
+		await expect(page.getByText(/^Added\. Test ahead, [-\u2212]\$4\.20, Fri Dec 4\./)).toBeVisible();
 		await expect(entryRow(page, "Test ahead")).toContainText("Planned");
 		await expect(entryRow(page, "Test ahead")).not.toContainText("Charged");
 	});
@@ -326,10 +330,10 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		await page.getByLabel("Amount").fill("40.00");
 		await page.getByLabel("What is it?").fill("Test refund");
 		await page.getByRole("button", { name: "Add transaction" }).click();
-		await expect(page.getByText(/^Added\. Test refund, \+\$40\.00, Thu Dec 3\./)).toBeVisible();
+		await expect(page.getByText(`Added. Test refund, ${income("40.00")}, Thu Dec 3.`)).toBeVisible();
 		await expect(entryRow(page, "Test refund")).toContainText("Money in");
-		await expect(entryRow(page, "Test refund")).toContainText("+$40.00");
-		await expect(page.getByText("In $40.00 · Out $51.60")).toBeVisible();
+		await expect(entryRow(page, "Test refund")).toContainText(income("40.00"));
+		await expect(page.getByText(inOutTotals("40.00", "51.60"))).toBeVisible();
 		// Back to a charge: the envelope comes back.
 		await page.getByRole("radio", { name: "Charge (money out)" }).check();
 		await expect(envelope).toBeEnabled();
@@ -350,7 +354,7 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		}
 		await expect(page.getByLabel("Amount")).toBeFocused();
 		// Nothing was written.
-		await expect(page.getByText("In $0.00 · Out $51.60")).toBeVisible();
+		await expect(page.getByText(inOutTotals("0.00", "51.60"))).toBeVisible();
 	});
 
 	test("#0108 a locked day is refused in words, on the day field, with focus there", async ({ page }) => {
@@ -388,9 +392,61 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		await page.getByLabel("What is it?").fill("Test surprise");
 		await page.getByRole("checkbox", { name: "Private" }).check();
 		await page.getByRole("button", { name: "Add transaction" }).click();
-		await expect(page.getByText(/^Added\. Test surprise, -\$9\.99, Thu Dec 3\./)).toBeVisible();
+		await expect(page.getByText(/^Added\. Test surprise, [-\u2212]\$9\.99, Thu Dec 3\./)).toBeVisible();
 		// Its owner still reads what it was; the tag says it is hidden from the other person.
 		await expect(entryRow(page, "Test surprise")).toContainText("Private");
-		await expect(entryRow(page, "Test surprise")).toContainText("-$9.99");
+		await expect(entryRow(page, "Test surprise")).toContainText(out("9.99"));
+	});
+});
+
+/**
+ * The money rule on the ledger (home-budget's one rule for every amount): money out is red with a real minus (U+2212),
+ * money in is green with no sign, and the sign is not the only cue for a screen reader. Fri Dec 4 holds a planned charge,
+ * Pugsley's school trip ($60.00); Fri Jan 8 a planned income, Morticia's commission ($1,290.00).
+ */
+test.describe("the Lynx Ledger: money out and money in", { tag: ["@ledger", "@money-rule"] }, () => {
+	test("#0165 money out reads with a minus, money in with no sign, and no amount on the page carries a plus", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		const trip = entryRow(page, "Pugsley's school trip", "$60.00");
+		await expect(trip).toContainText(out("60.00"));
+		await showDay(page, "2027-01-08", "Fri Jan 8");
+		const commission = entryRow(page, "Morticia's commission", "$1,290.00");
+		await expect(commission).toContainText("$1,290.00");
+		await expect(commission).not.toContainText("$1,290.00".replace("$", "+$"));
+		await expect(commission).not.toContainText(out("1,290.00"));
+		await expect(page.getByRole("main")).not.toContainText(/\+\$\d/);
+	});
+
+	test("#0166 a screen reader hears Money out or Money in before the amount, so the sign is not the only cue", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		await expect(entry(page, "Pugsley's school trip", "$60.00")).toHaveAccessibleName(/Money out/);
+		await showDay(page, "2027-01-08", "Fri Jan 8");
+		await expect(entry(page, "Morticia's commission", "$1,290.00")).toHaveAccessibleName(/Money in/);
+	});
+
+	test("#0167 money out is red and money in is green (the colours differ, and each leans the way it should)", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		const colour = async (name: string, amount: string) => {
+			const rgb = await entryRow(page, name, amount)
+				.locator(".hb-money")
+				.first()
+				.evaluate((node) => getComputedStyle(node).color);
+			const [red = 0, green = 0] = (rgb.match(/[\d.]+/g) ?? []).map(Number);
+			return { red, green };
+		};
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		const spent = await colour("Pugsley's school trip", "$60.00");
+		await showDay(page, "2027-01-08", "Fri Jan 8");
+		const earned = await colour("Morticia's commission", "$1,290.00");
+		expect(spent.red).toBeGreaterThan(spent.green);
+		expect(earned.green).toBeGreaterThan(earned.red);
 	});
 });

@@ -67,6 +67,12 @@ that check, and the old-header branches in `tests/support/menu.ts`.
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
 
+The tests tagged `@money-rule` (money out with a real minus and in red, money in with no sign, an over envelope reading "left", no
+"Open the dashboard" or "Back to ..." links in the pages) replace the ones tagged `@no-money-rule`. `playwright.config.ts` picks
+one set from whether the app's `packages/core/src/format.ts` has `signedMoney` (`MONEY_RULE=1|0` overrides) and passes the answer
+to `tests/support/money.ts`, which writes amounts the way that page does. Remove the tags, the check and the old branch once the
+money rule is on home-budget's `main`.
+
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
 pick the project: `phone` and `iphone` run the first, `desktop` the second). Accessibility scans use
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run

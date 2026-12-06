@@ -67,7 +67,33 @@ function avatarMenuOn(): boolean {
 }
 const avatarOff: RegExp[] = avatarMenuOn() ? [/@no-avatar-menu/] : [/@avatar-menu/];
 
-const off = [...newMenuOff, ...avatarOff];
+/**
+ * Tests tagged @money-rule need home-budget's one money rule: money out in red with a real minus (U+2212), money in with
+ * no sign, an over envelope reading "-$12.40 left" with that minus, and no "Open the dashboard" or "Back to ..." links
+ * in the pages (the Menu reaches them). The ones tagged @no-money-rule are the old links' checks they replace. Decided
+ * from whether the app's `packages/core/src/format.ts` has `signedMoney` (a missing or unreadable file counts as the new
+ * app); MONEY_RULE=1|0 overrides. The answer also goes to the specs in E2E_MONEY_RULE, which `tests/support/money.ts`
+ * reads to write amounts the way the page does. Delete the tags, this and that file's old branch once the money rule is
+ * on home-budget's main.
+ */
+function moneyRuleOn(): boolean {
+	if (process.env.MONEY_RULE === "1") return true;
+	if (process.env.MONEY_RULE === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "packages/core/src/format.ts"), "utf8");
+	} catch {
+		return true;
+	}
+	return source.includes("signedMoney");
+}
+const moneyRule = moneyRuleOn();
+process.env.E2E_MONEY_RULE = moneyRule ? "1" : "0";
+const moneyOff: RegExp[] = moneyRule ? [/@no-money-rule/] : [/@money-rule/];
+
+const off = [...newMenuOff, ...avatarOff, ...moneyOff];
 
 export default defineConfig({
 	testDir: "./tests",

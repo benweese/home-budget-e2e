@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { unsigned } from "./money";
 import { openAs, type Who } from "./people";
 
 /**
@@ -30,13 +31,14 @@ export function announcement(page: Page, text: string | RegExp): Locator {
 
 /**
  * One transaction's button: "Edit <name> ..." (or "View <name> ..." when it is locked, or Private and someone else's).
- * A wide screen shows five days and the same merchant can be on several, so `amount` ("-$32.10", as the page writes it)
- * says which one.
+ * A wide screen shows five days and the same merchant can be on several, so `amount` ("$32.10") says which one. Its sign
+ * is left off (a hyphen and a minus sign both find "$32.10"): the drawn minus is hidden from a screen reader, which hears
+ * "Money out" instead, so the button's name has no sign to find.
  */
 export function entry(page: Page, name: string, amount = ""): Locator {
 	// `name` and `amount` are fixed text from the tests, never user input.
 	// eslint-disable-next-line security/detect-non-literal-regexp
-	const words = new RegExp(`^(Edit|View) ${escapeRegExp(name)}\\b.*${escapeRegExp(amount)}`);
+	const words = new RegExp(`^(Edit|View) ${escapeRegExp(name)}\\b.*${escapeRegExp(unsigned(amount))}`);
 	return page.getByRole("button", { name: words });
 }
 
@@ -47,7 +49,7 @@ export function entry(page: Page, name: string, amount = ""): Locator {
 export function entryRow(page: Page, name: string, amount = ""): Locator {
 	// `name` and `amount` are fixed text from the tests, never user input.
 	// eslint-disable-next-line security/detect-non-literal-regexp
-	const words = new RegExp(`^(?:(?:Edit|View) )?${escapeRegExp(name)}.*${escapeRegExp(amount)}`);
+	const words = new RegExp(`^(?:(?:Edit|View) )?${escapeRegExp(name)}.*${escapeRegExp(unsigned(amount))}`);
 	return page.getByRole("listitem").filter({ hasText: words });
 }
 
