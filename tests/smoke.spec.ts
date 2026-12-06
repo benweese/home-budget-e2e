@@ -36,7 +36,7 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 
 	test("#0011 gallery: the unavailable button is aria-disabled and says why", async ({ page }) => {
 		await page.goto("/gallery");
-		const addIt = page.getByRole("button", { name: "Add it" });
+		const addIt = page.getByRole("button", { name: "Add it", exact: true });
 		await expect(addIt).toHaveAttribute("aria-disabled", "true");
 		await expect(addIt).toHaveAccessibleDescription("Fill in a name first.");
 	});
