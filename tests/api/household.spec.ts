@@ -1,7 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startLocalApi, SEED_NOW, type LocalApi } from "../support/local-api";
-import { signedIn } from "../support/people";
+import { signedInLine } from "../support/menu";
 
 /**
  * Partner's page, the dashboard and Reconcile against the real API: the Worker, a local D1 and the stub login, not the
@@ -38,7 +38,7 @@ test.describe("the real API", { tag: "@api" }, () => {
 		page,
 	}) => {
 		await open(page, "morticia", "/spend");
-		await expect(signedIn(page)).toHaveText("Signed in as Morticia");
+		await expect(await signedInLine(page)).toHaveText("Signed in as Morticia");
 		await expect(page.getByText("Demo data.")).toHaveCount(0);
 		await expect(page.getByRole("button", { name: /^Log in as/ })).toHaveCount(0);
 	});
