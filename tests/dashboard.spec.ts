@@ -105,7 +105,7 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 
 	test(
 		"#0164 the Owed to family card is money out: it names who it is owed to, with a minus",
-		{ tag: "@money-rule" },
+		{ tag: ["@money-rule", "@desktop-only"] },
 		async ({ page }) => {
 			await openAs(page, "admin", "/dashboard");
 			const owed = page.getByRole("main").getByText("Owed to Uncle Fester");
