@@ -74,11 +74,14 @@ prints the home-budget commit it tested.
 
 ## CI
 
-- **Here** (`.github/workflows/e2e.yml`): every pull request and push to main runs lint, then the Chromium-only
-  projects (desktop, phone, api) against home-budget's `main`. The Chromium download is cached; only runs on main
-  write the cache. The nightly run (and "Run workflow") also installs WebKit and runs every project.
-- **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium-only projects
-  against its own code, with this repo's `main` as the tests.
+- **Here** (`.github/workflows/e2e.yml`): every pull request to main and every push to main runs lint, then the
+  Chromium-only projects (desktop, phone, api) against home-budget's `main`. A pull request that changes `tests/`,
+  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad). Chromium and WebKit
+  are cached under one key; only pushes to main and manual runs write the cache. There is no nightly run: code only
+  changes in pull requests, and home-budget's own pull requests run this suite against their own code.
+- **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium projects
+  against its own code, with this repo's `main` as the tests, plus WebKit when the pull request changes the web app
+  (`apps/web`, `packages/ui-tokens`).
 
 Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs
 gitleaks on the staged changes, then the privacy plugin's hook if installed. A finding blocks the commit;
