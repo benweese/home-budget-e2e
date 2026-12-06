@@ -118,7 +118,6 @@ export async function signedInLine(page: Page): Promise<Locator> {
 		return nav.locator("p", { hasText: "Signed in as" });
 	}
 	return oldLine;
-});
 }
 
 /** Asserts the header says exactly "Signed in as <name>" (old) or "Logged in as <name>" (new). */
