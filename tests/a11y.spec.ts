@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
+import { expectNoA11yViolations, WCAG_AA_TAGS } from "@benweese/playwright-test-commons";
 import { expect, test } from "@playwright/test";
 
 test.describe("accessibility", { tag: "@a11y" }, () => {
@@ -49,11 +49,18 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 
 	for (const path of ["/", "/gallery"]) {
 		test(`#0006 no automated violations on ${path} (WCAG 2.0–2.2 A + AA)`, async ({ page }) => {
-			// The gallery holds every state of every page, so axe has a lot to read (about 30 s on CI and growing).
-			if (path === "/gallery") test.slow();
 			await page.goto(path);
 			await expect(page.getByRole("main")).toBeVisible();
-			await expectNoA11yViolations(page);
+			if (path !== "/gallery") return expectNoA11yViolations(page);
+			// The gallery holds tens of thousands of nodes (every state of every page). Axe's frame-by-frame scan
+			// is slow on it and can lose the page ("Execution context was destroyed"), so scan in one go (legacy
+			// mode; the demo has no frames) and allow the time.
+			test.setTimeout(300_000);
+			const { violations } = await new AxeBuilder({ page })
+				.withTags([...WCAG_AA_TAGS])
+				.setLegacyMode()
+				.analyze();
+			expect(violations.map((v) => v.id)).toEqual([]);
 		});
 	}
 
