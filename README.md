@@ -43,7 +43,7 @@ Two kinds of test, two servers:
 | `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                   |
 | `menu-new.spec.ts`         | `@new-menu`: the one Menu at every width, Escape and focus, the single login button         |
 | `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add    |
-| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked entries, Private                   |
+| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private      |
 | `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                               |
 | `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text            |
 | `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers      |
@@ -63,6 +63,10 @@ a warning when it does; any other app, or an unreadable file, runs them). `NEW_M
 The CI workflows have no flag for it: home-budget's own pull-request check runs this repo's `main` with its own
 command, so the config has to decide. Once the new header is on home-budget's `main`, remove the tag, the override and
 that check, and the old-header branches in `tests/support/menu.ts`.
+
+The tests tagged `@unlock` (the admin's "Unlock this line" and fix of a locked line's envelope and note, and the member's
+"Only Gomez can unlock it.") are left out by `playwright.config.ts` for an app whose `EditTransaction.tsx` has no unlock step
+(`UNLOCK=1|0` overrides). Remove the tag and that check once home-budget's `main` has it.
 
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
