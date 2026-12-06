@@ -63,17 +63,18 @@ jobs:
           # Two commits: on a pull request the checkout is the merge with main, and its first parent is main.
           fetch-depth: 2
       # Does this run need WebKit (iPhone, iPad)? A pull request that changes the tests or how they run, or a manual
-      # run (or a call from another workflow). A push to main only installs WebKit, to keep the cache warm.
+      # run. A push to main only installs WebKit, to keep the cache warm.
       - name: Work out the browsers
         id: browsers
         env:
           EVENT: ${{ github.event_name }}
         run: |
           full=false
-          if [ "$EVENT" = "workflow_dispatch" ] || [ "$EVENT" = "workflow_call" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ]; then
             full=true
           elif [ "$EVENT" = "pull_request" ]; then
-            files="$(git diff --name-only HEAD^1 HEAD)"
+            # If the diff can't be read, play safe and run WebKit.
+            if ! files="$(git diff --name-only HEAD^1 HEAD)"; then full=true; fi
             echo "$files"
             if echo "$files" | grep -Eq '^(tests/|playwright\.config\.ts$|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'; then full=true; fi
           fi
