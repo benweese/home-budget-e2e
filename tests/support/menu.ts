@@ -106,11 +106,19 @@ export async function openAvatarMenu(page: Page): Promise<Locator> {
 }
 
 /**
- * The "Signed in as <name>" line of the real (API) build, which lives in the avatar menu: opens the menu first.
+ * The "Signed in as <name>" line of the real (API) build: inside the avatar menu in the new header (opened first), a
+ * paragraph in the banner in the old one. Written for both so the order the two repos merge in does not matter.
  */
 export async function signedInLine(page: Page): Promise<Locator> {
-	const nav = await openAvatarMenu(page);
-	return nav.locator("p", { hasText: "Signed in as" });
+	const oldLine = page.getByRole("banner").locator("p:not(.site-account *)", { hasText: "Signed in as" });
+	const avatar = accountMenu(page).locator("summary");
+	await expect(oldLine.or(avatar).first()).toBeVisible();
+	if (await avatar.isVisible()) {
+		const nav = await openAvatarMenu(page);
+		return nav.locator("p", { hasText: "Signed in as" });
+	}
+	return oldLine;
+});
 }
 
 /** Asserts the header says exactly "Signed in as <name>" (old) or "Logged in as <name>" (new). */
