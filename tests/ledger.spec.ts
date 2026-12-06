@@ -415,7 +415,7 @@ test.describe("the Lynx Ledger: money out and money in", { tag: ["@ledger", "@mo
 		await showDay(page, "2027-01-08", "Fri Jan 8");
 		const commission = entryRow(page, "Morticia's commission", "$1,290.00");
 		await expect(commission).toContainText("$1,290.00");
-		await expect(commission).not.toContainText("$1,290.00".replace("$", "+$"));
+		await expect(commission).not.toContainText("+$1,290.00");
 		await expect(commission).not.toContainText(out("1,290.00"));
 		await expect(page.getByRole("main")).not.toContainText(/\+\$\d/);
 	});
