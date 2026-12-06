@@ -13,7 +13,7 @@ import { defineConfig, devices } from "@playwright/test";
  *    starts itself from the spec (tests/support/local-api.ts), so a run of only the demo projects never builds it.
  *
  * CI (pull requests, pushes) runs the three Chromium projects: desktop, phone and api. WebKit (iphone, ipad)
- * runs nightly and by hand. All of it stays on this machine; nothing touches production.
+ * runs in pull requests that change the tests or the web app, and by hand. All of it stays on this machine; nothing touches production.
  */
 const APP_DIR = path.resolve(process.env.APP_DIR ?? "../home-budget");
 const PORT = Number(process.env.APP_PORT ?? 8787);
