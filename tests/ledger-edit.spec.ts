@@ -323,7 +323,7 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	};
 
 	test(
-		"#0149 the admin fixes a locked line's envelope and note with one Save, and the day shows the fixed line",
+		"#0169 the admin fixes a locked line's envelope and note with one Save, and the day shows the fixed line",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "admin");
@@ -354,7 +354,7 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	);
 
 	test(
-		"#0150 the admin is asked before a line unlocks, and Keep it locked leaves it locked",
+		"#0170 the admin is asked before a line unlocks, and Keep it locked leaves it locked",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "admin");
@@ -373,7 +373,7 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	);
 
 	test(
-		"#0152 an unlocked line opens for editing but its amount and day stay the bank's, drawn as read-only text",
+		"#0171 an unlocked line opens for editing but its amount and day stay the bank's, drawn as read-only text",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "admin");
@@ -393,7 +393,7 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	);
 
 	test(
-		"#0153 Lock it again locks an unlocked line in one press, with no question",
+		"#0172 Lock it again locks an unlocked line in one press, with no question",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "admin");
@@ -412,7 +412,7 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	);
 
 	test(
-		"#0151 a member reads who can unlock a locked line and has nothing to change but Private",
+		"#0173 a member reads who can unlock a locked line and has nothing to change but Private",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "member");
