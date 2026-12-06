@@ -34,12 +34,9 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 	test("#0035 the balance chart has its words, and Show the numbers opens the table", async ({ page }) => {
 		await openAs(page, "admin", "/dashboard");
 		const chart = page.getByRole("region", { name: "Checking balance, next 90 days" });
-		// The facts were one paragraph ("It never goes below zero. The lowest is ...") and are now a list (Days below zero: None,
-		// Lowest: $5,447.50, Thu, Dec 3); accept both so either repo can merge first.
-		await expect(chart).toContainText(/It never goes below zero\.|Days below zero\s*None/);
-		await expect(chart).toContainText(
-			/The lowest is \$5,447\.50 on Thu, Dec 3|Lowest\s*\$5,447\.50, Thu, Dec 3/,
-		);
+		// The chart's facts are a list of term and value (today, lowest, highest, days below zero, days under the cushion).
+		await expect(chart).toContainText(/Days below zero\s*None/);
+		await expect(chart).toContainText(/Lowest\s*\$5,447\.50, Thu, Dec 3/);
 		await chart.getByText("Show the numbers").click();
 		await expect(chart.getByRole("table")).toBeVisible();
 		await expect(chart.getByRole("row")).not.toHaveCount(0);
