@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -52,7 +52,22 @@ if (newMenuOff.length > 0 && process.env.E2E_NEW_MENU_WARNED === undefined) {
 	);
 }
 
-const off = [...newMenuOff];
+/**
+ * Tests tagged @avatar-menu need home-budget's avatar menu (Account, Settings and Log out under the avatar) and its menu
+ * bar with a Manage group; the one tagged @no-avatar-menu is the old one-Menu-button-at-every-width check they replace.
+ * Decided from whether the app has `AccountMenu.tsx`; AVATAR_MENU=1|0 overrides. Delete both tags once the avatar menu
+ * is on home-budget's main.
+ */
+function avatarMenuOn(): boolean {
+	if (process.env.AVATAR_MENU === "1") return true;
+	if (process.env.AVATAR_MENU === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/components/AccountMenu.tsx"));
+}
+const avatarOff: RegExp[] = avatarMenuOn() ? [/@no-avatar-menu/] : [/@avatar-menu/];
+
+const off = [...newMenuOff, ...avatarOff];
 
 export default defineConfig({
 	testDir: "./tests",
