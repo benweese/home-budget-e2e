@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { expectSignedInAs } from "./support/menu";
+import { expectSignedInAs, openMenu } from "./support/menu";
 import { openAs } from "./support/people";
+import { income, outWithWord } from "./support/money";
 
 test.describe("dashboard", { tag: "@dashboard" }, () => {
 	test("#0033 the admin's dashboard answers 'am I okay' first", async ({ page }) => {
@@ -19,17 +20,23 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await expect(glance).toContainText("$5,447.50");
 		await expect(glance).toContainText("Scariest day");
 		await expect(glance).toContainText("Next payday");
-		await expect(glance).toContainText("+$3,100.00");
+		await expect(glance).toContainText(income("3,100.00"));
 		await expect(glance).toContainText("Locked until Fri, Dec 4");
 		await expect(glance).toContainText("$8,400.00");
-		await expect(glance).toContainText("$13,000.00");
+	});
+
+	// Owed to family is a wide-screen card: the phone's layout starts without it, so it isn't on the page at all.
+	test("#0149 the wide dashboard shows Owed to family", { tag: "@desktop-only" }, async ({ page }) => {
+		await openAs(page, "admin", "/dashboard");
+		await expect(page.getByRole("main")).toContainText("$13,000.00");
 	});
 
 	test("#0035 the balance chart has its words, and Show the numbers opens the table", async ({ page }) => {
 		await openAs(page, "admin", "/dashboard");
 		const chart = page.getByRole("region", { name: "Checking balance, next 90 days" });
-		await expect(chart).toContainText("It never goes below zero.");
-		await expect(chart).toContainText("The lowest is $5,447.50 on Thu, Dec 3");
+		// The chart's facts are a list of term and value (today, lowest, highest, days below zero, days under the cushion).
+		await expect(chart).toContainText(/Days below zero\s*None/);
+		await expect(chart).toContainText(/Lowest\s*\$5,447\.50, Thu, Dec 3/);
 		await chart.getByText("Show the numbers").click();
 		await expect(chart.getByRole("table")).toBeVisible();
 		await expect(chart.getByRole("row")).not.toHaveCount(0);
@@ -64,10 +71,43 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await expect(page.getByText("Only Gomez can open the Reconcile page.")).toBeVisible();
 	});
 
-	test("#0039 Open Can I spend this? goes to Partner's page and keeps who you are", async ({ page }) => {
-		await openAs(page, "admin", "/dashboard");
-		await page.getByRole("link", { name: "Open Can I spend this?" }).click();
-		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-		await expectSignedInAs(page, "Gomez");
-	});
+	test(
+		"#0039 Open Can I spend this? goes to Partner's page and keeps who you are",
+		{ tag: "@no-money-rule" },
+		async ({ page }) => {
+			await openAs(page, "admin", "/dashboard");
+			await page.getByRole("link", { name: "Open Can I spend this?" }).click();
+			await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
+			await expectSignedInAs(page, "Gomez");
+		},
+	);
+
+	test(
+		"#0161 the dashboard has no Open ... link in the page; the Menu goes to Can I spend this? and keeps who you are",
+		{ tag: "@money-rule" },
+		async ({ page }) => {
+			await openAs(page, "admin", "/dashboard");
+			await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+			const main = page.getByRole("main");
+			await expect(main.getByRole("link", { name: /^Open (the dashboard|Can I spend this\?)/ })).toHaveCount(
+				0,
+			);
+			await expect(main.getByRole("link", { name: /^Back to / })).toHaveCount(0);
+			const nav = await openMenu(page);
+			await nav.getByRole("link", { name: "Can I spend this?" }).click();
+			await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
+			await expectSignedInAs(page, "Gomez");
+		},
+	);
+
+	test(
+		"#0164 the Owed to family card is money out: it names who it is owed to, with a minus",
+		{ tag: ["@money-rule", "@desktop-only"] },
+		async ({ page }) => {
+			await openAs(page, "admin", "/dashboard");
+			const owed = page.getByRole("main").getByText("Owed to Uncle Fester");
+			await expect(owed).toBeAttached();
+			await expect(page.getByRole("main")).toContainText(outWithWord("13,000.00"));
+		},
+	);
 });

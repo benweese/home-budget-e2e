@@ -71,6 +71,12 @@ The tests tagged `@unlock` (the admin's "Unlock this line" and fix of a locked l
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
 
+The tests tagged `@money-rule` (money out with a real minus and in red, money in with no sign, an over envelope reading "left", no
+"Open the dashboard" or "Back to ..." links in the pages) replace the ones tagged `@no-money-rule`. `playwright.config.ts` picks
+one set from whether the app's `packages/core/src/format.ts` has `signedMoney` (`MONEY_RULE=1|0` overrides) and passes the answer
+to `tests/support/money.ts`, which writes amounts the way that page does. Remove the tags, the check and the old branch once the
+money rule is on home-budget's `main`.
+
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
 pick the project: `phone` and `iphone` run the first, `desktop` the second). Accessibility scans use
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run
@@ -78,11 +84,14 @@ prints the home-budget commit it tested.
 
 ## CI
 
-- **Here** (`.github/workflows/e2e.yml`): every pull request and push to main runs lint, then the Chromium-only
-  projects (desktop, phone, api) against home-budget's `main`. The Chromium download is cached; only runs on main
-  write the cache. The nightly run (and "Run workflow") also installs WebKit and runs every project.
-- **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium-only projects
-  against its own code, with this repo's `main` as the tests.
+- **Here** (`.github/workflows/e2e.yml`): every pull request to main and every push to main runs lint, then the
+  Chromium-only projects (desktop, phone, api) against home-budget's `main`. A pull request that changes `tests/`,
+  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad). Chromium and WebKit
+  are cached under one key; only pushes to main and manual runs write the cache. There is no nightly run: code only
+  changes in pull requests, and home-budget's own pull requests run this suite against their own code.
+- **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium projects
+  against its own code, with this repo's `main` as the tests, plus WebKit when the pull request changes the web app
+  (`apps/web`, `packages/ui-tokens`).
 
 Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs
 gitleaks on the staged changes, then the privacy plugin's hook if installed. A finding blocks the commit;
