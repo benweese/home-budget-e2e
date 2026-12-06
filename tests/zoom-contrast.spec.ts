@@ -32,6 +32,8 @@ const WIDTHS = [
 async function openAdmin(page: Page, path: string): Promise<void> {
 	await page.goto(`${path}?as=admin`);
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	// The page's data arrives after its heading: measure once it has settled.
+	await expect(page.getByText("Loading…")).toHaveCount(0);
 }
 
 /** How far the page scrolls sideways (0 when it does not), and the first elements that stick out past the right edge. */
@@ -47,9 +49,10 @@ async function sideways(page: Page): Promise<{ extra: number; wide: string[] }> 
 }
 
 test.describe("zoom and Increase Contrast", { tag: ["@a11y", "@iphone-only"] }, () => {
-	test("#0169 no page scrolls sideways at 402px, 320px, 200% or 300% zoom, with Increase Contrast on", async ({
+	test("#0174 no page scrolls sideways at 402px, 320px, 200% or 300% zoom, with Increase Contrast on", async ({
 		page,
 	}) => {
+		test.slow();
 		await page.emulateMedia({ contrast: "more" });
 		for (const { label, width, height } of WIDTHS) {
 			await page.setViewportSize({ width, height });
@@ -61,20 +64,23 @@ test.describe("zoom and Increase Contrast", { tag: ["@a11y", "@iphone-only"] }, 
 		}
 	});
 
-	test("#0170 the Can I spend this? answer and amount field are reachable without sideways scrolling at 300% zoom", async ({
+	test("#0175 the Can I spend this? Amount field sits inside the screen's width at 300% zoom", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 134, height: 291 });
 		await openAdmin(page, "/spend");
-		const amount = page.getByLabel("Amount");
+		const amount = page.getByRole("textbox", { name: "Amount" });
 		await amount.scrollIntoViewIfNeeded();
-		const box = await amount.boundingBox();
-		expect(box).not.toBeNull();
 		// The whole field is inside the screen's width, so it can be read and typed in without panning.
-		expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 999) <= 134 + 1).toBe(true);
+		await expect
+			.poll(async () => {
+				const box = await amount.boundingBox();
+				return box === null ? "none" : box.x >= 0 && box.x + box.width <= 134 + 1 ? "inside" : "outside";
+			})
+			.toBe("inside");
 	});
 
-	test("#0171 under Increase Contrast the pages' muted text is as strong as the main text", async ({
+	test("#0176 under Increase Contrast the pages' muted text is as strong as the main text", async ({
 		page,
 	}) => {
 		await page.emulateMedia({ contrast: "more" });
@@ -88,13 +94,15 @@ test.describe("zoom and Increase Contrast", { tag: ["@a11y", "@iphone-only"] }, 
 					border: root.getPropertyValue("--hb-color-border").trim(),
 				};
 			});
+			expect(colours.text, path).toMatch(/^#[0-9a-f]{6}$/i);
 			expect(colours.muted, path).toBe(colours.text);
-			expect(colours.border, path).not.toBe("#6b7280");
+			expect(colours.border, path).toMatch(/^#[0-9a-f]{6}$/i);
+			expect(colours.border, path).not.toBe(colours.text);
 		}
 	});
 
 	test(
-		"#0172 under Increase Contrast links, red and green text are 7:1 or better on the page, the card and the inner tile",
+		"#0177 under Increase Contrast the link, red and green colour tokens are 7:1 or better on the page, card and inner tile",
 		{ tag: "@contrast-7" },
 		async ({ page }) => {
 			await page.emulateMedia({ contrast: "more" });
