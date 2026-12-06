@@ -117,7 +117,27 @@ const moneyRule = moneyRuleOn();
 process.env.E2E_MONEY_RULE = moneyRule ? "1" : "0";
 const moneyOff: RegExp[] = moneyRule ? [/@no-money-rule/] : [/@money-rule/];
 
-const off = [...newMenuOff, ...avatarOff, ...unlockOff, ...moneyOff];
+/**
+ * Tests tagged @contrast-7 need home-budget's 7:1 Increase Contrast palette (links, focus, red and green). Decided from
+ * whether the app's `packages/ui-tokens/src/contrast.ts` has `MIN_ENHANCED` (a missing or unreadable file counts as the
+ * new app); CONTRAST_7=1|0 overrides. Delete the tag and this once the palette is on home-budget's main.
+ */
+function contrast7On(): boolean {
+	if (process.env.CONTRAST_7 === "1") return true;
+	if (process.env.CONTRAST_7 === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "packages/ui-tokens/src/contrast.ts"), "utf8");
+	} catch {
+		return true;
+	}
+	return source.includes("MIN_ENHANCED");
+}
+const contrast7Off: RegExp[] = contrast7On() ? [] : [/@contrast-7/];
+
+const off = [...newMenuOff, ...avatarOff, ...unlockOff, ...moneyOff, ...contrast7Off];
 
 export default defineConfig({
 	testDir: "./tests",
@@ -137,17 +157,17 @@ export default defineConfig({
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
 			grepInvert: [/@iphone-only/, ...off],
 		},
-		// An iPhone-sized screen in Chromium: the phone layout without installing WebKit.
+		// An iPhone 16 Pro (402 by 874 CSS px, the household's phone) in Chromium: the phone layout without installing WebKit.
 		{
 			name: "phone",
 			testIgnore: demoOnly,
-			use: { ...devices["iPhone 15"], defaultBrowserType: "chromium" },
+			use: { ...devices["iPhone 16 Pro"], defaultBrowserType: "chromium" },
 			grepInvert: [/@desktop-only/, ...off],
 		},
 		{
 			name: "iphone",
 			testIgnore: demoOnly,
-			use: { ...devices["iPhone 15"] },
+			use: { ...devices["iPhone 16 Pro"] },
 			grepInvert: [/@desktop-only/, ...off],
 		},
 		{
