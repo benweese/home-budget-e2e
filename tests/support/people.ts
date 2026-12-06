@@ -15,14 +15,6 @@ export async function openAs(page: Page, who: Who, path: string, extra = ""): Pr
 	await page.goto(`${path}?as=${who === "admin" ? PEOPLE.admin.as : PEOPLE.member.as}${extra}`);
 }
 
-/**
- * The "Signed in as <name>" line of the real (API) build's header: a paragraph with no role of its own, so found by its
- * words. The demo says who is in differently in the old and the new header: use `expectSignedInAs` (support/menu.ts).
- */
-export function signedIn(page: Page) {
-	return page.getByRole("banner").locator("p", { hasText: "Signed in as" });
-}
-
 /** Waits until Partner's page has its numbers (the Check form is there). */
 export async function spendReady(page: Page): Promise<void> {
 	await expect(page.getByRole("button", { name: "Check" })).toBeVisible();

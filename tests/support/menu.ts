@@ -82,9 +82,35 @@ export async function expectedLoginNames(
  */
 export function whoIsIn(page: Page): Locator {
 	const header = page.getByRole("banner");
+	// The avatar menu's own "Signed in as" line sits inside its landmark: it is the real app's, not the old header's.
 	return header
-		.locator("p", { hasText: "Signed in as" })
+		.locator("p:not(.site-account *)", { hasText: "Signed in as" })
 		.or(header.getByRole("button", { name: /^Logged in as / }));
+}
+
+/** The avatar menu's landmark (at the right edge of the header: Account, Settings for the admin, Log out). */
+export function accountMenu(page: Page): Locator {
+	return page.getByRole("navigation", { name: "Account menu" });
+}
+
+/** Opens the avatar menu (when it is shut) and returns its landmark, with its entries showing. */
+export async function openAvatarMenu(page: Page): Promise<Locator> {
+	const nav = accountMenu(page);
+	const summary = nav.locator("summary");
+	await expect(summary).toBeVisible();
+	if (!(await nav.locator("details").evaluate((details: HTMLDetailsElement) => details.open))) {
+		await summary.click();
+	}
+	await expect(nav.getByRole("link").first()).toBeVisible();
+	return nav;
+}
+
+/**
+ * The "Signed in as <name>" line of the real (API) build, which lives in the avatar menu: opens the menu first.
+ */
+export async function signedInLine(page: Page): Promise<Locator> {
+	const nav = await openAvatarMenu(page);
+	return nav.locator("p", { hasText: "Signed in as" });
 }
 
 /** Asserts the header says exactly "Signed in as <name>" (old) or "Logged in as <name>" (new). */

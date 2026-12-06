@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectMenu, loginButtons, switchPageNav } from "./support/menu";
+import { accountMenu, expectMenu, loginButtons, openAvatarMenu, switchPageNav } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
@@ -9,30 +9,112 @@ import { openAs } from "./support/people";
  * NEW_MENU=1 runs them anyway). No test here skips itself: against the old header they fail.
  */
 test.describe("the page menu and the login button", { tag: ["@new-menu", "@login"] }, () => {
-	for (const [number, width] of [
-		["0085", 320],
-		["0086", 1280],
-	] as const) {
-		test(`#${number} at ${String(width)}px the pages are behind one Menu button, closed until pressed`, async ({
-			page,
-		}) => {
-			await page.setViewportSize({ width, height: 800 });
-			await openAs(page, "admin", "/spend");
-			const nav = switchPageNav(page);
-			const menu = nav.locator("summary");
-			await expect(menu).toHaveCount(1);
-			await expect(menu).toHaveText("Menu");
-			// One list, shut: the links are not on screen until the button is pressed.
-			await expect(nav.getByRole("link")).toHaveCount(0);
-			await menu.click();
-			await expect(nav.getByRole("link").first()).toBeVisible();
-			// The page you are on is marked.
-			await expect(nav.getByRole("link", { name: "Can I spend this?" })).toHaveAttribute(
-				"aria-current",
-				"page",
-			);
-		});
-	}
+	test("#0085 at 320px the pages are behind one Menu button, closed until pressed", async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await openAs(page, "admin", "/spend");
+		const nav = switchPageNav(page);
+		const menu = nav.locator("summary");
+		await expect(menu).toHaveCount(1);
+		await expect(menu).toHaveText("Menu");
+		// One list, shut: the links are not on screen until the button is pressed.
+		await expect(nav.getByRole("link")).toHaveCount(0);
+		await menu.click();
+		await expect(nav.getByRole("link").first()).toBeVisible();
+		// The page you are on is marked.
+		await expect(nav.getByRole("link", { name: "Can I spend this?" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		// Account and Settings are not in this list: they live under the avatar.
+		await expect(nav.getByRole("link", { name: "Account", exact: true })).toHaveCount(0);
+		await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
+	});
+
+	test("#0086 at 1280px the pages are a menu bar, always showing, with no Menu button", async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await openAs(page, "admin", "/spend");
+		const nav = switchPageNav(page);
+		// No hamburger: the only button in the bar is the Manage group.
+		await expect(nav.locator("summary", { hasText: /^\s*Menu\s*$/ })).toHaveCount(0);
+		await expect(nav.locator("summary")).toHaveText(["Manage"]);
+		await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible();
+		await expect(nav.getByRole("link", { name: "Reconcile" })).toBeVisible();
+		await expect(nav.getByRole("link", { name: "Can I spend this?" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		await expect(nav.getByRole("link", { name: "Account", exact: true })).toHaveCount(0);
+	});
+
+	test("#0143 the avatar menu holds Account and Settings for the admin, Account alone for the member", async ({
+		page,
+	}) => {
+		await openAs(page, "admin", "/spend");
+		const adminMenu = await openAvatarMenu(page);
+		await expect(adminMenu.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+		await expect(adminMenu.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
+		await openAs(page, "member", "/spend");
+		const memberMenu = await openAvatarMenu(page);
+		await expect(memberMenu.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+		await expect(memberMenu.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
+	});
+
+	test("#0144 the avatar button's name is the person's name, Escape closes it and puts focus back", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		const nav = accountMenu(page);
+		const button = nav.locator("summary");
+		await expect(button).toBeVisible();
+		await expect(nav.getByText("Morticia, account menu")).toHaveCount(1);
+		await button.click();
+		await nav.getByRole("link", { name: "Account", exact: true }).focus();
+		await page.keyboard.press("Escape");
+		await expect(nav.getByRole("link", { name: "Account", exact: true })).toHaveCount(0);
+		await expect(button).toBeFocused();
+	});
+
+	test("#0145 picking Account from the avatar menu opens the Account page and closes the menu", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		const nav = await openAvatarMenu(page);
+		await nav.getByRole("link", { name: "Account", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+		await expect(nav.getByRole("link", { name: "Account", exact: true })).toHaveCount(0);
+	});
+
+	test("#0146 on a wide screen the admin's editors are behind one Manage button; a member has no Manage", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await openAs(page, "admin", "/spend");
+		const nav = switchPageNav(page);
+		const manage = nav.locator("summary", { hasText: "Manage" });
+		await expect(manage).toBeVisible();
+		await expect(nav.getByRole("link", { name: "Aliases", exact: true })).toBeHidden();
+		await manage.click();
+		for (const name of ["Aliases", "Cards", "Recurring", "Money movements"]) {
+			await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+		}
+		await page.keyboard.press("Escape");
+		await expect(nav.getByRole("link", { name: "Aliases", exact: true })).toBeHidden();
+		await openAs(page, "member", "/spend");
+		await expect(switchPageNav(page).locator("summary")).toHaveCount(0);
+		await expect(switchPageNav(page).getByRole("link", { name: "Cards", exact: true })).toHaveCount(0);
+	});
+
+	test("#0147 on a phone the Manage pages are a written section of the Menu", async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 800 });
+		await openAs(page, "admin", "/spend");
+		const nav = switchPageNav(page);
+		await nav.locator("summary").click();
+		await expect(nav.getByText("Manage", { exact: true })).toBeVisible();
+		const section = nav.getByRole("list", { name: "Manage" });
+		await expect(section.getByRole("link")).toHaveText(["Aliases", "Cards", "Recurring", "Money movements"]);
+		await section.getByRole("link", { name: "Cards" }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Cards" })).toBeVisible();
+	});
 
 	test("#0087 Escape closes the Menu and puts focus back on its button", async ({ page }) => {
 		// On a phone-sized screen, where the old header had no menu at all.
@@ -91,7 +173,8 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 	test("#0091 the demo header no longer has the old signed-in line or demo note", async ({ page }) => {
 		await openAs(page, "member", "/spend");
 		await expect(page.getByRole("button", { name: "Logged in as Morticia" })).toBeVisible();
-		await expect(page.getByRole("banner").getByText("Signed in as")).toHaveCount(0);
+		// The avatar menu has the line, but shut: nothing in the banner says it until the menu is opened.
+		await expect(page.getByRole("banner").getByText("Signed in as").filter({ visible: true })).toHaveCount(0);
 		await expect(page.getByRole("banner").getByText("Demo data")).toHaveCount(0);
 	});
 });
