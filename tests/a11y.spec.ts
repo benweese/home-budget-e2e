@@ -62,11 +62,17 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			`#0007 forced colours on ${path}: no violations besides colour contrast`,
 			{ tag: "@desktop-only" },
 			async ({ page }) => {
-				if (path === "/gallery") test.slow();
+				// The gallery holds tens of thousands of nodes: axe needs a long timeout there.
+				if (path === "/gallery") test.setTimeout(300_000);
 				await page.emulateMedia({ forcedColors: "active" });
 				await page.goto(path);
 				// axe's colour-contrast rule reads author colours, not the forced system palette Chromium draws.
-				const { violations } = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
+				// Legacy mode scans the page in one go: the frame-by-frame scan loses a page this big ("Execution
+				// context was destroyed"), and the demo has no frames.
+				const { violations } = await new AxeBuilder({ page })
+					.setLegacyMode()
+					.disableRules(["color-contrast"])
+					.analyze();
 				expect(violations.map((v) => v.id)).toEqual([]);
 			},
 		);
