@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { outWithWord } from "./support/money";
 import { check, openAs, spendReady } from "./support/people";
 
 test.describe("Partner's page", { tag: "@spend" }, () => {
@@ -106,8 +107,23 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 	});
 
-	test("#0031 an envelope that is already over shows it as over", async ({ page }) => {
-		await openAs(page, "member", "/spend", "&mock=over");
-		await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$12.40 over");
-	});
+	test(
+		"#0031 an envelope that is already over shows it as over",
+		{ tag: "@no-money-rule" },
+		async ({ page }) => {
+			await openAs(page, "member", "/spend", "&mock=over");
+			await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$12.40 over");
+		},
+	);
+
+	test(
+		"#0163 an envelope that is already over reads as a minus 'left', never 'over' with a second negative",
+		{ tag: "@money-rule" },
+		async ({ page }) => {
+			await openAs(page, "member", "/spend", "&mock=over");
+			const envelopes = page.getByRole("region", { name: "Envelopes this week" });
+			await expect(envelopes).toContainText(outWithWord("12.40", " left"));
+			await expect(envelopes).not.toContainText("$12.40 over");
+		},
+	);
 });

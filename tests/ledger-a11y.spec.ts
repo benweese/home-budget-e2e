@@ -1,6 +1,7 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test } from "@playwright/test";
 import { addButton, addTransaction, entry, openLedger, showDay } from "./support/ledger";
+import { out } from "./support/money";
 
 /**
  * The Lynx Ledger under axe (WCAG 2.0 to 2.2 A and AA, through the repo's `expectNoA11yViolations`) in its main states, on a
@@ -13,7 +14,7 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 	const states: readonly (readonly [number, string, string, "admin" | "member", string])[] = [
 		[121, "the default day", "", "admin", "Above the cushion"],
 		[122, "the member's view", "", "member", "Above the cushion"],
-		[123, "a red Danger zone", "&mock=red", "admin", "Mon Dec 14: -$335.05 (below zero)"],
+		[123, "a red Danger zone", "&mock=red", "admin", `Mon Dec 14: ${out("335.05")} (below zero)`],
 		[124, "all clear", "&mock=clear", "admin", "No day in the next 90 days"],
 		[125, "numbers that may be out of date", "&mock=stale", "admin", "Numbers may be out of date"],
 	];
@@ -65,11 +66,13 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 		{ tag: "@ledger" },
 		async ({ page }) => {
 			await openLedger(page, "admin");
-			await entry(page, "Lurch Hardware", "-$32.10").click();
+			await entry(page, "Lurch Hardware", "$32.10").click();
 			await expect(page.getByLabel("Amount")).toBeFocused();
 			await expectNoA11yViolations(page);
 			await page.getByRole("button", { name: "Remove this transaction" }).click();
-			await expect(page.getByRole("group", { name: "Remove Lurch Hardware, -$32.10?" })).toBeVisible();
+			await expect(
+				page.getByRole("group", { name: `Remove Lurch Hardware, ${out("32.10")}?` }),
+			).toBeVisible();
 			await expectNoA11yViolations(page);
 			await page.getByRole("button", { name: "Keep it" }).click();
 			await page.getByLabel("Amount").fill("0");
@@ -89,7 +92,7 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 		async ({ page }) => {
 			await openLedger(page, "admin");
 			await showDay(page, "2026-12-01", "Tue Dec 1");
-			await entry(page, "Graveside Grocer", "-$87.40").click();
+			await entry(page, "Graveside Grocer", "$87.40").click();
 			await expect(page.getByRole("checkbox", { name: "Private" })).toBeVisible();
 			await expectNoA11yViolations(page);
 			await showDay(page, "2026-12-04", "Fri Dec 4");
@@ -110,7 +113,7 @@ test.describe("the Lynx Ledger: layout and reader settings", { tag: ["@ledger", 
 			const overflow = () =>
 				page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 			expect(await overflow(), "the day").toBeLessThanOrEqual(1);
-			await entry(page, "Lurch Hardware", "-$32.10").click();
+			await entry(page, "Lurch Hardware", "$32.10").click();
 			await expect(page.getByLabel("Amount")).toBeFocused();
 			expect(await overflow(), "an edit form").toBeLessThanOrEqual(1);
 			await page.getByRole("button", { name: "Close" }).click();
