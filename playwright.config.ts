@@ -72,7 +72,7 @@ const avatarOff: RegExp[] = avatarMenuOn() ? [/@no-avatar-menu/] : [/@avatar-men
  * admin's fix of a locked line's envelope and note with one Save, and the member's "Only <admin> can unlock it." Until
  * they are on home-budget's `main` they are left out of runs against an app without them (home-budget's own
  * pull-request check runs this repo's main, so this is the one place that decides). Decided from whether the app's edit
- * form has the unlock step; it fails open (an unreadable file runs them). UNLOCK=1 forces them on, UNLOCK=0 off. Delete
+ * form has the unlock step (the identifier `askUnlock` in `EditTransaction.tsx`, which must stay in step with the app: a rename there would silently switch these tests off); it fails open only when the file is unreadable. UNLOCK=1 forces them on, UNLOCK=0 off. Delete
  * this and the tag once the change is on home-budget's main.
  */
 function unlockTestsOn(): boolean {

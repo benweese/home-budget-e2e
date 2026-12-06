@@ -354,11 +354,10 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	);
 
 	test(
-		"#0150 the admin unlocks a line after a question, sees its amount and day as read-only text, and locks it again",
+		"#0150 the admin is asked before a line unlocks, and Keep it locked leaves it locked",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "admin");
-			// Asking first: Keep it locked leaves it locked, and focus goes back to the button that asked.
 			await page.getByRole("button", { name: "Unlock this line" }).click();
 			const question = page.getByRole("group", { name: "Unlock this line?" });
 			await expect(question).toBeFocused();
@@ -367,9 +366,17 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 			);
 			await page.getByRole("button", { name: "Keep it locked" }).click();
 			await expect(question).toHaveCount(0);
+			// Focus goes back to the button that asked, and nothing was unlocked.
 			await expect(page.getByRole("button", { name: "Unlock this line" })).toBeFocused();
 			await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
-			// Yes: the line opens, but its amount and day stay the bank's, drawn as text and not as a picker.
+		},
+	);
+
+	test(
+		"#0152 an unlocked line opens for editing but its amount and day stay the bank's, drawn as read-only text",
+		{ tag: "@unlock" },
+		async ({ page }) => {
+			await openLocked(page, "admin");
 			await page.getByRole("button", { name: "Unlock this line" }).click();
 			await page.getByRole("button", { name: "Yes, unlock it" }).click();
 			await expect(page.getByText(/^Unlocked\. Graveside Grocer, .*87\.40 is open to edit\./)).toBeVisible();
@@ -382,7 +389,16 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 			await expect(page.getByLabel("Status")).toBeEnabled();
 			await expect(page.getByLabel("Which envelope?")).toBeEnabled();
 			await expect(entryRow(page, "Graveside Grocer", "87.40")).toContainText("Unlocked");
-			// Lock it again: one press, no question.
+		},
+	);
+
+	test(
+		"#0153 Lock it again locks an unlocked line in one press, with no question",
+		{ tag: "@unlock" },
+		async ({ page }) => {
+			await openLocked(page, "admin");
+			await page.getByRole("button", { name: "Unlock this line" }).click();
+			await page.getByRole("button", { name: "Yes, unlock it" }).click();
 			await page.getByRole("button", { name: "Lock it again" }).click();
 			await expect(
 				page.getByText(/^Locked again\. Graveside Grocer, .*87\.40 is the bank's and fixed once more\./),
@@ -408,7 +424,7 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 			await expect(page.getByLabel("Amount")).toHaveCount(0);
 			await expect(page.getByRole("button", { name: "Remove this transaction" })).toHaveCount(0);
 			await expect(page.getByRole("checkbox", { name: "Private" })).toBeEnabled();
-			const form = page.locator("section.ledger-edit");
+			const form = page.getByRole("region", { name: "Graveside Grocer" });
 			await expect(form.getByRole("button")).toHaveText(["Save", "Close"]);
 		},
 	);
