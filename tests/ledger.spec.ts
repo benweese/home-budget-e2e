@@ -52,7 +52,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 			await expect(dayHeading(page, "Thu Dec 3")).toBeFocused();
 			await page.getByRole("button", { name: "Yesterday" }).click();
 			await expect(dayHeading(page, "Wed Dec 2")).toBeFocused();
-			await expect(announcement(page, /^Wed Dec 2\. End of day \$1,791\.50\./)).toHaveCount(1);
+			await expect(announcement(page, /^Wed Dec 2\. End of day \$1,541\.50\./)).toHaveCount(1);
 		},
 	);
 
@@ -317,16 +317,16 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		await expect(entryRow(page, "Test ahead")).not.toContainText("Charged");
 	});
 
-	test("#0106 income has no envelope (switched off, with the reason) and is added as money in", async ({
-		page,
-	}) => {
+	test("#0106 income lists only funds (with the reason) and is added as money in", async ({ page }) => {
 		await openLedger(page, "admin");
 		await addButton(page).click();
 		const envelope = page.getByLabel("Which envelope?");
 		await expect(envelope).toBeEnabled();
 		await page.getByRole("radio", { name: "Income (money in)" }).check();
-		await expect(envelope).toBeDisabled();
-		await expect(envelope).toHaveAccessibleDescription("Income has no envelope.");
+		await expect(envelope).toBeEnabled();
+		await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
+		await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
+		await expect(envelope.getByRole("option", { name: "Uncle Fester's gift" })).toHaveCount(1);
 		await page.getByLabel("Amount").fill("40.00");
 		await page.getByLabel("What is it?").fill("Test refund");
 		await page.getByRole("button", { name: "Add transaction" }).click();

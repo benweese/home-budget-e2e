@@ -229,7 +229,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(trip).toContainText(out("60.00"));
 	});
 
-	test("#0138 income has no envelope (switched off, with the reason), and a Planned one can be removed", async ({
+	test("#0138 income lists only funds (with the reason), and a Planned one can be removed", async ({
 		page,
 	}) => {
 		await openLedger(page, "admin");
@@ -237,8 +237,9 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(entryRow(page, "Morticia's commission", "$1,290.00")).toContainText("Planned");
 		await entry(page, "Morticia's commission", "$1,290.00").click();
 		const envelope = page.getByLabel("Which envelope?");
-		await expect(envelope).toBeDisabled();
-		await expect(envelope).toHaveAccessibleDescription("Income has no envelope.");
+		await expect(envelope).toBeEnabled();
+		await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
+		await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
 		await expect(removeButton(page)).toBeVisible();
 		await removeButton(page).click();
 		await page.getByRole("button", { name: "Yes, remove it" }).click();
