@@ -49,13 +49,14 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 
 	for (const path of ["/", "/gallery"]) {
 		test(`#0006 no automated violations on ${path} (WCAG 2.0–2.2 A + AA)`, async ({ page }) => {
+			// The gallery holds tens of thousands of nodes (every state of every page). Loading it can take longer than
+			// the default time on a busy runner, and axe's frame-by-frame scan is slow on it and can lose the page
+			// ("Execution context was destroyed"), so allow the time before loading it and scan in one go (legacy
+			// mode; the demo has no frames).
+			if (path === "/gallery") test.setTimeout(300_000);
 			await page.goto(path);
 			await expect(page.getByRole("main")).toBeVisible();
 			if (path !== "/gallery") return expectNoA11yViolations(page);
-			// The gallery holds tens of thousands of nodes (every state of every page). Axe's frame-by-frame scan
-			// is slow on it and can lose the page ("Execution context was destroyed"), so scan in one go (legacy
-			// mode; the demo has no frames) and allow the time.
-			test.setTimeout(300_000);
 			const { violations } = await new AxeBuilder({ page })
 				.withTags([...WCAG_AA_TAGS])
 				.setLegacyMode()
