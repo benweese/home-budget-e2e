@@ -23,7 +23,23 @@ test.describe("reader settings", { tag: "@a11y" }, () => {
 		"#0009 the largest text size (310%) never scrolls sideways",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
-			for (const path of ["/", "/gallery"]) {
+			// The gallery in its parts (`?part=`), as the app's own accessibility check reads it: the whole page is
+			// tens of thousands of nodes and times out on a busy runner. A build without parts shows all of it.
+			const parts = [
+				"components",
+				"spend",
+				"reconcile",
+				"dashboard",
+				"ledger",
+				"settings",
+				"values",
+				"aliases",
+				"cards",
+				"recurring",
+				"envelopes",
+				"movements",
+			];
+			for (const path of ["/", ...parts.map((part) => `/gallery?part=${part}`)]) {
 				await page.goto(path);
 				// Through the CSSOM: the app's CSP blocks injected <style> tags.
 				await page.evaluate(() => {
