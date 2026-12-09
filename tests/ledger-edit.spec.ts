@@ -239,6 +239,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		const envelope = page.getByLabel("Which envelope?");
 		await expect(envelope).toBeEnabled();
 		await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
+		await expect(envelope.getByRole("option", { name: "Uncle Fester's gift" })).toHaveCount(1);
 		await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
 		await expect(removeButton(page)).toBeVisible();
 		await removeButton(page).click();
