@@ -39,7 +39,7 @@ test.describe("the Lynx Ledger: days", { tag: "@ledger" }, () => {
 
 	test(
 		"#0093 on a phone Tomorrow and Yesterday move a day, put focus on its heading and say its balance",
-		{ tag: "@iphone-only" },
+		{ tag: ["@iphone-only", "@funds-model"] },
 		async ({ page }) => {
 			await openLedger(page, "admin");
 			await page.getByRole("button", { name: "Tomorrow" }).click();
@@ -317,27 +317,31 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
 		await expect(entryRow(page, "Test ahead")).not.toContainText("Charged");
 	});
 
-	test("#0106 income lists only funds (with the reason) and is added as money in", async ({ page }) => {
-		await openLedger(page, "admin");
-		await addButton(page).click();
-		const envelope = page.getByLabel("Which envelope?");
-		await expect(envelope).toBeEnabled();
-		await page.getByRole("radio", { name: "Income (money in)" }).check();
-		await expect(envelope).toBeEnabled();
-		await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
-		await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
-		await expect(envelope.getByRole("option", { name: "Uncle Fester's gift" })).toHaveCount(1);
-		await page.getByLabel("Amount").fill("40.00");
-		await page.getByLabel("What is it?").fill("Test refund");
-		await page.getByRole("button", { name: "Add transaction" }).click();
-		await expect(page.getByText(`Added. Test refund, ${income("40.00")}, Thu Dec 3.`)).toBeVisible();
-		await expect(entryRow(page, "Test refund")).toContainText("Money in");
-		await expect(entryRow(page, "Test refund")).toContainText(income("40.00"));
-		await expect(page.getByText(inOutTotals("40.00", "51.60"))).toBeVisible();
-		// Back to a charge: the envelope comes back.
-		await page.getByRole("radio", { name: "Charge (money out)" }).check();
-		await expect(envelope).toBeEnabled();
-	});
+	test(
+		"#0106 income lists only funds (with the reason) and is added as money in",
+		{ tag: "@funds-model" },
+		async ({ page }) => {
+			await openLedger(page, "admin");
+			await addButton(page).click();
+			const envelope = page.getByLabel("Which envelope?");
+			await expect(envelope).toBeEnabled();
+			await page.getByRole("radio", { name: "Income (money in)" }).check();
+			await expect(envelope).toBeEnabled();
+			await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
+			await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
+			await expect(envelope.getByRole("option", { name: "Uncle Fester's gift" })).toHaveCount(1);
+			await page.getByLabel("Amount").fill("40.00");
+			await page.getByLabel("What is it?").fill("Test refund");
+			await page.getByRole("button", { name: "Add transaction" }).click();
+			await expect(page.getByText(`Added. Test refund, ${income("40.00")}, Thu Dec 3.`)).toBeVisible();
+			await expect(entryRow(page, "Test refund")).toContainText("Money in");
+			await expect(entryRow(page, "Test refund")).toContainText(income("40.00"));
+			await expect(page.getByText(inOutTotals("40.00", "51.60"))).toBeVisible();
+			// Back to a charge: the envelope comes back.
+			await page.getByRole("radio", { name: "Charge (money out)" }).check();
+			await expect(envelope).toBeEnabled();
+		},
+	);
 
 	test("#0107 an empty form names every mistake on its field, once in a summary, with focus on the first", async ({
 		page,

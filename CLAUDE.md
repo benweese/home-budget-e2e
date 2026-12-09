@@ -23,7 +23,7 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
   `../home-budget`, built first) for the demo tests. Device-only tests use the `@iphone-only` / `@desktop-only` tags
   (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
 - Page menu and demo login: use `tests/support/menu.ts` (`openMenu`, `switchTo`, `expectSignedInAs`), never the header's words,
-  so a spec passes against the old header and the new one. `@new-menu` tests (`menu-new.spec.ts`) need the new header
+  so a spec passes against the old header and the new one. `@funds-model` tests (#0093, #0106, #0138) need home-budget's funds rework and are left out of runs against an app without it (`FUNDS_MODEL=1|0` overrides). `@new-menu` tests (`menu-new.spec.ts`) need the new header
   and are left out by `playwright.config.ts` (only it; `NEW_MENU=1|0` overrides) until home-budget has it on `main`.
 - Lynx Ledger tests (`ledger*.spec.ts`, helpers in `tests/support/ledger.ts`) are tagged `@ledger`; they always run.
   A wide screen shows five days, so name a transaction with its amount (`entry(page, name, amount)`); `showDay` works on both layouts.

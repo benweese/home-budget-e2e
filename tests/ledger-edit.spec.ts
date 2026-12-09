@@ -229,24 +229,26 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(trip).toContainText(out("60.00"));
 	});
 
-	test("#0138 income lists only funds (with the reason), and a Planned one can be removed", async ({
-		page,
-	}) => {
-		await openLedger(page, "admin");
-		await showDay(page, "2027-01-08", "Fri Jan 8");
-		await expect(entryRow(page, "Morticia's commission", "$1,290.00")).toContainText("Planned");
-		await entry(page, "Morticia's commission", "$1,290.00").click();
-		const envelope = page.getByLabel("Which envelope?");
-		await expect(envelope).toBeEnabled();
-		await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
-		await expect(envelope.getByRole("option", { name: "Uncle Fester's gift" })).toHaveCount(1);
-		await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
-		await expect(removeButton(page)).toBeVisible();
-		await removeButton(page).click();
-		await page.getByRole("button", { name: "Yes, remove it" }).click();
-		await expect(page.getByText(/^Removed\. Morticia's commission is out of the balance\./)).toBeVisible();
-		await expect(entryRow(page, "Morticia's commission")).toHaveCount(0);
-	});
+	test(
+		"#0138 income lists only funds (with the reason), and a Planned one can be removed",
+		{ tag: "@funds-model" },
+		async ({ page }) => {
+			await openLedger(page, "admin");
+			await showDay(page, "2027-01-08", "Fri Jan 8");
+			await expect(entryRow(page, "Morticia's commission", "$1,290.00")).toContainText("Planned");
+			await entry(page, "Morticia's commission", "$1,290.00").click();
+			const envelope = page.getByLabel("Which envelope?");
+			await expect(envelope).toBeEnabled();
+			await expect(envelope).toHaveAccessibleDescription(/^Only a fund takes money in\./);
+			await expect(envelope.getByRole("option", { name: "Uncle Fester's gift" })).toHaveCount(1);
+			await expect(envelope.getByRole("option", { name: "Groceries" })).toHaveCount(0);
+			await expect(removeButton(page)).toBeVisible();
+			await removeButton(page).click();
+			await page.getByRole("button", { name: "Yes, remove it" }).click();
+			await expect(page.getByText(/^Removed\. Morticia's commission is out of the balance\./)).toBeVisible();
+			await expect(entryRow(page, "Morticia's commission")).toHaveCount(0);
+		},
+	);
 
 	test("#0139 the edit form's status line is one live region from the start: Saved is put into the same node", async ({
 		page,
