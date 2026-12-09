@@ -92,6 +92,30 @@ function unlockTestsOn(): boolean {
 const unlockOff: RegExp[] = unlockTestsOn() ? [] : [/@unlock/];
 
 /**
+ * Tests tagged @funds-model need home-budget's funds rework: a fund's money sits in savings (so the Ledger's past-day
+ * balances are $250.00 lower than before) and income's "Which envelope?" lists only funds, with a hint, instead of being
+ * switched off. Until it is on home-budget's `main` they are left out of runs against an app without it (home-budget's own
+ * pull-request check runs this repo's main, so this is the one place that decides). Decided from whether the app's
+ * `packages/core/src/ledger-add.ts` has `INCOME_ENVELOPE_HINT` (which must stay in step with the app: a rename there would
+ * silently switch these tests off); it fails open when the file is unreadable. FUNDS_MODEL=1 forces them on, 0 off.
+ * Delete this and the tag once the change is on home-budget's main.
+ */
+function fundsModelOn(): boolean {
+	if (process.env.FUNDS_MODEL === "1") return true;
+	if (process.env.FUNDS_MODEL === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "packages/core/src/ledger-add.ts"), "utf8");
+	} catch {
+		return true;
+	}
+	return source.includes("INCOME_ENVELOPE_HINT");
+}
+const fundsOff: RegExp[] = fundsModelOn() ? [] : [/@funds-model/];
+
+/**
  * Tests tagged @money-rule need home-budget's one money rule: money out in red with a real minus (U+2212), money in with
  * no sign, an over envelope reading "-$12.40 left" with that minus, and no "Open the dashboard" or "Back to ..." links
  * in the pages (the Menu reaches them). The ones tagged @no-money-rule are the old links' checks they replace. Decided
@@ -137,7 +161,7 @@ function contrast7On(): boolean {
 }
 const contrast7Off: RegExp[] = contrast7On() ? [] : [/@contrast-7/];
 
-const off = [...newMenuOff, ...avatarOff, ...unlockOff, ...moneyOff, ...contrast7Off];
+const off = [...newMenuOff, ...avatarOff, ...unlockOff, ...fundsOff, ...moneyOff, ...contrast7Off];
 
 export default defineConfig({
 	testDir: "./tests",
