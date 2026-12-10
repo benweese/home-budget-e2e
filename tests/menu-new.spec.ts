@@ -360,8 +360,9 @@ test.describe("the sidebar", { tag: ["@sidebar", "@login"] }, () => {
 		await expect(button).toBeFocused();
 		await button.click();
 		await expect(menuPanel(page)).toBeVisible();
-		// The panel is at most 20rem wide and leaves a strip of the page at the right: press there.
-		await page.mouse.click(386, 400);
+		// The panel is at most 20rem (320px) wide and leaves a strip of the page at the right (a classic scrollbar, where there
+		// is one, takes the last 15px of it): press in the middle of the strip.
+		await page.mouse.click(350, 400);
 		await expect(menuPanel(page)).toHaveCount(0);
 		await expect(button).toBeFocused();
 	});
