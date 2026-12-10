@@ -10,6 +10,13 @@ export const PEOPLE = {
 
 export type Who = keyof typeof PEOPLE;
 
+/**
+ * `extra` for `openAs`: a household whose sales tax rate is 0, so Can I spend this? adds no tax and its totals are the
+ * prices typed. home-budget's sales tax (default place's rate, on by default in the demo) only reads this switch; an app
+ * without sales tax ignores the unknown parameter, so the same spec passes against both.
+ */
+export const NO_TAX = "&tax=off";
+
 /** Opens `path` in the demo as that person (the `?as=` switch only exists on the mock). */
 export async function openAs(page: Page, who: Who, path: string, extra = ""): Promise<void> {
 	await page.goto(`${path}?as=${who === "admin" ? PEOPLE.admin.as : PEOPLE.member.as}${extra}`);
@@ -29,4 +36,14 @@ export async function check(
 	if (note !== "") await page.getByLabel("What is it?").fill(note);
 	if (envelope !== "") await page.getByLabel("Which envelope?").selectOption({ label: envelope });
 	await page.getByRole("button", { name: "Check" }).click();
+}
+
+/**
+ * Ticks "No sales tax on this" where the page has it, so the entry is the price typed. The real API (no demo switch) adds
+ * its default place's rate to a check once home-budget has sales tax; before that the page has no such box and adds none, so
+ * there is nothing to tick. Call it once the page has its numbers (`spendReady`).
+ */
+export async function noSalesTax(page: Page): Promise<void> {
+	const box = page.getByRole("checkbox", { name: /^No sales tax on this/ });
+	if ((await box.count()) > 0) await box.check();
 }

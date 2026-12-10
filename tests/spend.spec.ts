@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { outWithWord } from "./support/money";
-import { check, openAs, spendReady } from "./support/people";
+import { check, NO_TAX, openAs, spendReady } from "./support/people";
 
 test.describe("Partner's page", { tag: "@spend" }, () => {
 	test("#0020 shows next payday and the envelopes with what is left", async ({ page }) => {
@@ -14,7 +14,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 	});
 
 	test("#0021 Check says Yes for a small purchase and saves nothing", async ({ page }) => {
-		await openAs(page, "member", "/spend");
+		await openAs(page, "member", "/spend", NO_TAX);
 		await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
 		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toBeVisible();
 		await expect(page.getByText("Groceries: $115.10 left after this.")).toBeVisible();
@@ -24,7 +24,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 	});
 
 	test("#0022 Add it saves the purchase and the envelope card goes down", async ({ page }) => {
-		await openAs(page, "member", "/spend");
+		await openAs(page, "member", "/spend", NO_TAX);
 		await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
 		await page.getByRole("button", { name: "Add it" }).click();
 		await expect(page.getByText('Added $12.50 for "tea" on Thu, Dec 3 to Groceries.')).toBeVisible();
