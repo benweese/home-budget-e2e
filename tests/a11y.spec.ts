@@ -33,7 +33,9 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 		async ({ page }) => {
 			await page.goto("/reconcile?as=admin&mock=failedpull");
-			await expect(page.getByText(/The latest bank pull failed\./)).toBeVisible();
+			await expect(
+				page.getByRole("region", { name: "Last run" }).getByText(/The latest bank pull failed\./),
+			).toBeVisible();
 			await expectNoA11yViolations(page);
 			await page.locator("details.rec-history summary").click();
 			await expectNoA11yViolations(page);

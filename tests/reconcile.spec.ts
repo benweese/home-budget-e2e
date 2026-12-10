@@ -95,7 +95,9 @@ test.describe("Reconcile (phone)", { tag: ["@reconcile", "@iphone-only"] }, () =
 		await openAs(page, "admin", "/reconcile", "&mock=failedpull");
 		await expect(page.getByRole("heading", { level: 1, name: "Reconcile" })).toBeVisible();
 		await expect(page.getByText("This screen is desktop only")).toHaveCount(0);
-		await expect(page.getByText(/The latest bank pull failed\./)).toBeVisible();
+		await expect(
+			page.getByRole("region", { name: "Last run" }).getByText(/The latest bank pull failed\./),
+		).toBeVisible();
 		await expect(page.getByRole("button", { name: "Pull now", exact: true })).toBeVisible();
 		const history = page.locator("details.rec-history");
 		await expect(history).not.toHaveAttribute("open", "");
