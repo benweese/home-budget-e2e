@@ -38,22 +38,22 @@ Two kinds of test, two servers:
 | `iphone`  | iPhone 16 Pro (WebKit)           | demo tests, Increase Contrast, 310% text, 1-column layout   |
 | `ipad`    | iPad Pro 11 (WebKit)             | demo tests, 2-column layout                                 |
 
-| File                       | Flows                                                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                       |
-| `menu-new.spec.ts`         | `@new-menu`: the one Menu at every width, Escape and focus, the single login button                             |
-| `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                        |
-| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                          |
-| `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                   |
-| `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text                                |
-| `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                          |
-| `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                |
-| `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                 |
-| `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                       |
-| `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin"                     |
-| `api/household.spec.ts`    | the same flows through the real API, with reloads                                                               |
-| `a11y.spec.ts` and friends | axe on every page, forced colours, reader settings, layout                                                      |
-| `zoom-contrast.spec.ts`    | no sideways scroll at 402px, 320px, 200% and 300% zoom with Increase Contrast; `@contrast-7` is the 7:1 palette |
+| File                       | Flows                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                            |
+| `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel |
+| `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                             |
+| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                               |
+| `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                        |
+| `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text                                     |
+| `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                               |
+| `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                     |
+| `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                      |
+| `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                            |
+| `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin"                          |
+| `api/household.spec.ts`    | the same flows through the real API, with reloads                                                                    |
+| `a11y.spec.ts` and friends | axe on every page, forced colours, reader settings, layout                                                           |
+| `zoom-contrast.spec.ts`    | no sideways scroll at 402px, 320px, 200% and 300% zoom with Increase Contrast; `@contrast-7` is the 7:1 palette      |
 
 The page menu and the demo login have two versions (the old "Switch page" menu with two "Log in as" buttons, and the
 new one "Menu" with one "Logged in as" button). The specs go through `tests/support/menu.ts` (`openMenu`,
@@ -64,6 +64,13 @@ a warning when it does; any other app, or an unreadable file, runs them). `NEW_M
 The CI workflows have no flag for it: home-budget's own pull-request check runs this repo's `main` with its own
 command, so the config has to decide. Once the new header is on home-budget's `main`, remove the tag, the override and
 that check, and the old-header branches in `tests/support/menu.ts`.
+
+The left sidebar (Daily, Manage and Bob groups that fold and are remembered per person; on a phone the same sidebar as a panel
+the header's "Menu" button opens) is a third version. `openMenu`, `openAvatarMenu` and `expectApiSignedInAs` open the panel when
+the app has one and unfold every group, so the specs that use them pass against all three. Its own tests are tagged `@sidebar`
+(`menu-new.spec.ts`, #0182 and up) and the menu-bar and hamburger tests it replaces are tagged `@no-sidebar`;
+`playwright.config.ts` decides from whether the app has `apps/web/src/components/Sidebar.tsx` (`SIDEBAR=1|0` overrides). Once the
+sidebar is on home-budget's `main`, remove the `@sidebar` tag and delete the `@no-sidebar` tests and the old-header branches.
 
 The tests tagged `@unlock` (the admin's "Unlock this line" and fix of a locked line's envelope and note, and the member's
 "Only Gomez can unlock it.") are left out by `playwright.config.ts` for an app whose `EditTransaction.tsx` has no unlock step
