@@ -89,33 +89,41 @@ test.describe("Reconcile (wide screen)", { tag: ["@reconcile", "@desktop-only"] 
 });
 
 test.describe("Reconcile (phone)", { tag: ["@reconcile", "@iphone-only"] }, () => {
-	test(
-		"#0068 on a phone the admin gets the 'desktop only' card with ways to carry on",
-		{ tag: "@no-money-rule" },
-		async ({ page }) => {
-			await openAs(page, "admin", "/reconcile");
-			await expect(page.getByText("This screen is desktop only")).toBeVisible();
-			await expect(page.getByRole("link", { name: "Open the dashboard" })).toBeVisible();
-			await expect(page.getByRole("link", { name: "Open Can I spend this?" })).toBeVisible();
-			await expect(page.getByText("Thing's manicure")).toHaveCount(0);
-		},
-	);
+	test("#0178 on a phone the admin gets the page: the last run, Pull now and the history folded away", async ({
+		page,
+	}) => {
+		await openAs(page, "admin", "/reconcile", "&mock=failedpull");
+		await expect(page.getByRole("heading", { level: 1, name: "Reconcile" })).toBeVisible();
+		await expect(page.getByText("This screen is desktop only")).toHaveCount(0);
+		await expect(
+			page.getByRole("region", { name: "Last run" }).getByText(/The latest bank pull failed\./),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "Pull now", exact: true })).toBeVisible();
+		const history = page.locator("details.rec-history");
+		await expect(history).not.toHaveAttribute("open", "");
+		await history.getByText(/^History: every run/).click();
+		await expect(history.getByRole("table", { name: /Bank pulls/ })).toBeVisible();
+	});
 
-	test(
-		"#0162 on a phone the 'desktop only' card has no links of its own: the Menu is the way to carry on",
-		{ tag: "@money-rule" },
-		async ({ page }) => {
-			await openAs(page, "admin", "/reconcile");
-			await expect(page.getByText("This screen is desktop only")).toBeVisible();
-			const main = page.getByRole("main");
-			await expect(main.getByRole("link", { name: "Open the dashboard" })).toHaveCount(0);
-			await expect(main.getByRole("link", { name: "Open Can I spend this?" })).toHaveCount(0);
-			await expect(page.getByText("Thing's manicure")).toHaveCount(0);
-			const nav = await openMenu(page);
-			await nav.getByRole("link", { name: "Dashboard" }).click();
-			await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-		},
-	);
+	test("#0179 on a phone Pull now answers right under the button", async ({ page }) => {
+		await openAs(page, "admin", "/reconcile");
+		await page.getByRole("button", { name: "Pull now", exact: true }).click();
+		await expect(page.getByText(/^Pulled and saved\./)).toBeVisible();
+		const answer = await page
+			.getByRole("status")
+			.filter({ hasText: /^Pulled and saved/ })
+			.boundingBox();
+		const button = await page.getByRole("button", { name: "Pull now", exact: true }).boundingBox();
+		expect(answer && button && answer.y - (button.y + button.height) < 24).toBe(true);
+	});
+
+	test("#0180 on a phone the Menu has Reconcile for the admin", async ({ page }) => {
+		await openAs(page, "admin", "/dashboard");
+		const nav = await openMenu(page);
+		await nav.getByRole("link", { name: "Reconcile" }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Reconcile" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Pull now", exact: true })).toBeVisible();
+	});
 
 	test("#0069 on a phone the member still hears it is for the admin", async ({ page }) => {
 		await openAs(page, "member", "/reconcile");

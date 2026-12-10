@@ -179,13 +179,13 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 		await expect(nav.getByRole("link")).toHaveCount(0);
 	});
 
-	test("#0089 Reconcile is in the Menu for the admin on a wide screen only", async ({ page }) => {
+	test("#0089 Reconcile is in the Menu for the admin on a wide screen and on a phone", async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await openAs(page, "admin", "/spend");
 		await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
 		await page.setViewportSize({ width: 390, height: 800 });
 		await openAs(page, "admin", "/spend");
-		await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile"] });
+		await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
 	});
 
 	test("#0090 the login is one button that flips the person, keeps focus and says so", async ({ page }) => {

@@ -76,10 +76,12 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 	);
 
 	test(
-		"#0032 on a phone nobody is offered Reconcile (it is a wide-screen page)",
+		"#0032 on a phone the admin's menu lists Reconcile and the member's does not",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
+			await openAs(page, "member", "/spend");
 			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile"] });
 		},
 	);

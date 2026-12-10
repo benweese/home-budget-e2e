@@ -26,6 +26,22 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
+	test(
+		"#0181 no automated violations on Reconcile on a phone, with a failed pull",
+		{
+			tag: "@iphone-only",
+		},
+		async ({ page }) => {
+			await page.goto("/reconcile?as=admin&mock=failedpull");
+			await expect(
+				page.getByRole("region", { name: "Last run" }).getByText(/The latest bank pull failed\./),
+			).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.locator("details.rec-history summary").click();
+			await expectNoA11yViolations(page);
+		},
+	);
+
 	test("#0072 no automated violations on Partner's page after a Yes answer", async ({ page }) => {
 		await page.goto("/spend?as=member");
 		await page.getByLabel("Amount").fill("12.50");
