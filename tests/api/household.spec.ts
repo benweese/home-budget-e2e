@@ -2,6 +2,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startLocalApi, SEED_NOW, type LocalApi } from "../support/local-api";
 import { expectApiSignedInAs } from "../support/menu";
+import { noSalesTax, spendReady } from "../support/people";
 
 /**
  * Partner's page, the dashboard and Reconcile against the real API: the Worker, a local D1 and the stub login, not the
@@ -45,12 +46,14 @@ test.describe("the real API", { tag: "@api" }, () => {
 
 	test("#0075 Add it is still there after a reload, with who added it", async ({ page }) => {
 		await open(page, "morticia", "/spend");
+		await spendReady(page);
+		await noSalesTax(page);
 		await page.getByLabel("Amount").fill("15");
 		await page.getByLabel("What is it?").fill("wool socks");
 		await page.getByLabel("Which envelope?").selectOption({ label: "Shopping" });
 		await page.getByRole("button", { name: "Check" }).click();
 		await page.getByRole("button", { name: "Add it" }).click();
-		await expect(page.getByText(/^Added \$15\.00 for "wool socks"/)).toBeVisible();
+		await expect(page.getByText(/^Added \$15\.00(?: \(no sales tax\))? for "wool socks"/)).toBeVisible();
 		await page.reload();
 		const row = recent(page).getByRole("listitem").filter({ hasText: "wool socks" });
 		await expect(row).toContainText("Added today, 10:00 AM by Morticia");
