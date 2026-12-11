@@ -25,6 +25,8 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 - Page menu and demo login: use `tests/support/menu.ts` (`openMenu`, `switchTo`, `expectSignedInAs`), never the header's words,
   so a spec passes against the old header and the new one. `@new-menu` tests (`menu-new.spec.ts`) need the new header
   and are left out by `playwright.config.ts` (only it; `NEW_MENU=1|0` overrides) until home-budget has it on `main`.
+  `@sidebar` tests (the grouped left sidebar and its phone panel) and `@no-sidebar` ones (the menu bar and hamburger it replaces) are decided
+  the same way from the app's `Sidebar.tsx` (`SIDEBAR=1|0`); `openMenu` opens the panel and unfolds the groups, so use it, never the Menu words.
 - Lynx Ledger tests (`ledger*.spec.ts`, helpers in `tests/support/ledger.ts`) are tagged `@ledger`; they always run.
   A wide screen shows five days, so name a transaction with its amount (`entry(page, name, amount)`); `showDay` works on both layouts.
 - Demo tests (`tests/*.spec.ts`) use the mock data: `?as=admin|member`, `?mock=…` (home-budget `apps/web/CLAUDE.md`),

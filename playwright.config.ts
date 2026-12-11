@@ -68,6 +68,21 @@ function avatarMenuOn(): boolean {
 const avatarOff: RegExp[] = avatarMenuOn() ? [/@no-avatar-menu/] : [/@avatar-menu/];
 
 /**
+ * Tests tagged @sidebar need home-budget's left sidebar (groups Daily / Manage / Bob that fold and remember, the avatar menu
+ * at the bottom, and on a phone a "Menu" button that opens the same sidebar as a panel); the ones tagged @no-sidebar are the
+ * menu-bar and one-Menu-button checks it replaces. Decided from whether the app has `Sidebar.tsx`; SIDEBAR=1|0 overrides.
+ * Delete the tags (and keep the @sidebar tests) once the sidebar is on home-budget's main.
+ */
+function sidebarOn(): boolean {
+	if (process.env.SIDEBAR === "1") return true;
+	if (process.env.SIDEBAR === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/components/Sidebar.tsx"));
+}
+const sidebarOff: RegExp[] = sidebarOn() ? [/@no-sidebar/] : [/@sidebar/];
+
+/**
  * Tests tagged @unlock need home-budget's admin changes to locked lines: "Unlock this line" and "Lock it again", the
  * admin's fix of a locked line's envelope and note with one Save, and the member's "Only <admin> can unlock it." Until
  * they are on home-budget's `main` they are left out of runs against an app without them (home-budget's own
@@ -154,7 +169,15 @@ function salesTaxOn(): boolean {
 }
 const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
 
-const off = [...newMenuOff, ...avatarOff, ...unlockOff, ...moneyOff, ...contrast7Off, ...salesTaxOff];
+const off = [
+	...newMenuOff,
+	...avatarOff,
+	...sidebarOff,
+	...unlockOff,
+	...moneyOff,
+	...contrast7Off,
+	...salesTaxOff,
+];
 
 export default defineConfig({
 	testDir: "./tests",

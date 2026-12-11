@@ -5,6 +5,9 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *  - the old one: a row of links on a phone and a "Switch page" menu from 56rem; two buttons "Log in as <name>"
  *    and a "Signed in as <name>" line;
  *  - the new one: one "Menu" button at every width, and ONE button "Logged in as <name>" that flips the person.
+ *  - the sidebar: a left sidebar from 74rem (page groups Daily / Manage / Bob that fold, the avatar menu at its foot), and
+ *    on anything narrower (or at large text) a "Menu" button in the banner that opens the same sidebar as a panel (a modal
+ *    dialog named "Menu"; its contents are not in the page until it is open).
  * The specs call these, never the header's words, so the order the two repos merge in does not matter. Once the old
  * header is gone, the old branches here can be deleted. The run-time old/new branches below are intentional until that
  * follow-up: detecting the header from the page is what lets the same spec pass against both.
@@ -22,17 +25,80 @@ export function menuSummary(page: Page): Locator {
 		.filter({ hasText: /^\s*(Menu|Switch page)\s*$/ });
 }
 
+/** The sidebar's "Menu" button in the banner (a real button; it only exists where the sidebar is a panel). */
+export function menuButton(page: Page): Locator {
+	return page
+		.getByRole("banner")
+		.getByRole("button", { name: "Menu", exact: true })
+		.and(page.locator("button[aria-haspopup='dialog']"));
+}
+
+/** The sidebar as a panel (a phone, a narrow window or large text): the modal dialog the Menu button opens. */
+export function menuPanel(page: Page): Locator {
+	return page.getByRole("dialog", { name: "Menu", exact: true });
+}
+
+/** The sidebar's group buttons (Daily, Manage, Bob): the `<summary>` of each folding group inside "Switch page". */
+export function groupSummaries(page: Page): Locator {
+	return switchPageNav(page)
+		.locator("summary")
+		.filter({ hasText: /^\s*(Daily|Manage|Bob)\b/ });
+}
+
+/** One sidebar group's button, by its name ("Daily", "Manage" or "Bob"). */
+export function groupSummary(page: Page, name: "Daily" | "Manage" | "Bob"): Locator {
+	return groupSummaries(page).filter({ hasText: name });
+}
+
+/** True when the group's disclosure is open (its page links are showing). */
+export async function isGroupOpen(page: Page, name: "Daily" | "Manage" | "Bob"): Promise<boolean> {
+	return groupSummary(page, name).evaluate(
+		(summary: HTMLElement) =>
+			summary.parentElement instanceof HTMLDetailsElement && summary.parentElement.open,
+	);
+}
+
 /**
- * The "Switch page" navigation with its page links showing: opens the menu when there is one to open, and leaves the
- * links alone when they are already visible (the old header's row of links on a phone, or a menu already open).
+ * Opens the sidebar's panel when the app has one and it is shut (the Menu button says so with `aria-expanded`). A no-op
+ * on a wide screen, and against the old header, where there is no such button.
+ */
+export async function openMenuPanel(page: Page): Promise<void> {
+	const button = menuButton(page);
+	if (!(await button.isVisible())) return;
+	if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+	await expect(menuPanel(page)).toBeVisible();
+}
+
+/** Opens every folded group of the sidebar so all its page links show (they are all open on a first visit). */
+async function openGroups(page: Page): Promise<void> {
+	const groups = groupSummaries(page);
+	for (let index = 0; index < (await groups.count()); index += 1) {
+		const summary = groups.nth(index);
+		const open = await summary.evaluate(
+			(element: HTMLElement) =>
+				element.parentElement instanceof HTMLDetailsElement && element.parentElement.open,
+		);
+		if (!open) await summary.click();
+	}
+}
+
+/**
+ * The "Switch page" navigation with its page links showing: opens the menu when there is one to open (the old header's
+ * "Menu" summary, or the sidebar's panel on a narrow screen), unfolds the sidebar's groups, and leaves the links alone
+ * when they are already visible (the old header's row of links on a phone, or a menu already open).
  */
 export async function openMenu(page: Page): Promise<Locator> {
 	const nav = switchPageNav(page);
 	const links = nav.getByRole("link");
 	const summary = menuSummary(page);
-	// Wait for the navigation to be drawn (the links, or the menu's button) before asking which of the two it is.
-	await expect(links.or(summary).first()).toBeVisible();
-	if (!(await links.first().isVisible()) && (await summary.isVisible())) await summary.click();
+	// Wait for the navigation to be drawn (the links, the menu's button, or a group's button) before asking which it is.
+	await expect(links.or(summary).or(menuButton(page)).or(groupSummaries(page)).first()).toBeVisible();
+	if (await menuButton(page).isVisible()) {
+		await openMenuPanel(page);
+	} else if (!(await links.first().isVisible()) && (await summary.isVisible())) {
+		await summary.click();
+	}
+	await openGroups(page);
 	await expect(links.first()).toBeVisible();
 	return nav;
 }
@@ -95,6 +161,8 @@ export function accountMenu(page: Page): Locator {
 
 /** Opens the avatar menu (when it is shut) and returns its landmark, with its entries showing. */
 export async function openAvatarMenu(page: Page): Promise<Locator> {
+	// In the sidebar the avatar sits at the foot of it: on a narrow screen that means opening the panel first.
+	await openMenuPanel(page);
 	const nav = accountMenu(page);
 	const summary = nav.locator("summary");
 	await expect(summary).toBeVisible();
@@ -114,12 +182,27 @@ export async function openAvatarMenu(page: Page): Promise<Locator> {
 export async function expectApiSignedInAs(page: Page, name: string): Promise<void> {
 	const oldLine = page.getByRole("banner").locator("p:not(.site-account *)", { hasText: "Signed in as" });
 	const avatar = accountMenu(page).locator("summary");
-	await expect(oldLine.or(avatar).first()).toBeVisible();
-	if (await avatar.isVisible()) {
-		await expect(avatar.locator(".visually-hidden")).toHaveText(`${name}, account menu`);
-		return;
+	await expect(oldLine.or(avatar).or(menuButton(page)).first()).toBeVisible();
+	// The sidebar's avatar is at its foot: on a narrow screen it is inside the panel, which is opened to look and shut again.
+	const openedPanel = !(await avatar.isVisible()) && (await menuButton(page).isVisible());
+	if (openedPanel) await openMenuPanel(page);
+	try {
+		await expect(oldLine.or(avatar).first()).toBeVisible();
+		if (await avatar.isVisible()) {
+			await expect(avatar.locator(".visually-hidden")).toHaveText(`${name}, account menu`);
+			return;
+		}
+		await expect(oldLine).toHaveText(`Signed in as ${name}`);
+	} finally {
+		if (openedPanel) await closeMenuPanel(page);
 	}
-	await expect(oldLine).toHaveText(`Signed in as ${name}`);
+}
+
+/** Shuts the sidebar's panel with Escape, when it is open (and does nothing where there is no panel). */
+export async function closeMenuPanel(page: Page): Promise<void> {
+	if (!(await menuPanel(page).isVisible())) return;
+	await page.keyboard.press("Escape");
+	await expect(menuPanel(page)).toHaveCount(0);
 }
 
 /** Asserts the header says exactly "Signed in as <name>" (old) or "Logged in as <name>" (new). */
