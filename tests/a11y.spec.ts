@@ -1,6 +1,79 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expectNoA11yViolations, WCAG_AA_TAGS } from "@benweese/playwright-test-commons";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Scans the component gallery with axe in pieces. The page holds more than a hundred thousand nodes (every state of every
+ * page), and one scan of the whole of it loses the page ("Execution context was destroyed") once it grows past what the
+ * browser's scan can hold. So the `section.gallery-section`s are scanned in batches of at most `BATCH_NODES` nodes (a scan
+ * has a fixed cost of seconds on this page whatever it covers, so one scan per section would take minutes), then the page
+ * once more with every section's contents left out, so the heading, the landmarks and anything outside a section still meet
+ * the page-level rules. Legacy mode: the demo has no frames. Rules that compare nodes across batches are not run by axe over
+ * the pieces, so the one the WCAG tags carry (duplicate ids) is checked on the whole page in `duplicateIds`.
+ */
+const GALLERY_SECTION = "section.gallery-section";
+const BATCH_NODES = 20_000;
+
+/** The sections' label ids, in page order, split into batches that each hold about `BATCH_NODES` nodes (a big one alone). */
+async function galleryBatches(page: Page): Promise<string[][]> {
+	const sections = await page.locator(GALLERY_SECTION).evaluateAll((all) =>
+		all.map((section) => ({
+			id: section.getAttribute("aria-labelledby") ?? "",
+			nodes: section.querySelectorAll("*").length + 1,
+		})),
+	);
+	// A section without its label could not be picked out: fail loudly rather than scan nothing.
+	expect(
+		sections.filter((section) => section.id === ""),
+		"every gallery section is named by its heading",
+	).toEqual([]);
+	expect(sections.length, "the gallery has sections").toBeGreaterThan(0);
+	const batches: string[][] = [];
+	let size = 0;
+	for (const section of sections) {
+		const last = batches.at(-1);
+		if (last === undefined || size + section.nodes > BATCH_NODES) {
+			batches.push([section.id]);
+			size = section.nodes;
+		} else {
+			last.push(section.id);
+			size += section.nodes;
+		}
+	}
+	return batches;
+}
+
+/** The violations on the gallery as one line each, naming the piece they were found in. `build` sets the rules. */
+async function scanGallery(page: Page, build: (builder: AxeBuilder) => AxeBuilder): Promise<string[]> {
+	const found: string[] = [];
+	const run = async (label: string, scan: AxeBuilder): Promise<void> => {
+		const { violations } = await build(scan).setLegacyMode().analyze();
+		for (const v of violations) {
+			const first = v.nodes.at(0)?.target.join(" ") ?? "";
+			found.push(`${label}: ${v.id} on ${String(v.nodes.length)} element(s), the first ${first}`);
+		}
+	};
+	// Everything but the sections' contents: the page-level rules.
+	await run("page", new AxeBuilder({ page }).exclude(GALLERY_SECTION));
+	for (const ids of await galleryBatches(page)) {
+		let scan = new AxeBuilder({ page });
+		for (const id of ids) scan = scan.include(`${GALLERY_SECTION}[aria-labelledby="${id}"]`);
+		await run(`sections ${ids.at(0) ?? ""} to ${ids.at(-1) ?? ""}`, scan);
+	}
+	return found;
+}
+
+/** Every id that appears more than once on the page: axe's duplicate-id rules only see one piece at a time. */
+const duplicateIds = (page: Page): Promise<string[]> =>
+	page.evaluate(() => {
+		const seen = new Set<string>();
+		const twice = new Set<string>();
+		for (const el of document.querySelectorAll("[id]")) {
+			if (seen.has(el.id)) twice.add(el.id);
+			seen.add(el.id);
+		}
+		return [...twice];
+	});
 
 test.describe("accessibility", { tag: "@a11y" }, () => {
 	// The pages people use, as each person, in the demo's default state.
@@ -63,42 +136,47 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	for (const path of ["/", "/gallery"]) {
-		test(`#0006 no automated violations on ${path} (WCAG 2.0–2.2 A + AA)`, async ({ page }) => {
-			// The gallery holds tens of thousands of nodes (every state of every page). Loading it can take longer than
-			// the default time on a busy runner, and axe's frame-by-frame scan is slow on it and can lose the page
-			// ("Execution context was destroyed"), so allow the time before loading it and scan in one go (legacy
-			// mode; the demo has no frames).
-			if (path === "/gallery") test.setTimeout(300_000);
-			await page.goto(path);
-			await expect(page.getByRole("main")).toBeVisible();
-			if (path !== "/gallery") return expectNoA11yViolations(page);
+	test("#0006 no automated violations on / (WCAG 2.0–2.2 A + AA)", async ({ page }) => {
+		await page.goto("/");
+		await expect(page.getByRole("main")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
+
+	test("#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)", async ({ page }) => {
+		// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
+		// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
+		test.setTimeout(420_000);
+		await page.goto("/gallery");
+		await expect(page.getByRole("main")).toBeVisible();
+		expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
+		expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
+	});
+
+	test(
+		"#0007 forced colours on /: no violations besides colour contrast",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			// axe's colour-contrast rule reads author colours, not the forced system palette Chromium draws.
+			// Legacy mode: the demo has no frames.
+			await page.emulateMedia({ forcedColors: "active" });
+			await page.goto("/");
 			const { violations } = await new AxeBuilder({ page })
-				.withTags([...WCAG_AA_TAGS])
 				.setLegacyMode()
+				.disableRules(["color-contrast"])
 				.analyze();
 			expect(violations.map((v) => v.id)).toEqual([]);
-		});
-	}
+		},
+	);
 
-	for (const path of ["/", "/gallery"]) {
-		test(
-			`#0007 forced colours on ${path}: no violations besides colour contrast`,
-			{ tag: "@desktop-only" },
-			async ({ page }) => {
-				// The gallery holds tens of thousands of nodes: axe needs a long timeout there.
-				if (path === "/gallery") test.setTimeout(300_000);
-				await page.emulateMedia({ forcedColors: "active" });
-				await page.goto(path);
-				// axe's colour-contrast rule reads author colours, not the forced system palette Chromium draws.
-				// Legacy mode scans the page in one go: the frame-by-frame scan loses a page this big ("Execution
-				// context was destroyed"), and the demo has no frames.
-				const { violations } = await new AxeBuilder({ page })
-					.setLegacyMode()
-					.disableRules(["color-contrast"])
-					.analyze();
-				expect(violations.map((v) => v.id)).toEqual([]);
-			},
-		);
-	}
+	test(
+		"#0007 forced colours on /gallery: no violations besides colour contrast",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			// The gallery holds over a hundred thousand nodes: axe needs a long timeout there, and the page is scanned in pieces.
+			test.setTimeout(420_000);
+			await page.emulateMedia({ forcedColors: "active" });
+			await page.goto("/gallery");
+			expect(await scanGallery(page, (b) => b.disableRules(["color-contrast"]))).toEqual([]);
+		},
+	);
 });
