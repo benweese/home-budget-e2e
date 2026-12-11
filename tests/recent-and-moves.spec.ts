@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { out } from "./support/money";
-import { check, openAs, spendReady } from "./support/people";
+import { check, NO_TAX, openAs, spendReady } from "./support/people";
 
 const recent = (page: Page) => page.getByRole("region", { name: "Recently added" });
 const move = (page: Page) => page.getByRole("form", { name: "Move money" });
@@ -21,7 +21,7 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 	});
 
 	test("#0041 Add it puts the entry in Recently added with who added it and an Undo", async ({ page }) => {
-		await openAs(page, "member", "/spend");
+		await openAs(page, "member", "/spend", NO_TAX);
 		await addSocks(page);
 		const row = recent(page).getByRole("listitem");
 		await expect(row).toHaveCount(1);
@@ -35,7 +35,7 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 		"#0168 Recently added shows money out with a minus, so a charge never reads like money in",
 		{ tag: "@money-rule" },
 		async ({ page }) => {
-			await openAs(page, "member", "/spend");
+			await openAs(page, "member", "/spend", NO_TAX);
 			await addSocks(page);
 			const row = recent(page).getByRole("listitem");
 			await expect(row).toContainText(out("15.00"));
@@ -46,7 +46,7 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 	test("#0042 Undo takes the entry off the list, gives the money back and says it is archived", async ({
 		page,
 	}) => {
-		await openAs(page, "member", "/spend");
+		await openAs(page, "member", "/spend", NO_TAX);
 		await addSocks(page);
 		await expect(envelopes(page)).toContainText("$43.00 left");
 		await recent(page)
@@ -59,7 +59,7 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 	});
 
 	test("#0043 after Undo the keyboard lands on the message, since the button is gone", async ({ page }) => {
-		await openAs(page, "member", "/spend");
+		await openAs(page, "member", "/spend", NO_TAX);
 		await addSocks(page);
 		await recent(page)
 			.getByRole("button", { name: /^Undo wool socks/ })

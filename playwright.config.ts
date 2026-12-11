@@ -152,7 +152,32 @@ function contrast7On(): boolean {
 }
 const contrast7Off: RegExp[] = contrast7On() ? [] : [/@contrast-7/];
 
-const off = [...newMenuOff, ...avatarOff, ...sidebarOff, ...unlockOff, ...moneyOff, ...contrast7Off];
+/**
+ * Tests tagged @sales-tax need home-budget's sales tax on Can I spend this?: the demo household adds its default place's rate
+ * to every check, "No sales tax on this" takes it off, and "Where are you buying this?" picks another place. The specs that
+ * read exact Can I spend this? totals open the demo with `?tax=off` (a household with a rate of 0; an app without the tax
+ * ignores the parameter), so they pass against both. Until the change is on home-budget's `main` the @sales-tax tests are
+ * left out of runs against an app without it. Decided from whether the app has `packages/core/src/sales-tax.ts`; SALES_TAX=1|0
+ * overrides. Delete this and the tag once the change is on home-budget's main (the `?tax=off` in the other specs can stay).
+ */
+function salesTaxOn(): boolean {
+	if (process.env.SALES_TAX === "1") return true;
+	if (process.env.SALES_TAX === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/sales-tax.ts"));
+}
+const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
+
+const off = [
+	...newMenuOff,
+	...avatarOff,
+	...sidebarOff,
+	...unlockOff,
+	...moneyOff,
+	...contrast7Off,
+	...salesTaxOff,
+];
 
 export default defineConfig({
 	testDir: "./tests",

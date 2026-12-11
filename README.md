@@ -47,6 +47,7 @@ Two kinds of test, two servers:
 | `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                        |
 | `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text                                     |
 | `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                               |
+| `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax         |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                     |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                      |
 | `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                            |
@@ -75,6 +76,12 @@ sidebar is on home-budget's `main`, remove the `@sidebar` tag and delete the `@n
 The tests tagged `@unlock` (the admin's "Unlock this line" and fix of a locked line's envelope and note, and the member's
 "Only Gomez can unlock it.") are left out by `playwright.config.ts` for an app whose `EditTransaction.tsx` has no unlock step
 (`UNLOCK=1|0` overrides). Remove the tag and that check once home-budget's `main` has it.
+
+The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
+Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`
+for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals
+open the demo with `?tax=off` (`NO_TAX` in `tests/support/people.ts`: a household whose rate is 0; an app without the tax ignores
+the parameter), so they pass against both. Remove the tag and that check once home-budget's `main` has the sales tax.
 
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
