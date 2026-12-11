@@ -111,8 +111,8 @@ prints the home-budget commit it tested.
 Secret scanning on commit: `npm install` / `npm ci` points Git at `.githooks/`, whose pre-commit hook runs
 gitleaks on the staged changes, then the privacy plugin's hook if installed. A finding blocks the commit;
 never use `--no-verify`. Install gitleaks with `sudo dnf install gitleaks` (Fedora), `brew install gitleaks`
-(macOS) or a release binary (https://github.com/gitleaks/gitleaks/releases). Any 8.30 or newer is fine
-locally; CI pins its exact image. `core.hooksPath` applies to every branch: on a branch made before
+(macOS) or a release binary (https://github.com/gitleaks/gitleaks/releases). The hook pins 8.30.1, the
+same version as CI's image (another version still scans, with a warning). `core.hooksPath` applies to every branch: on a branch made before
 `.githooks/` existed, no pre-commit hook runs at all (not even the privacy scan), so merge main first.
 
 ## Claude Code
