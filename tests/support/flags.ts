@@ -121,3 +121,8 @@ export function unmarkButton(page: Page, line: string): Locator {
 /** The flag's words in the card and under a line. */
 export const LOOK_LATER_TITLE = "Marked to look at later";
 export const LOOK_LATER_CHIP = "Flag: look at this later";
+
+/** The Flags card's list item that says this ("Gomez marked Lurch Hardware to look at later."), which holds its title and its buttons. */
+export function flagItem(card: Locator, reason: string): Locator {
+	return card.getByRole("listitem").filter({ hasText: reason });
+}

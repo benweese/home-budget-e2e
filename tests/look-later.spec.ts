@@ -3,7 +3,7 @@ import { entry, entryRow, openLedger, showDay } from "./support/ledger";
 import {
 	closeMenuPanel,
 	fineButtons,
-	flagTitles,
+	flagItem,
 	flagsCard,
 	LOOK_LATER_CHIP,
 	LOOK_LATER_TITLE,
@@ -28,6 +28,14 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		).toBeVisible();
 	}
 
+	/** Goes to the Lynx Ledger through the menu (a page load would start the demo over). */
+	async function toLedger(page: Page): Promise<void> {
+		const nav = await openMenu(page);
+		await nav.getByRole("link", { name: "The Lynx Ledger", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "The Lynx Ledger" })).toBeVisible();
+		await closeMenuPanel(page);
+	}
+
 	/** Goes to the Dashboard through the menu (a page load would start the demo over). */
 	async function toDashboard(page: Page): Promise<void> {
 		const nav = await openMenu(page);
@@ -45,7 +53,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(group.getByRole("button")).toHaveCount(1);
 		await expect(markButton(page, "Lurch Hardware")).toHaveText("Mark to look at later");
 		await expect(group.getByText("Now: not marked.")).toBeVisible();
-		await expect(group.locator("[role=status]")).toHaveCount(1);
+		await expect(group.getByRole("status", { includeHidden: true })).toHaveCount(1);
 		const box = await markButton(page, "Lurch Hardware").boundingBox();
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 	});
@@ -79,16 +87,24 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(card.getByText("Gomez marked Lurch Hardware to look at later.")).toBeVisible();
 	});
 
-	test("#0210 the other person sees a mark, and the line it is on, in the Flags card and the Ledger", async ({
+	test("#0210 the other person sees a mark, and the line it is on, in the Ledger and in the Flags card", async ({
 		page,
 	}) => {
 		// The demo's own mark is Morticia's on Nevermore Pharmacy: Gomez sees it, and so does she.
+		const reason = "Morticia marked Nevermore Pharmacy to look at later.";
 		for (const who of ["admin", "member"] as const) {
 			await openLedger(page, who);
 			await showDay(page, "2026-12-02", "Wed Dec 2");
 			await expect(page.getByText(LOOK_LATER_CHIP)).toBeVisible();
 			await page.getByText(LOOK_LATER_CHIP).click();
-			await expect(page.getByText("Morticia marked Nevermore Pharmacy to look at later.")).toBeVisible();
+			await expect(page.getByText(reason)).toBeVisible();
+			// The same mark in the Flags card (reached through the menu: a page load would start the demo over).
+			await toDashboard(page);
+			const card = flagsCard(page);
+			await expect(card.getByText(reason)).toBeVisible();
+			await expect(
+				flagItem(card, reason).getByRole("heading", { level: 3, name: LOOK_LATER_TITLE }),
+			).toBeVisible();
 		}
 	});
 
@@ -98,12 +114,19 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(unmarkButton(page, "Lurch Hardware")).toBeVisible();
 		await toDashboard(page);
 		const card = flagsCard(page);
-		const mine = card.getByRole("heading", { level: 3, name: LOOK_LATER_TITLE }).first();
-		await expect(mine).toBeVisible();
-		const before = await flagTitles(card).count();
-		await fineButtons(card).filter({ hasText: "It's fine" }).first().click();
-		await expect(flagTitles(card)).toHaveCount(before - 1);
+		// The flag of the mark just made (not the first flag in the card: that is a different, more urgent one).
+		const mine = flagItem(card, "Gomez marked Lurch Hardware to look at later.");
+		await expect(mine.getByRole("heading", { level: 3, name: LOOK_LATER_TITLE })).toBeVisible();
+		const before = await card.getByRole("heading", { level: 3 }).count();
+		await fineButtons(mine).click();
+		await expect(flagItem(card, "Gomez marked Lurch Hardware to look at later.")).toHaveCount(0);
+		await expect(card.getByRole("heading", { level: 3 })).toHaveCount(before - 1);
 		await expect(undoButton(card).first()).toBeVisible();
+		// Answering the flag hides the flag, never the mark: the line's form still offers to take it off.
+		await toLedger(page);
+		await entry(page, "Lurch Hardware", "$32.10").click();
+		await expect(unmarkButton(page, "Lurch Hardware")).toBeVisible();
+		await expect(lookLaterGroup(page).getByText("Now: marked to look at later.")).toBeVisible();
 	});
 
 	test("#0212 Take the mark off removes the flag from the line and from the card", async ({ page }) => {
