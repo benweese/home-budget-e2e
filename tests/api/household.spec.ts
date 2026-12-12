@@ -2,7 +2,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { startLocalApi, SEED_NOW, type LocalApi } from "../support/local-api";
 import { expectApiSignedInAs } from "../support/menu";
-import { noSalesTax, spendReady } from "../support/people";
+import { noSalesTax, openEnvelopes, spendReady } from "../support/people";
 
 /**
  * Partner's page, the dashboard and Reconcile against the real API: the Worker, a local D1 and the stub login, not the
@@ -32,7 +32,7 @@ test.afterAll(() => {
 const open = (page: Page, who: "gomez" | "morticia", route: string) =>
 	page.goto(`${route}?login=${who}&now=${SEED_NOW}`);
 const recent = (page: Page) => page.getByRole("region", { name: "Recently added" });
-const envelopes = (page: Page) => page.getByRole("region", { name: "Envelopes this week" });
+const envelopes = openEnvelopes;
 
 test.describe("the real API", { tag: "@api" }, () => {
 	test("#0074 this is the API build, not the demo: no demo login, and the signed-in person comes from the server", async ({
@@ -57,7 +57,7 @@ test.describe("the real API", { tag: "@api" }, () => {
 		await page.reload();
 		const row = recent(page).getByRole("listitem").filter({ hasText: "wool socks" });
 		await expect(row).toContainText("Added today, 10:00 AM by Morticia");
-		await expect(envelopes(page)).toContainText("$43.00 left");
+		await expect(await envelopes(page)).toContainText("$43.00 left");
 	});
 
 	test("#0076 the admin sees the member's entry on their own page", async ({ page }) => {
@@ -75,7 +75,7 @@ test.describe("the real API", { tag: "@api" }, () => {
 		await expect(recent(page).getByText("Undone. The entry is archived, not deleted.")).toBeVisible();
 		await page.reload();
 		await expect(recent(page).getByText("wool socks")).toHaveCount(0);
-		await expect(envelopes(page)).toContainText("$58.00 left");
+		await expect(await envelopes(page)).toContainText("$58.00 left");
 	});
 
 	test("#0078 Move money persists: the cards show the same numbers after a reload", async ({ page }) => {
@@ -86,17 +86,17 @@ test.describe("the real API", { tag: "@api" }, () => {
 		await move.getByLabel("How much to move?").fill("10");
 		await move.getByRole("button", { name: "Move money" }).click();
 		await expect(move.getByText("Moved $10.00 from Groceries to Shopping.")).toBeVisible();
-		await expect(envelopes(page)).toContainText("$117.60 left");
+		await expect(await envelopes(page)).toContainText("$117.60 left");
 		await page.reload();
-		await expect(envelopes(page)).toContainText("$117.60 left");
-		await expect(envelopes(page)).toContainText("$68.00 left");
+		await expect(await envelopes(page)).toContainText("$117.60 left");
+		await expect(await envelopes(page)).toContainText("$68.00 left");
 	});
 
 	test("#0079 the dashboard reads the same money as Partner's page", async ({ page }) => {
 		await open(page, "gomez", "/dashboard");
 		await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 		await expect(page.getByRole("heading", { level: 2, name: /okay|careful|trouble/i })).toBeVisible();
-		await expect(envelopes(page)).toContainText("$117.60 left");
+		await expect(await envelopes(page)).toContainText("$117.60 left");
 	});
 
 	test("#0080 Reconcile: Skip this one is saved, and the item is still gone after a reload", async ({
