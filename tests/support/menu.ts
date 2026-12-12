@@ -113,8 +113,22 @@ export async function expectMenu(
 	{ has, lacks = [] }: { has: readonly string[]; lacks?: readonly string[] },
 ): Promise<void> {
 	const nav = await openMenu(page);
-	for (const name of has) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
-	for (const name of lacks) await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+	for (const name of has) await expect(pageLink(nav, name)).toBeVisible();
+	for (const name of lacks) await expect(pageLink(nav, name)).toHaveCount(0);
+}
+
+/**
+ * One page's link in the menu, by its words. The Dashboard link carries the number of open flags once the app has them
+ * (its name reads "Dashboard, 3 flags"; "1 flag" for one), so the words match exactly, or followed by that count.
+ */
+export function pageLink(nav: Locator, name: string): Locator {
+	// `name` is fixed text from the tests, never user input.
+	// eslint-disable-next-line security/detect-non-literal-regexp
+	return nav.getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}( ?, \\d+ flags?)?$`) });
+}
+
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Every demo login button in the header: the old "Log in as <name>" pair, or the new single "Logged in as <name>". */
