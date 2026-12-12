@@ -10,8 +10,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    dialog named "Menu"; its contents are not in the page until it is open);
  *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
  *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.
- *    `openAccountPage` and `openAdminPage` work with this version and with the sidebar above (where the editors are in
- *    the sidebar's Manage group and the avatar menu holds Account).
+ *    `openAdminPage` and `expectAdminPages` work with this version and with the sidebar above (where the editors are
+ *    in the sidebar's Manage group and the avatar menu holds Account); `hasAccountLink` tells them apart.
  * The specs call these, never the header's words, so the order the two repos merge in does not matter. Once the old
  * header is gone, the old branches here can be deleted. The run-time old/new branches below are intentional until that
  * follow-up: detecting the header from the page is what lets the same spec pass against both.
@@ -177,40 +177,33 @@ export async function openAvatarMenu(page: Page): Promise<Locator> {
 	return nav;
 }
 
-/** The flat sidebar's foot: ONE plain link to the Account page (avatar, name, "Account and settings"). */
+/**
+ * The flat sidebar's foot: ONE plain link to the Account page, named by the person's name and "Account and settings" (and
+ * ", current section" on a page the Account page leads to). Absent from the older apps, where the name never ends so.
+ */
 export function accountFootLink(page: Page): Locator {
-	return page.locator("a.sidebar-foot-link");
+	return page.getByRole("link", { name: /\bAccount and settings(, current section)?$/ });
 }
 
-/** The lists on the Account page (the admin's "Manage" editors, then "Settings and help"), in the page's main area. */
+/** The lists on the Account page (the admin's "Manage" editors, then "Settings and help"): named regions in the page's main area. */
 export function accountPageLists(page: Page): Locator {
-	return page.getByRole("main").locator(".acct-links");
+	return page.getByRole("main").getByRole("region", { name: /^(Manage|Settings and help)$/ });
 }
 
 /**
- * Opens the Account page from the menu, whichever app is under test: the flat sidebar's foot link (inside the panel on a
- * narrow screen), or the earlier sidebar's avatar menu and its "Account" entry.
+ * True when the app under test has the flat sidebar's Account link, false for the older headers and sidebars. It waits until
+ * the app has drawn whichever it has (the foot link, the earlier sidebar's avatar button, or the old header's "Signed in as"
+ * line, all of which appear once the session is read, a moment after the page list), so it never answers too early, and it
+ * opens the sidebar's panel first on a narrow screen. It does not need the page list to be showing, so the old header's closed
+ * "Switch page" menu is fine.
  */
-export async function openAccountPage(page: Page): Promise<void> {
-	await openMenuPanel(page);
-	const foot = accountFootLink(page);
-	await expect(foot.or(accountMenu(page).locator("summary")).first()).toBeVisible();
-	if (await foot.isVisible()) {
-		await foot.click();
-	} else {
-		const nav = await openAvatarMenu(page);
-		await nav.getByRole("link", { name: "Account", exact: true }).click();
-	}
-	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-}
-
-/** True when the app under test has the flat sidebar's Account link (waits for the sidebar or its panel button first). */
 export async function hasAccountLink(page: Page): Promise<boolean> {
 	await expect(switchPageNav(page).or(menuButton(page)).first()).toBeVisible();
 	await openMenuPanel(page);
-	await expect(switchPageNav(page).getByRole("link").first()).toBeVisible();
-	// The foot is drawn once the session is read, a moment after the list: give it that moment.
-	await expect(accountFootLink(page).or(accountMenu(page).locator("summary")).first()).toBeVisible();
+	const oldLine = page.getByRole("banner").locator("p:not(.site-account *)", { hasText: "Signed in as" });
+	await expect(
+		accountFootLink(page).or(accountMenu(page).locator("summary")).or(oldLine).first(),
+	).toBeVisible();
 	return (await accountFootLink(page).count()) > 0;
 }
 
