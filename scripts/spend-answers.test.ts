@@ -37,6 +37,7 @@ test("a wrong Yes is a blocker, a wrong Ask or No when Yes is right is a warning
 	assert.equal(classify("yes", "no"), "warning");
 	assert.equal(classify("yes", "ask"), "warning");
 	assert.equal(classify("yes", "pull"), "warning");
+	assert.equal(classify("yes", "unknown"), "mismatch");
 	assert.equal(classify("yes", "yes"), "ok");
 	assert.equal(classify("ask", "ask"), "ok");
 });

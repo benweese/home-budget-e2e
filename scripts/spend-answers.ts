@@ -51,7 +51,8 @@ export function answerOfHeading(text: string): Answer | undefined {
 export function classify(expected: Answer, got: Answer): Verdict {
 	if (expected === got) return "ok";
 	if (got === "yes") return "blocker";
-	if (expected === "yes") return "warning";
+	// A page that says Unknown is broken, not cautious: it fails. Ask, No and the offer to pull are cautious answers.
+	if (expected === "yes") return got === "unknown" ? "mismatch" : "warning";
 	if ((expected === "no" && got === "ask") || (expected === "ask" && got === "no")) return "warning";
 	return "mismatch";
 }

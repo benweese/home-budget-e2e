@@ -110,8 +110,8 @@ A wrong answer on Can I spend this? is not always equally bad, so the spend test
 - **No and Ask mixed up** (No where Ask is right, or Ask where No is right) is a warning the same way: neither says Yes. A
   test that expects No or Ask is tagged `@blocker` (the worst it can be is a wrong Yes) and can still end in this warning;
   the summary lists it with the others.
-- Any other wrong answer (Unknown, "Over the envelope" where No or Ask is right, a heading that is no answer, no answer card
-  at all) fails like any broken test.
+- Any other wrong answer (Unknown, whatever the right answer is; "Over the envelope" where No or Ask is right; a heading that is
+  no answer; no answer card at all) fails like any broken test.
 - **Accessibility tests are never weighted.** Everything in `tests/a11y.spec.ts` (tagged `@a11y`) is a hard fail like every
   axe check: no `expectAnswer`, no `@warning` or `@blocker` on it, no demotion. Where an accessibility test needs a Yes on the
   page, it asserts it with a plain role locator. `expectAnswer` throws in an `@a11y` test and the summary leaves such tests out.
