@@ -78,7 +78,11 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		);
 		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
-		await expect(more.getByRole("link")).toHaveText(["Settings", "Help and emergency"]);
+		// The Report a problem row (everyone's, its own spec) is left out of this list so the test holds with or without it.
+		await expect(more.getByRole("link").filter({ hasNotText: "Report a problem" })).toHaveText([
+			"Settings",
+			"Help and emergency",
+		]);
 		await manage.getByRole("link", { name: "Aliases", exact: true }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Aliases" })).toBeVisible();
 		// On an editor the foot link says "current section" and is not the current page.
@@ -91,7 +95,9 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await openAs(page, "member", "/account");
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const main = page.getByRole("main");
-		await expect(accountPageLists(page).getByRole("link")).toHaveText(["Help and emergency"]);
+		await expect(
+			accountPageLists(page).getByRole("link").filter({ hasNotText: "Report a problem" }),
+		).toHaveText(["Help and emergency"]);
 		await expect(main.getByRole("region", { name: "Manage", exact: true })).toHaveCount(0);
 		for (const name of ["Settings", ...MANAGE, "Merchant cleanup"])
 			await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
