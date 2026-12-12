@@ -65,13 +65,18 @@ test.describe("Merchant cleanup wizard", { tag: "@cleanup" }, () => {
 		await expect(page.getByText("You skipped this one.")).toBeVisible();
 	});
 
-	test("#0225 Save with also apply to earlier entries writes one name and says how many entries changed", async ({
+	test("#0225 Save with also apply to earlier entries asks first, and Yes writes one name and says how many entries changed", async ({
 		page,
 	}) => {
 		await openCleanup(page, "one");
 		await page.getByLabel("Name for this place").fill("Cobweb Subscription Box");
 		await page.getByRole("checkbox", { name: "Also apply to earlier entries" }).check();
 		await page.getByRole("button", { name: "Save and finish" }).click();
+		await expect(page.getByRole("group", { name: "Also apply to 3 earlier entries?" })).toBeVisible();
+		// Nothing is written yet: the page is still on the step, and the question names the changes.
+		await expect(page.getByText("Saved Cobweb Subscription Box.")).toHaveCount(0);
+		await expect(page.getByText(/Merchant becomes Cobweb Subscription Box\./).first()).toBeVisible();
+		await page.getByRole("button", { name: "Yes, apply to 3" }).click();
 		await expect(page.getByText("Saved Cobweb Subscription Box.")).toBeVisible();
 		await expect(page.getByText("Applied to 3 entries.")).toBeVisible();
 		await expect(page.getByRole("heading", { name: "All done" })).toBeVisible();
@@ -85,5 +90,38 @@ test.describe("Merchant cleanup wizard", { tag: "@cleanup" }, () => {
 			await page.getByRole("button", { name: "Skip", exact: true }).click();
 		}
 		await expect(page.getByText(/SECRET/i)).toHaveCount(0);
+	});
+
+	test("#0228 Back to the form from the question writes nothing, and No saves only the place", async ({
+		page,
+	}) => {
+		await openCleanup(page, "one");
+		await page.getByLabel("Name for this place").fill("Cobweb Subscription Box");
+		await page.getByRole("checkbox", { name: "Also apply to earlier entries" }).check();
+		await page.getByRole("button", { name: "Save and finish" }).click();
+		await page.getByRole("button", { name: "Back to the form" }).click();
+		await expect(page.getByLabel("Name for this place")).toHaveValue("Cobweb Subscription Box");
+		await expect(page.getByText("Saved Cobweb Subscription Box.")).toHaveCount(0);
+		await page.getByRole("button", { name: "Save and finish" }).click();
+		await page.getByRole("button", { name: "No, save only the place" }).click();
+		await expect(page.getByText("Saved Cobweb Subscription Box.")).toBeVisible();
+		await expect(page.getByText("No earlier entries were changed.")).toBeVisible();
+		await expect(page.getByRole("heading", { name: "All done" })).toBeVisible();
+	});
+
+	test("#0229 the question for a new place says it has no envelope", async ({ page }) => {
+		await openCleanup(page, "one");
+		await page.getByLabel("Name for this place").fill("Cobweb Subscription Box");
+		await page.getByRole("checkbox", { name: "Also apply to earlier entries" }).check();
+		await page.getByRole("button", { name: "Save and finish" }).click();
+		await expect(page.getByText(/A new place has no envelope and no owner/)).toBeVisible();
+	});
+
+	test("#0230 the page says how far back it read, on a step and on the empty page", async ({ page }) => {
+		await openCleanup(page, "list");
+		await expect(page.getByText(/^Read the lines back to .*\. Older lines are not checked\.$/)).toBeVisible();
+		await openCleanup(page, "empty");
+		await expect(page.getByText("Nothing to clean up")).toBeVisible();
+		await expect(page.getByText(/^Read the lines back to .*\. Older lines are not checked\.$/)).toBeVisible();
 	});
 });
