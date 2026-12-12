@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
 	ANSWER_HEADING,
+	A11Y_TAG,
 	WARNING_ANNOTATION,
 	answerOfHeading,
 	classify,
+	isWeighted,
 	tagFor,
 	warningDescription,
 	type Answer,
@@ -15,24 +17,38 @@ import {
  *  - a wrong Yes (the page says Yes, the right answer is No or Ask the admin) fails the test: a release blocker;
  *  - a wrong Ask or No when the right answer is Yes is a warning: the test passes, the answer is recorded as a
  *    `warning` annotation, and the run summary lists it (`scripts/spend-answers-reporter.ts`);
- *  - any other wrong answer, or no answer card at all, fails like any broken test.
+ *  - No where Ask is right, or Ask where No is right, is a warning the same way (neither says Yes);
+ *  - any other wrong answer (Unknown, "Over the envelope" where No or Ask is right), an unreadable heading, or no answer
+ *    card at all, fails like any broken test.
  * A test that checks for Yes carries `@warning`, any other `@blocker`; the check fails when the tag is missing, so the
- * tags can be trusted to filter (`--grep @blocker`).
+ * tags can be trusted to filter (`--grep @blocker`). The tag is the worst the test can be: a `@blocker` test fails on a
+ * wrong Yes, and can still end in a warning when No and Ask are mixed up.
+ *
+ * An accessibility test (tagged `@a11y`, as everything in `a11y.spec.ts`) is never weighted: these helpers refuse to run
+ * in one, and the summary leaves its tags out. It checks what it needs with a plain assertion and every axe check stays a
+ * hard fail.
  */
 
 /** The answer card's heading (the one `h2` named Yes, No, Ask <admin>, Unknown or Over the envelope). */
 const answerHeading = (page: Page) => page.getByRole("heading", { level: 2, name: ANSWER_HEADING });
 
 function requireTag(expected: Answer): void {
+	const tags = test.info().tags;
+	if (!isWeighted(tags)) {
+		throw new Error(
+			`an ${A11Y_TAG} test is never weighted: use a plain assertion for the answer, not a spend answer helper`,
+		);
+	}
 	const tag = tagFor(expected);
-	expect(test.info().tags, `a test that checks for "${expected}" must be tagged ${tag}`).toContain(tag);
+	expect(tags, `a test that checks for "${expected}" must be tagged ${tag}`).toContain(tag);
 }
 
 /**
  * Waits for the answer card and checks it is `expected`. Returns false after a warning (the page said something else
- * where Yes was right). A warning is recorded, not thrown, so the test decides what comes next: a check that only
+ * where Yes was right, or No and Ask were mixed up). A warning is recorded, not thrown, so the test decides what comes next: a check that only
  * exists on a Yes (the reason under Yes, the Add it button) cannot run, so the test stops there with
- * `if (!(await expectAnswer(...))) return;` and says in a comment which checks that skips; a check on something the
+ * `if (!(await expectAnswer(...))) return;` and says in a comment which checks that skips (the same goes for the reason
+ * under a No and the plan under an Ask, which belong to their answer); a check on something the
  * answer does not decide (the price lines, the envelope numbers) should still run, so it carries on.
  */
 export async function expectAnswer(page: Page, expected: Answer): Promise<boolean> {

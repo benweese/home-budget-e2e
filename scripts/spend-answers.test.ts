@@ -4,6 +4,7 @@ import {
 	answerOfHeading,
 	classify,
 	escapeData,
+	isWeighted,
 	summarise,
 	summaryMarkdown,
 	tagFor,
@@ -36,14 +37,36 @@ test("a wrong Yes is a blocker, a wrong Ask or No when Yes is right is a warning
 	assert.equal(classify("yes", "no"), "warning");
 	assert.equal(classify("yes", "ask"), "warning");
 	assert.equal(classify("yes", "pull"), "warning");
+	assert.equal(classify("yes", "unknown"), "mismatch");
 	assert.equal(classify("yes", "yes"), "ok");
 	assert.equal(classify("ask", "ask"), "ok");
 });
 
-test("a wrong answer that is not a Yes either way still fails", () => {
-	assert.equal(classify("ask", "no"), "mismatch");
-	assert.equal(classify("no", "ask"), "mismatch");
+test("No where Ask is right, or Ask where No is right, is a warning: both are safe, neither is a Yes", () => {
+	assert.equal(classify("ask", "no"), "warning");
+	assert.equal(classify("no", "ask"), "warning");
+});
+
+test("any other wrong answer still fails", () => {
 	assert.equal(classify("no", "unknown"), "mismatch");
+	assert.equal(classify("ask", "unknown"), "mismatch");
+	assert.equal(classify("no", "pull"), "mismatch");
+	assert.equal(classify("ask", "pull"), "mismatch");
+	assert.equal(classify("pull", "no"), "mismatch");
+	assert.equal(classify("unknown", "ask"), "mismatch");
+});
+
+test("a wrong Yes stays a blocker whatever the right answer is", () => {
+	assert.equal(classify("pull", "yes"), "blocker");
+	assert.equal(classify("unknown", "yes"), "blocker");
+});
+
+test("an accessibility test is never weighted, whatever else it is tagged", () => {
+	assert.equal(isWeighted(["@a11y"]), false);
+	assert.equal(isWeighted(["@a11y", "@warning"]), false);
+	assert.equal(isWeighted(["@a11y", "@blocker"]), false);
+	assert.equal(isWeighted(["@blocker"]), true);
+	assert.equal(isWeighted([]), true);
 });
 
 test("a test that expects Yes carries the warning tag, any other the blocker tag", () => {
@@ -54,6 +77,37 @@ test("a test that expects Yes carries the warning tag, any other the blocker tag
 
 test("the description says what was expected and what the page said", () => {
 	assert.equal(warningDescription("yes", "Ask Gomez"), 'expected Yes, got "Ask Gomez"');
+	assert.equal(warningDescription("no", "Ask Gomez"), 'expected No, got "Ask Gomez"');
+	assert.equal(warningDescription("ask", "No"), 'expected Ask <admin>, got "No"');
+});
+
+test("a blocker test that warned (No vs Ask) is listed as a warning and is not a failure", () => {
+	const summary = summarise([
+		outcome({ tags: ["@blocker"], warnings: ['expected No, got "Ask Gomez"'] }),
+		outcome({ tags: ["@blocker"] }),
+		outcome({ tags: ["@warning"], warnings: ['expected Yes, got "No"'] }),
+	]);
+	assert.equal(summary.blockers.failed.length, 0);
+	assert.equal(summary.warnings.warned.length, 2);
+	const markdown = summaryMarkdown([
+		outcome({ title: "#0193 x", tags: ["@blocker"], warnings: ['expected No, got "Ask Gomez"'] }),
+	]);
+	assert.match(markdown, /\*\*1 warned\*\*/);
+	assert.match(markdown, /\| desktop \| #0193 x \| expected No, got "Ask Gomez" \|/);
+	assert.match(markdown, /none failed/);
+});
+
+test("a test tagged a11y is left out of the summary even when it carries a spend tag or a warning", () => {
+	const outcomes = [
+		outcome({ tags: ["@a11y", "@warning"], warnings: ["w"], status: "failed" }),
+		outcome({ tags: ["@a11y", "@blocker"], status: "failed" }),
+	];
+	const summary = summarise(outcomes);
+	assert.equal(summary.blockers.total, 0);
+	assert.equal(summary.warnings.total, 0);
+	assert.equal(summary.blockers.failed.length, 0);
+	assert.equal(summary.warnings.warned.length, 0);
+	assert.equal(summaryMarkdown(outcomes), "");
 });
 
 test("a failed blocker is counted, a warning is not a failure", () => {
@@ -66,7 +120,7 @@ test("a failed blocker is counted, a warning is not a failure", () => {
 	]);
 	assert.equal(summary.blockers.total, 2);
 	assert.equal(summary.blockers.failed.length, 1);
-	assert.equal(summary.warnings.total, 2);
+	assert.equal(summary.warnings.total, 4); // every spend answer test can warn
 	assert.equal(summary.warnings.warned.length, 1);
 });
 

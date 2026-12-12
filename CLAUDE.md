@@ -10,7 +10,7 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
   production domains in tests, fixtures, snapshots, docs or commits. Test data is fictional.
 - **No real names, ever.** The app's name is "Budget Bob" (the brand, not a person's name); title and name checks expect exactly that.
 - **No references to private trackers** in commits, PRs or code (no issue numbers from elsewhere).
-  Branches use this repo's own issue numbers.
+  Branches: `<type>/<short-slug>`. Issues are off here; plan issues live in the private tracker, never referenced here.
 - Tests run against home-budget's local `wrangler dev` (later the demo), **never production**.
 - Locators: role / label first; `data-testid` only where a role or label is ambiguous.
 - Accessibility target: WCAG 2.2 AA plus home-budget's docs/accessibility.md. Reports say "no automated
@@ -24,8 +24,10 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
   (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
 - Spend answers (README "Spend answers: blockers and warnings"): check "Can I spend this?" with `expectAnswer` from
   `tests/support/answers.ts`, never a bare heading assertion. A wrong Yes is a `@blocker` (fails CI); a wrong Ask or No where
-  Yes is right is a `@warning` (passes, listed in the run summary). A test that expects Yes carries `@warning`, any other
-  `@blocker`; the helper fails without the tag. The pure rules and the summary are in `scripts/spend-answers.ts` (`npm run test:unit`).
+  Yes is right, or No and Ask mixed up, is a warning (passes, listed in the run summary). A test that expects Yes carries
+  `@warning`, any other `@blocker` (it can still warn on a No/Ask mix-up); the helper fails without the tag. Accessibility
+  tests (`@a11y`, `a11y.spec.ts`) are never weighted: no `expectAnswer`, no spend tag, every axe check a hard fail; assert a
+  Yes there with a plain role locator. The pure rules and the summary are in `scripts/spend-answers.ts` (`npm run test:unit`).
 - Page menu and demo login: use `tests/support/menu.ts` (`openMenu`, `switchTo`, `expectSignedInAs`), never the header's words,
   so a spec passes against the old header and the new one. `@new-menu` tests (`menu-new.spec.ts`) need the new header
   and are left out by `playwright.config.ts` (only it; `NEW_MENU=1|0` overrides) until home-budget has it on `main`.

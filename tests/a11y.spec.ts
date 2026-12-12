@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expectNoA11yViolations, WCAG_AA_TAGS } from "@benweese/playwright-test-commons";
 import { expect, test, type Page } from "@playwright/test";
-import { expectAnswer } from "./support/answers";
 
 /**
  * Scans the component gallery with axe in pieces. The page holds more than a hundred thousand nodes (every state of every
@@ -116,19 +115,16 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
-	test(
-		"#0072 no automated violations on Partner's page after a Yes answer",
-		{ tag: "@warning" },
-		async ({ page }) => {
-			await page.goto("/spend?as=member");
-			await page.getByLabel("Amount").fill("12.50");
-			await page.getByLabel("What is it?").fill("tea");
-			await page.getByRole("button", { name: "Check" }).click();
-			// The subject is the scan, not the answer: a wrong Ask or No is a warning and the scan still runs on that page.
-			await expectAnswer(page, "yes");
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0072 no automated violations on Partner's page after a Yes answer", async ({ page }) => {
+		await page.goto("/spend?as=member");
+		await page.getByLabel("Amount").fill("12.50");
+		await page.getByLabel("What is it?").fill("tea");
+		await page.getByRole("button", { name: "Check" }).click();
+		// An accessibility check, never weighted as a spend answer (no expectAnswer, no @warning): this page must show a Yes
+		// for the scan to cover the Yes card, so a missing Yes fails the test, like every axe check.
+		await expect(page.getByRole("heading", { level: 2, name: "Yes" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
 	test("#0084 no automated violations on Partner's page after Add it, with the new row in Recently added", async ({
 		page,
