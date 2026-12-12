@@ -77,7 +77,7 @@ the app has one and unfold every group, so the specs that use them pass against 
 sidebar is on home-budget's `main`, remove the `@sidebar` tag and delete the `@no-sidebar` tests and the old-header branches.
 
 The phone's bottom tab bar (below the sidebar's width the header has no Menu button; five icon-only tabs, the Menu being the fifth,
-sit in a `Main` navigation fixed to the bottom) is a fourth version. `menuButton` finds the Menu in the banner or the bar, so the
+sit in a `Pages` navigation fixed to the bottom) is a fourth version. `menuButton` finds the Menu in the banner or the bar, so the
 helpers pass against both. Its tests are tagged `@tab-bar` (`tab-bar.spec.ts`, #0204 and up); `playwright.config.ts` decides from
 whether the app has `apps/web/src/components/TabBar.tsx` (`TAB_BAR=1|0` overrides). Once the bar is on home-budget's `main`,
 remove the tag and the override.

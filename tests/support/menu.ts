@@ -9,7 +9,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    on anything narrower (or at large text) a "Menu" button in the banner that opens the same sidebar as a panel (a modal
  *    dialog named "Menu"; its contents are not in the page until it is open);
  *  - the bottom tab bar (home-budget's phone layout, ADR 0033): below the sidebar's width the header has no Menu button; five
- *    icon-only tabs sit in a `<nav aria-label="Main">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
+ *    icon-only tabs sit in a `<nav aria-label="Pages">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
  *    Ledger, Envelopes, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
  *    wherever the app puts it (the banner, or the tab bar), so `openMenu` and the helpers built on it work with both;
  *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
@@ -35,7 +35,7 @@ export function menuSummary(page: Page): Locator {
 
 /**
  * The sidebar's "Menu" button: a real button that only exists where the sidebar is a panel. In the earlier apps it is in the
- * banner; with the bottom tab bar it is the fifth tab of the "Main" navigation. Found by its name and `aria-haspopup`, so
+ * banner; with the bottom tab bar it is the fifth tab of the "Pages" navigation. Found by its name and `aria-haspopup`, so
  * it is the same call for both (the panel's own button is "Close menu", never exactly "Menu").
  */
 export function menuButton(page: Page): Locator {
@@ -44,9 +44,9 @@ export function menuButton(page: Page): Locator {
 		.and(page.locator("button[aria-haspopup='dialog']"));
 }
 
-/** The phone's bottom tab bar: the "Main" navigation (it only exists in an app with `TabBar.tsx`, below the sidebar's width). */
+/** The phone's bottom tab bar: the "Pages" navigation (it only exists in an app with `TabBar.tsx`, below the sidebar's width). */
 export function tabBar(page: Page): Locator {
-	return page.getByRole("navigation", { name: "Main", exact: true });
+	return page.getByRole("navigation", { name: "Pages", exact: true });
 }
 
 /** The four page tabs of the bottom bar (links), without the Menu button. */

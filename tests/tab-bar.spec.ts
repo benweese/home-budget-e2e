@@ -137,12 +137,21 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		await page.setViewportSize({ width: 402, height: 700 });
 		await openAs(page, "admin", "/spend");
 		await expect(tabBar(page)).toBeVisible();
+		const barTop = await tabBar(page).evaluate((el) => el.getBoundingClientRect().top);
+		// Scrolled all the way down, the last thing on the page (the footer) ends above the bar, not under it.
+		await page.evaluate(() => {
+			window.scrollTo(0, document.documentElement.scrollHeight);
+		});
+		const footerBottom = await page
+			.getByRole("contentinfo")
+			.evaluate((el) => el.getBoundingClientRect().bottom);
+		expect(footerBottom).toBeLessThanOrEqual(barTop + 1);
+		// A focused link at the end of the page is not hidden behind it either.
 		const source = page.getByRole("link", { name: "Source code" });
 		await source.focus();
-		const barTop = await tabBar(page).evaluate((el) => el.getBoundingClientRect().top);
 		const linkBottom = await source.evaluate((el) => el.getBoundingClientRect().bottom);
 		expect(linkBottom).toBeLessThanOrEqual(barTop + 1);
-		// The bar stays where it is while the page scrolls.
+		// The bar stays where it is while the page scrolls back up.
 		await page.evaluate(() => {
 			window.scrollTo(0, 0);
 		});
