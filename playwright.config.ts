@@ -187,6 +187,30 @@ function salesTaxOn(): boolean {
 const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
 
 /**
+ * Tests tagged @flag-actions need home-budget's two answers on a warning flag ("It's fine" and "Remind me in a week") and the
+ * count of open flags on the sidebar's Dashboard link; the ones tagged @no-flag-actions are the single "Dismiss" button they
+ * replace. Decided from whether the app's `FlagsCard.tsx` has the words "Remind me in a week" (a missing or unreadable file
+ * counts as the new app); FLAG_ACTIONS=1|0 overrides. Delete the tags, this and the old branch of `tests/support/flags.ts` once
+ * the change is on home-budget's main.
+ */
+function flagActionsOn(): boolean {
+	if (process.env.FLAG_ACTIONS === "1") return true;
+	if (process.env.FLAG_ACTIONS === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/pages/flags/FlagsCard.tsx"), "utf8");
+	} catch {
+		return true;
+	}
+	return source.includes("Remind me in a week");
+}
+const flagActions = flagActionsOn();
+process.env.E2E_FLAG_ACTIONS = flagActions ? "1" : "0";
+const flagActionsOff: RegExp[] = flagActions ? [/@no-flag-actions/] : [/@flag-actions/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -238,6 +262,27 @@ function tabBarOn(): boolean {
 }
 const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
 
+/**
+ * Tests tagged @spend-folded need home-budget's Can I spend this? page loading its envelopes folded on a phone (the older page
+ * starts them open). Decided from whether the page's source still passes `startOpen` to the cards (`SpendPage.tsx`); fails
+ * open (runs them) when the file is unreadable. SPEND_FOLDED=1|0 overrides. Delete the tag (and keep the tests) once the
+ * change is on home-budget's main.
+ */
+function spendFoldedOn(): boolean {
+	if (process.env.SPEND_FOLDED === "1") return true;
+	if (process.env.SPEND_FOLDED === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return !readFileSync(path.join(APP_DIR, "apps/web/src/pages/spend/SpendPage.tsx"), "utf8").includes(
+			"startOpen",
+		);
+	} catch {
+		return true;
+	}
+}
+const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -248,8 +293,10 @@ const off = [
 	...moneyOff,
 	...contrast7Off,
 	...salesTaxOff,
+	...flagActionsOff,
 	...reportProblemOff,
 	...dashFiveOff,
+	...spendFoldedOff,
 ];
 
 export default defineConfig({

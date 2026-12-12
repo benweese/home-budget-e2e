@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectAnswer } from "./support/answers";
-import { check, openAs, spendReady } from "./support/people";
+import { check, openAs, openEnvelopes, spendReady } from "./support/people";
 
 /**
  * Sales tax on Can I spend this?, as home-budget's tax change draws it: the demo household adds its default place's rate
@@ -68,6 +68,6 @@ test.describe("sales tax on Can I spend this?", { tag: ["@sales-tax", "@spend", 
 		await expect(
 			page.getByText('Added $107.25 ($100.00 plus $7.25 sales tax) for "shoes" on Thu, Dec 3 to Groceries.'),
 		).toBeVisible();
-		await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$20.35 left");
+		await expect(await openEnvelopes(page)).toContainText("$20.35 left");
 	});
 });

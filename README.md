@@ -52,6 +52,7 @@ Two kinds of test, two servers:
 | `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                                            |
 | `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax                      |
 | `spend-boundaries.spec.ts` | the edges: exactly the cushion, a day inside the lock window, the pot covering the shortfall by one cent                          |
+| `flags.spec.ts`            | `@flags`: It's fine, Remind me in a week and Undo on the dashboard card and a Ledger line; the Dashboard link's flag count        |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                                  |
 | `dashboard-edit.spec.ts`   | `@dash-five`: Hide on every card, Hidden cards, five/three/one columns by width, the months Last few months shows                 |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                                   |
@@ -93,6 +94,12 @@ Total, "No sales tax on this" takes it off, "Where are you buying this?" picks a
 for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals
 open the demo with `?tax=off` (`NO_TAX` in `tests/support/people.ts`: a household whose rate is 0; an app without the tax ignores
 the parameter), so they pass against both. Remove the tag and that check once home-budget's `main` has the sales tax.
+
+The tests tagged `@flag-actions` (`flags.spec.ts`: the two answers on a warning flag, "It's fine" and "Remind me in a week", their
+Undo lines, and the count of open flags on the sidebar's Dashboard link) are left out by `playwright.config.ts` for an app whose
+`FlagsCard.tsx` lacks the words "Remind me in a week" (`FLAG_ACTIONS=1|0` overrides); the one tagged `@no-flag-actions` checks the old
+single Dismiss button instead. `pageLink` in `tests/support/menu.ts` finds a menu link with or without that count. Remove both tags and
+the old check once home-budget's `main` has the two answers.
 
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
