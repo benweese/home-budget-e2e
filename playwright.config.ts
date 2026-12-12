@@ -186,11 +186,26 @@ function salesTaxOn(): boolean {
 }
 const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
 
+/**
+ * Tests tagged @tab-bar need home-budget's bottom tab bar on a phone: five icon-only tabs in a "Pages" navigation (four links
+ * and the "Menu" button) fixed to the bottom of the screen, and no Menu button in the header. Decided from whether the app has
+ * `TabBar.tsx`; TAB_BAR=1|0 overrides. Delete the tag (and keep the tests) once the tab bar is on home-budget's main.
+ */
+function tabBarOn(): boolean {
+	if (process.env.TAB_BAR === "1") return true;
+	if (process.env.TAB_BAR === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/components/TabBar.tsx"));
+}
+const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
 	...sidebarOff,
 	...accountPageOff,
+	...tabBarOff,
 	...unlockOff,
 	...moneyOff,
 	...contrast7Off,
