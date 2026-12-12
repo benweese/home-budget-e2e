@@ -33,6 +33,7 @@ test.describe("Can I spend this? at the edges", { tag: "@spend" }, () => {
 	test("#0192 spending down to exactly the cushion is still a Yes", { tag: "@warning" }, async ({ page }) => {
 		// $5,447.50 on Dec 3 less $4,947.50 leaves exactly the $500.00 cushion: "exactly the cushion is fine".
 		await checkOn(page, "4947.50");
+		// The "Lowest it gets" line belongs to the Yes card: after a warning it is not checked on that run, so the test stops.
 		if (!(await expectAnswer(page, "yes"))) return;
 		await expect(page.getByText("Lowest it gets is $500.00 on Thu, Dec 3")).toBeVisible();
 	});

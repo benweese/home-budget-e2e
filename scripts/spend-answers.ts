@@ -66,7 +66,10 @@ export interface Outcome {
 	readonly project: string;
 	readonly title: string;
 	readonly tags: readonly string[];
-	/** Playwright's own result: only "failed" and "timedOut" count as failing here. */
+	/**
+	 * Playwright's own result. "failed", "timedOut" and "interrupted" count as failing; "skipped" (not run, say after
+	 * `maxFailures` was reached) is not a pass either, and marks the run as stopped early.
+	 */
 	readonly status: string;
 	/** The descriptions of the test's `warning` annotations. */
 	readonly warnings: readonly string[];
@@ -75,9 +78,16 @@ export interface Outcome {
 export interface Summary {
 	readonly blockers: { readonly total: number; readonly failed: readonly Outcome[] };
 	readonly warnings: { readonly total: number; readonly warned: readonly Outcome[] };
+	/** The spend answer tests that never finished: interrupted, or skipped (not run). */
+	readonly notRun: readonly Outcome[];
 }
 
-const failing = (o: Outcome): boolean => o.status === "failed" || o.status === "timedOut";
+const failing = (o: Outcome): boolean =>
+	o.status === "failed" || o.status === "timedOut" || o.status === "interrupted";
+
+const notRun = (o: Outcome): boolean => o.status === "interrupted" || o.status === "skipped";
+
+const isSpendAnswer = (o: Outcome): boolean => o.tags.includes(BLOCKER_TAG) || o.tags.includes(WARNING_TAG);
 
 /** Counts the tests of each class, and picks out the failed blockers and the tests that warned. */
 export function summarise(outcomes: readonly Outcome[]): Summary {
@@ -86,22 +96,39 @@ export function summarise(outcomes: readonly Outcome[]): Summary {
 	return {
 		blockers: { total: blockers.length, failed: blockers.filter(failing) },
 		warnings: { total: warnings.length, warned: warnings.filter((o) => o.warnings.length > 0) },
+		notRun: outcomes.filter((o) => isSpendAnswer(o) && notRun(o)),
 	};
 }
 
-/** A table cell: no pipe or line break that would end the cell early. */
+/** A table cell: no pipe or line break that would end the cell early, and no `<`, backtick or `[` that Markdown would act on. */
 const cell = (text: string): string =>
 	text
 		.replace(/\\/g, "\\\\")
 		.replace(/\|/g, "\\|")
+		.replace(/</g, "&lt;")
+		.replace(/`/g, "\\`")
+		.replace(/\[/g, "\\[")
 		.replace(/\s*\n\s*/g, " ");
 
+/**
+ * The message part of a GitHub Actions workflow command (`::warning ::message`): `%`, carriage return and line feed
+ * would end or corrupt the command, so they are percent-encoded as the runner expects.
+ */
+export function escapeData(text: string): string {
+	return text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+}
+
+/** The `::warning` line for one warning of one test, with the project and title escaped like the rest. */
+export function warningCommand(o: Pick<Outcome, "project" | "title">, warning: string): string {
+	return `::warning title=Spend answer warning::${escapeData(`${o.project}: ${o.title}: ${warning}`)}`;
+}
+
 /** The run summary as Markdown (for `$GITHUB_STEP_SUMMARY`), or "" when no spend answer test ran. */
-export function summaryMarkdown(outcomes: readonly Outcome[]): string {
-	const { blockers, warnings } = summarise(outcomes);
+export function summaryMarkdown(outcomes: readonly Outcome[], runStatus = ""): string {
+	const { blockers, warnings, notRun: stopped } = summarise(outcomes);
 	if (blockers.total + warnings.total === 0) return "";
-	const tagged = outcomes.filter((o) => o.tags.includes(BLOCKER_TAG) || o.tags.includes(WARNING_TAG));
-	const projects = [...new Set(tagged.map((o) => o.project))].sort().join(", ");
+	const tagged = outcomes.filter(isSpendAnswer);
+	const projects = [...new Set(tagged.map((o) => cell(o.project)))].sort().join(", ");
 	const lines = [
 		`### Spend answers (${projects})`,
 		"",
@@ -115,11 +142,17 @@ export function summaryMarkdown(outcomes: readonly Outcome[]): string {
 		} |`,
 		"",
 	];
+	if (stopped.length > 0 || runStatus === "interrupted") {
+		lines.push(
+			`**Run stopped early:** ${String(stopped.length)} spend answer test${stopped.length === 1 ? " was" : "s were"} interrupted or skipped (not run), so the counts above are incomplete.`,
+			"",
+		);
+	}
 	if (blockers.failed.length > 0) {
 		lines.push(
 			"Release blockers that failed:",
 			"",
-			...blockers.failed.map((o) => `- ${o.project}: ${cell(o.title)}`),
+			...blockers.failed.map((o) => `- ${cell(o.project)}: ${cell(o.title)}`),
 			"",
 		);
 	}
@@ -132,7 +165,7 @@ export function summaryMarkdown(outcomes: readonly Outcome[]): string {
 			"| Project | Test | What the page said |",
 			"| --- | --- | --- |",
 			...warnings.warned.flatMap((o) =>
-				o.warnings.map((w) => `| ${o.project} | ${cell(o.title)} | ${cell(w)} |`),
+				o.warnings.map((w) => `| ${cell(o.project)} | ${cell(o.title)} | ${cell(w)} |`),
 			),
 			"",
 		);

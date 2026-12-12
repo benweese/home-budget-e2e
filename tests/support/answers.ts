@@ -30,7 +30,10 @@ function requireTag(expected: Answer): void {
 
 /**
  * Waits for the answer card and checks it is `expected`. Returns false after a warning (the page said something else
- * where Yes was right): the test has nothing left to check, so it should stop with `if (!(await expectAnswer(...))) return;`.
+ * where Yes was right). A warning is recorded, not thrown, so the test decides what comes next: a check that only
+ * exists on a Yes (the reason under Yes, the Add it button) cannot run, so the test stops there with
+ * `if (!(await expectAnswer(...))) return;` and says in a comment which checks that skips; a check on something the
+ * answer does not decide (the price lines, the envelope numbers) should still run, so it carries on.
  */
 export async function expectAnswer(page: Page, expected: Answer): Promise<boolean> {
 	requireTag(expected);

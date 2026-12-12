@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
-import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
-import { summaryMarkdown, WARNING_ANNOTATION, type Outcome } from "./spend-answers.ts";
+import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+import { summaryMarkdown, warningCommand, WARNING_ANNOTATION, type Outcome } from "./spend-answers.ts";
 
 /**
  * Reports the spend answer checks (tests tagged `@blocker` or `@warning`, see `tests/support/answers.ts`) after a run:
@@ -11,7 +11,7 @@ export default class SpendAnswersReporter implements Reporter {
 	private readonly outcomes: Outcome[] = [];
 
 	onTestEnd(test: TestCase, result: TestResult): void {
-		if (result.status === "skipped") return;
+		// A skipped test is kept: the summary says "run stopped early" when a spend answer test never ran.
 		const warnings = test.annotations
 			.filter((a) => a.type === WARNING_ANNOTATION)
 			.map((a) => a.description ?? "");
@@ -24,8 +24,8 @@ export default class SpendAnswersReporter implements Reporter {
 		});
 	}
 
-	onEnd(): void {
-		const markdown = summaryMarkdown(this.outcomes);
+	onEnd(result: FullResult): void {
+		const markdown = summaryMarkdown(this.outcomes, result.status);
 		if (markdown === "") return;
 		const file = process.env.GITHUB_STEP_SUMMARY;
 		if (file !== undefined && file !== "") {
@@ -38,7 +38,7 @@ export default class SpendAnswersReporter implements Reporter {
 		if (process.env.GITHUB_ACTIONS === "true") {
 			for (const o of this.outcomes) {
 				for (const w of o.warnings) {
-					console.log(`::warning title=Spend answer warning::${o.project}: ${o.title}: ${w}`);
+					console.log(warningCommand(o, w));
 				}
 			}
 		}

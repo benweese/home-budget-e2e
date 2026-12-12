@@ -20,11 +20,14 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		async ({ page }) => {
 			await openAs(page, "member", "/spend", NO_TAX);
 			await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
-			if (!(await expectAnswer(page, "yes"))) return;
+			const yes = await expectAnswer(page, "yes");
+			// Check only answers: the envelope still shows the old number. That does not depend on the answer, so it is
+			// checked even after a warning.
+			await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$127.60 left");
+			// Only a Yes carries the "left after this" line and the Add it plan: after a warning those two are skipped.
+			if (!yes) return;
 			await expect(page.getByText("Groceries: $115.10 left after this.")).toBeVisible();
 			await expect(page.getByText('Add $12.50 for "tea" on Thu, Dec 3 to Groceries.')).toBeVisible();
-			// Check only answers: the envelope still shows the old number.
-			await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$127.60 left");
 		},
 	);
 
@@ -43,6 +46,8 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		async ({ page }) => {
 			await openAs(page, "member", "/spend");
 			await check(page, { amount: "200", note: "party food", envelope: "Groceries" });
+			// The explanation belongs to the Yes card: after a warning the "more than Groceries has left" line is not
+			// checked on that run (it would not be there), so the test stops.
 			if (!(await expectAnswer(page, "yes"))) return;
 			await expect(page.getByText(/more than Groceries has left this week/)).toBeVisible();
 		},
@@ -77,6 +82,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		async ({ page }) => {
 			await openAs(page, "member", "/spend");
 			await check(page, { amount: "5" });
+			// Add it only exists after a Yes: after a warning the aria-disabled and description checks on it are skipped.
 			if (!(await expectAnswer(page, "yes"))) return;
 			// The button says why it can't be pressed (aria-disabled, not removed, so a screen reader still finds it).
 			const addIt = page.getByRole("button", { name: "Add it" });
