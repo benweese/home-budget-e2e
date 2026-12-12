@@ -44,7 +44,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await closeMenuPanel(page);
 	}
 
-	test("#0207 the Edit form has a Look at this later group with one button and a status line", async ({
+	test("#0283 the Edit form has a Look at this later group with one button and a status line", async ({
 		page,
 	}) => {
 		await openLurch(page);
@@ -58,7 +58,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 	});
 
-	test("#0208 Mark to look at later says so, keeps focus on the button and changes nothing else", async ({
+	test("#0284 Mark to look at later says so, keeps focus on the button and changes nothing else", async ({
 		page,
 	}) => {
 		await openLurch(page);
@@ -74,7 +74,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(page.getByLabel("Status")).toHaveValue("charged");
 	});
 
-	test("#0209 a marked line shows its flag under the line, and the Flags card lists it", async ({ page }) => {
+	test("#0285 a marked line shows its flag under the line, and the Flags card lists it", async ({ page }) => {
 		await openLurch(page);
 		await markButton(page, "Lurch Hardware").click();
 		await expect(unmarkButton(page, "Lurch Hardware")).toBeVisible();
@@ -87,7 +87,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(card.getByText("Gomez marked Lurch Hardware to look at later.")).toBeVisible();
 	});
 
-	test("#0210 the other person sees a mark, and the line it is on, in the Ledger and in the Flags card", async ({
+	test("#0286 the other person sees a mark, and the line it is on, in the Ledger and in the Flags card", async ({
 		page,
 	}) => {
 		// The demo's own mark is Morticia's on Nevermore Pharmacy: Gomez sees it, and so does she.
@@ -108,7 +108,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		}
 	});
 
-	test("#0211 It's fine hides the flag, and the form still says the line is marked", async ({ page }) => {
+	test("#0287 It's fine hides the flag, and the form still says the line is marked", async ({ page }) => {
 		await openLurch(page);
 		await markButton(page, "Lurch Hardware").click();
 		await expect(unmarkButton(page, "Lurch Hardware")).toBeVisible();
@@ -129,7 +129,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(lookLaterGroup(page).getByText("Now: marked to look at later.")).toBeVisible();
 	});
 
-	test("#0212 Take the mark off removes the flag from the line and from the card", async ({ page }) => {
+	test("#0288 Take the mark off removes the flag from the line and from the card", async ({ page }) => {
 		await openLedger(page, "admin");
 		await showDay(page, "2026-12-02", "Wed Dec 2");
 		await expect(page.getByText(LOOK_LATER_CHIP)).toBeVisible();
@@ -144,7 +144,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await expect(flagsCard(page).getByRole("heading", { level: 3, name: LOOK_LATER_TITLE })).toHaveCount(0);
 	});
 
-	test("#0213 the Ledger's list has no Mark button of its own (the mark is made in the form)", async ({
+	test("#0289 the Ledger's list has no Mark button of its own (the mark is made in the form)", async ({
 		page,
 	}) => {
 		await openLedger(page, "admin");
