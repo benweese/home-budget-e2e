@@ -6,8 +6,9 @@
 #
 # Lean on minutes: a push to main and a pull request that doesn't touch the tests run Chromium only (the desktop and
 # phone-sized projects, plus the local-API project), with the browser download cached. A pull request that changes the
-# tests or their setup, and a manual run, also run the WebKit projects (iPhone, iPad). The cache holds Chromium and
-# WebKit and is only ever written by pushes to main and manual runs, never by a pull request.
+# tests or their setup, and a manual run, also run the WebKit projects (iPhone, iPad). Every pull request also runs the
+# spend tests (tag @spend) on the iPhone project, because a wrong Yes on the household's phone must block the merge.
+# The cache holds Chromium and WebKit and is only ever written by pushes to main and manual runs, never by a pull request.
 name: e2e
 
 on:
@@ -49,6 +50,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:unit
 
   e2e:
     name: e2e
@@ -62,8 +64,9 @@ jobs:
           persist-credentials: false
           # Two commits: on a pull request the checkout is the merge with main, and its first parent is main.
           fetch-depth: 2
-      # Does this run need WebKit (iPhone, iPad)? A pull request that changes the tests or how they run, or a manual
-      # run. A push to main only installs WebKit, to keep the cache warm.
+      # Does this run need all of WebKit (iPhone, iPad)? A pull request that changes the tests or how they run, or a manual
+      # run (`full`). Every pull request installs WebKit too, for the iPhone spend tests (the next steps), and a push to main
+      # only installs it, to keep the cache warm.
       - name: Work out the browsers
         id: browsers
         env:
@@ -79,7 +82,7 @@ jobs:
             if echo "$files" | grep -Eq '^(tests/|playwright\.config\.ts$|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'; then full=true; fi
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"
-          if [ "$full" = "true" ] || [ "$EVENT" = "push" ]; then
+          if [ "$full" = "true" ] || [ "$EVENT" = "push" ] || [ "$EVENT" = "pull_request" ]; then
             echo "list=chromium webkit" >> "$GITHUB_OUTPUT"
           else
             echo "list=chromium" >> "$GITHUB_OUTPUT"
@@ -135,6 +138,14 @@ jobs:
           key: ${{ steps.browser-cache.outputs.cache-primary-key }}
       - name: Run the tests (Chromium)
         run: npx playwright test --project=desktop --project=phone --project=api
+        env:
+          APP_DIR: home-budget
+      # The spend tests on the iPhone (WebKit), in every pull request, whatever it changes. Not informational: a wrong Yes
+      # there is a release blocker (a wrong Ask or No is only a warning, listed in the run summary). When `full` is true
+      # these tests run a second time in the full WebKit step below, which stays as it is; they are a few seconds.
+      - name: Run the spend tests on the iPhone (WebKit)
+        if: github.event_name == 'pull_request'
+        run: npx playwright test --project=iphone --grep @spend
         env:
           APP_DIR: home-budget
       # WebKit is informational for now: on 5 December the nightly already failed 7 tests, all of them the /gallery page
