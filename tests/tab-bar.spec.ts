@@ -17,7 +17,7 @@ async function sideways(page: Page): Promise<number> {
 }
 
 test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] }, () => {
-	test("#0204 five tabs in the owner's order, named for their pages: four links, then the Menu button, for both people", async ({
+	test("#0274 five tabs in the owner's order, named for their pages: four links, then the Menu button, for both people", async ({
 		page,
 	}) => {
 		for (const who of ["admin", "member"] as const) {
@@ -37,7 +37,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		}
 	});
 
-	test("#0205 the current page's tab is marked (aria-current), and so is the Menu while you are on a page the panel holds", async ({
+	test("#0275 the current page's tab is marked (aria-current), and so is the Menu while you are on a page the panel holds", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/ledger");
@@ -55,7 +55,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		}
 	});
 
-	test("#0206 a tab opens its page and moves the mark; the Menu tab opens the panel with Dashboard and the Account link", async ({
+	test("#0276 a tab opens its page and moves the mark; the Menu tab opens the panel with Dashboard and the Account link", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/spend");
@@ -78,7 +78,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		await expect(button).toBeFocused();
 	});
 
-	test("#0207 every tab is at least 44px wide and 56px tall at 402px and at 320px, in one row", async ({
+	test("#0277 every tab is at least 44px wide and 56px tall at 402px and at 320px, in one row", async ({
 		page,
 	}) => {
 		for (const width of [402, 320]) {
@@ -103,7 +103,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		}
 	});
 
-	test("#0208 nothing scrolls sideways at 320px, and at 200% and 300% text the bar is still one row", async ({
+	test("#0278 nothing scrolls sideways at 320px, and at 200% and 300% text the bar is still one row", async ({
 		page,
 	}) => {
 		for (const [width, size] of [
@@ -131,7 +131,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		}
 	});
 
-	test("#0209 the end of the page can be scrolled clear of the bar, and a focused link is not hidden behind it", async ({
+	test("#0279 the end of the page can be scrolled clear of the bar, and a focused link is not hidden behind it", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 402, height: 700 });
@@ -159,7 +159,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		expect(Math.abs(top - barTop)).toBeLessThanOrEqual(1);
 	});
 
-	test("#0210 the Ledger and Ask Bob keep their own bottom controls above the bar", async ({ page }) => {
+	test("#0280 the Ledger and Ask Bob keep their own bottom controls above the bar", async ({ page }) => {
 		await page.setViewportSize({ width: 402, height: 800 });
 		await openAs(page, "admin", "/ledger");
 		await expect(page.getByRole("button", { name: /Later day/ })).toBeVisible();
@@ -184,7 +184,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 });
 
 test.describe("no tab bar on a wide screen", { tag: ["@tab-bar", "@desktop-only"] }, () => {
-	test("#0211 at 1280px there is no bar and no Menu button: the sidebar is the navigation", async ({
+	test("#0281 at 1280px there is no bar and no Menu button: the sidebar is the navigation", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend");
@@ -193,7 +193,7 @@ test.describe("no tab bar on a wide screen", { tag: ["@tab-bar", "@desktop-only"
 		await expect(menuButton(page)).toHaveCount(0);
 	});
 
-	test("#0212 at 200% text a desktop-wide window gets the bar instead of the sidebar", async ({ page }) => {
+	test("#0282 at 200% text a desktop-wide window gets the bar instead of the sidebar", async ({ page }) => {
 		await openAs(page, "admin", "/spend");
 		await expect(tabBar(page)).toHaveCount(0);
 		await page.evaluate(() => {
