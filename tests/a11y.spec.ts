@@ -115,6 +115,31 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
+	test(
+		"#0250 no automated violations on Reconcile while Undo asks, and with the Activity list",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await page.goto("/reconcile?as=admin");
+			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
+			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
+			await expect(page.getByText("Showing 25 of 32 changes.")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#0251 no automated violations on Reconcile on a phone, with Undo asking and the Activity list open",
+		{ tag: "@iphone-only" },
+		async ({ page }) => {
+			await page.goto("/reconcile?as=admin");
+			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
+			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
+			await page.locator("details.rec-activity-fold summary").click();
+			await expect(page.getByText("Showing 25 of 32 changes.")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
 	test("#0072 no automated violations on Partner's page after a Yes answer", async ({ page }) => {
 		await page.goto("/spend?as=member");
 		await page.getByLabel("Amount").fill("12.50");
