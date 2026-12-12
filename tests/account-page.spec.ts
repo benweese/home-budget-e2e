@@ -71,7 +71,12 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await openAs(page, "admin", "/account");
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const manage = page.getByRole("main").getByRole("region", { name: "Manage", exact: true });
-		await expect(manage.getByRole("link")).toHaveText([...MANAGE]);
+		await expect(manage).toBeVisible();
+		// The Merchant cleanup row (its own spec, merchant-cleanup.spec.ts) comes after Aliases once the app has it; here it is set aside.
+		const rows = (await manage.getByRole("link").allTextContents()).filter(
+			(name) => name !== "Merchant cleanup",
+		);
+		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
 		await expect(more.getByRole("link")).toHaveText(["Settings", "Help and emergency"]);
 		await manage.getByRole("link", { name: "Aliases", exact: true }).click();
@@ -88,7 +93,7 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		const main = page.getByRole("main");
 		await expect(accountPageLists(page).getByRole("link")).toHaveText(["Help and emergency"]);
 		await expect(main.getByRole("region", { name: "Manage", exact: true })).toHaveCount(0);
-		for (const name of ["Settings", ...MANAGE])
+		for (const name of ["Settings", ...MANAGE, "Merchant cleanup"])
 			await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
 	});
 
