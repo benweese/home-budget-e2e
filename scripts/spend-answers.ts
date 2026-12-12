@@ -90,7 +90,11 @@ export function summarise(outcomes: readonly Outcome[]): Summary {
 }
 
 /** A table cell: no pipe or line break that would end the cell early. */
-const cell = (text: string): string => text.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+const cell = (text: string): string =>
+	text
+		.replace(/\\/g, "\\\\")
+		.replace(/\|/g, "\\|")
+		.replace(/\s*\n\s*/g, " ");
 
 /** The run summary as Markdown (for `$GITHUB_STEP_SUMMARY`), or "" when no spend answer test ran. */
 export function summaryMarkdown(outcomes: readonly Outcome[]): string {

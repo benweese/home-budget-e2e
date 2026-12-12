@@ -93,6 +93,11 @@ test("the summary names only the projects that ran spend answer tests", () => {
 	assert.match(markdown, /### Spend answers \(phone\)/);
 });
 
+test("a backslash in a title is escaped before the pipe", () => {
+	const markdown = summaryMarkdown([outcome({ title: "a\\|b", tags: ["@warning"], warnings: ["w"] })]);
+	assert.ok(markdown.includes("| a\\\\\\|b |"));
+});
+
 test("no warnings says so, and a run without spend answer tests writes nothing", () => {
 	assert.match(summaryMarkdown([outcome({ tags: ["@warning"] })]), /No warnings\./);
 	assert.equal(summaryMarkdown([outcome({ tags: ["@spend"] })]), "");
