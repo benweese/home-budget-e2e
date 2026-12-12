@@ -93,6 +93,30 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		});
 	}
 
+	test("#0227 no automated violations on Merchant cleanup: a step, the end, nothing to do, names no alias can fix", async ({
+		page,
+	}) => {
+		const open = async (state: string): Promise<void> => {
+			await page.goto(`/cleanup?as=admin&cleanup=${state}`);
+			await expect(page.getByRole("heading", { level: 1, name: "Merchant cleanup" })).toBeVisible();
+			await expect(page.getByText("Loading…")).toHaveCount(0);
+		};
+		await open("list");
+		await expect(page.getByRole("heading", { level: 2, name: "Name 1 of 4" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Name 2 of 4" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await open("one");
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(page.getByRole("heading", { name: "All done" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		for (const state of ["empty", "elsewhere"]) {
+			await open(state);
+			await expectNoA11yViolations(page);
+		}
+	});
+
 	test("#0071 no automated violations on Reconcile", { tag: "@desktop-only" }, async ({ page }) => {
 		await page.goto("/reconcile?as=admin");
 		await expect(page.getByText("3 items need you.")).toBeVisible();
