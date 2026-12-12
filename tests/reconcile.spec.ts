@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openMenu } from "./support/menu";
+import { openAdminPage } from "./support/menu";
 import { openAs } from "./support/people";
 
 /** A list on the page by its name, e.g. "Didn't post (2)": each is a named region. */
@@ -117,10 +117,9 @@ test.describe("Reconcile (phone)", { tag: ["@reconcile", "@iphone-only"] }, () =
 		expect(answer && button && answer.y - (button.y + button.height) < 24).toBe(true);
 	});
 
-	test("#0180 on a phone the Menu has Reconcile for the admin", async ({ page }) => {
+	test("#0180 on a phone the admin can open Reconcile from the menu", async ({ page }) => {
 		await openAs(page, "admin", "/dashboard");
-		const nav = await openMenu(page);
-		await nav.getByRole("link", { name: "Reconcile" }).click();
+		await openAdminPage(page, "Reconcile");
 		await expect(page.getByRole("heading", { level: 1, name: "Reconcile" })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Pull now", exact: true })).toBeVisible();
 	});

@@ -84,6 +84,22 @@ function sidebarOn(): boolean {
 const sidebarOff: RegExp[] = sidebarOn() ? [/@no-sidebar/] : [/@sidebar/];
 
 /**
+ * Tests tagged @account-page need home-budget's flat sidebar and Account page: one flat list of six pages with no groups, no
+ * Manage link in it, ONE plain link at its foot to the Account page, and the admin's editors, Settings, Help and Log out
+ * listed on the Account page; the ones tagged @no-account-page are the grouped sidebar and avatar menu they replace (folding
+ * groups, the Manage group in the sidebar, the avatar pop-up). Decided from whether the app has `SidebarFoot.tsx`;
+ * ACCOUNT_PAGE=1|0 overrides. Delete the tags (and keep the @account-page tests) once the flat sidebar is on home-budget's main.
+ */
+function accountPageOn(): boolean {
+	if (process.env.ACCOUNT_PAGE === "1") return true;
+	if (process.env.ACCOUNT_PAGE === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/components/SidebarFoot.tsx"));
+}
+const accountPageOff: RegExp[] = accountPageOn() ? [/@no-account-page/] : [/@account-page/];
+
+/**
  * Tests tagged @unlock need home-budget's admin changes to locked lines: "Unlock this line" and "Lock it again", the
  * admin's fix of a locked line's envelope and note with one Save, and the member's "Only <admin> can unlock it." Until
  * they are on home-budget's `main` they are left out of runs against an app without them (home-budget's own
@@ -174,6 +190,7 @@ const off = [
 	...newMenuOff,
 	...avatarOff,
 	...sidebarOff,
+	...accountPageOff,
 	...unlockOff,
 	...moneyOff,
 	...contrast7Off,
