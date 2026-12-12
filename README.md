@@ -51,6 +51,7 @@ Two kinds of test, two servers:
 | `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax               |
 | `spend-boundaries.spec.ts` | the edges: exactly the cushion, a day inside the lock window, the pot covering the shortfall by one cent                   |
 | `flags.spec.ts`            | `@flags`: It's fine, Remind me in a week and Undo on the dashboard card and a Ledger line; the Dashboard link's flag count |
+| `look-later.spec.ts`       | `@flags`, `@look-later`: the hand-set "Look at this later" mark in the Edit form; its flag in the card and under the line  |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                           |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                            |
 | `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                                  |
@@ -91,6 +92,11 @@ Undo lines, and the count of open flags on the sidebar's Dashboard link) are lef
 `FlagsCard.tsx` lacks the words "Remind me in a week" (`FLAG_ACTIONS=1|0` overrides); the one tagged `@no-flag-actions` checks the old
 single Dismiss button instead. `pageLink` in `tests/support/menu.ts` finds a menu link with or without that count. Remove both tags and
 the old check once home-budget's `main` has the two answers.
+
+The tests tagged `@look-later` (`look-later.spec.ts`: marking a Ledger line "to look at later" in its Edit form, taking the mark off,
+and the flag it raises in the Flags card and under the line, for both people) are left out by `playwright.config.ts` for an app that
+has no `apps/web/src/pages/flags/LookLater.tsx` (`LOOK_LATER=1|0` overrides). The helpers are in `tests/support/flags.ts`. Remove
+the tag and the check once home-budget's `main` has the mark.
 
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.

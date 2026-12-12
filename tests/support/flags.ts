@@ -100,3 +100,29 @@ export function remindedLine(scope: Page | Locator, title: string): Locator {
 		.filter({ hasText: title })
 		.first();
 }
+
+/**
+ * "Look at this later" (home-budget's hand-set mark on a Lynx Ledger line, in the Edit transaction form): the labelled group, its
+ * one button ("Mark to look at later" or "Take the mark off", named with the line after a colon) and its own status line.
+ * The specs tagged @look-later need it (see `playwright.config.ts`).
+ */
+export function lookLaterGroup(page: Page): Locator {
+	return page.getByRole("group", { name: "Look at this later" });
+}
+
+/** The group's one button; `line` is the transaction's name ("Lurch Hardware"). */
+export function markButton(page: Page, line: string): Locator {
+	return lookLaterGroup(page).getByRole("button", { name: `Mark to look at later: ${line}` });
+}
+export function unmarkButton(page: Page, line: string): Locator {
+	return lookLaterGroup(page).getByRole("button", { name: `Take the mark off: ${line}` });
+}
+
+/** The flag's words in the card and under a line. */
+export const LOOK_LATER_TITLE = "Marked to look at later";
+export const LOOK_LATER_CHIP = "Flag: look at this later";
+
+/** The Flags card's list item that says this ("Gomez marked Lurch Hardware to look at later."), which holds its title and its buttons. */
+export function flagItem(card: Locator, reason: string): Locator {
+	return card.getByRole("listitem").filter({ hasText: reason });
+}
