@@ -21,7 +21,7 @@ import { openAs } from "./support/people";
 
 test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	test(
-		"#0198 It's fine hides the flag and says so, with an Undo that takes focus",
+		"#0274 It's fine hides the flag and says so, with an Undo that takes focus",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			const card = await openFlags(page);
@@ -35,7 +35,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0199 Remind me in a week hides the flag and says the day it comes back",
+		"#0275 Remind me in a week hides the flag and says the day it comes back",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			const card = await openFlags(page);
@@ -49,7 +49,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0200 Undo brings either answer back, and focus returns to the flag",
+		"#0276 Undo brings either answer back, and focus returns to the flag",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			const card = await openFlags(page);
@@ -69,7 +69,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0201 both answers are 44px buttons that start with their words and say which flag",
+		"#0277 both answers are 44px buttons that start with their words and say which flag",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			const card = await openFlags(page);
@@ -90,7 +90,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0202 a flag under a Lynx Ledger line has both answers, and It's fine says so with Undo",
+		"#0278 a flag under a Lynx Ledger line has both answers, and It's fine says so with Undo",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			await openLedger(page);
@@ -106,7 +106,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0203 Remind me in a week on a Lynx Ledger line says the day it comes back",
+		"#0279 Remind me in a week on a Lynx Ledger line says the day it comes back",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			await openLedger(page);
@@ -118,7 +118,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0204 the Dashboard link shows how many flags are open, on every page, for both people",
+		"#0280 the Dashboard link shows how many flags are open, on every page, for both people",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
@@ -134,7 +134,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0205 an answer moves the Dashboard count at once, and Undo moves it back",
+		"#0281 an answer moves the Dashboard count at once, and Undo moves it back",
 		{ tag: "@flag-actions" },
 		async ({ page }) => {
 			const card = await openFlags(page);
@@ -152,7 +152,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	);
 
 	test(
-		"#0206 the older Dismiss button hides the flag and says so, with an Undo",
+		"#0282 the older Dismiss button hides the flag and says so, with an Undo",
 		{ tag: "@no-flag-actions" },
 		async ({ page }) => {
 			const card = await openFlags(page);
