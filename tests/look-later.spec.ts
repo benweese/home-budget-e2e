@@ -44,7 +44,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 		await closeMenuPanel(page);
 	}
 
-	test("#0283 the Edit form has a Look at this later group with one button and a status line", async ({
+	test("#0293 the Edit form has a Look at this later group with one button and a status line", async ({
 		page,
 	}) => {
 		await openLurch(page);
