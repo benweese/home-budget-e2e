@@ -7,7 +7,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *  - the new one: one "Menu" button at every width, and ONE button "Logged in as <name>" that flips the person.
  *  - the sidebar: a left sidebar from 74rem (page groups Daily / Manage / Bob that fold, the avatar menu at its foot), and
  *    on anything narrower (or at large text) a "Menu" button in the banner that opens the same sidebar as a panel (a modal
- *    dialog named "Menu"; its contents are not in the page until it is open).
+ *    dialog named "Menu"; its contents are not in the page until it is open);
+ *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
+ *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.
+ *    `openAdminPage` and `expectAdminPages` work with this version and with the sidebar above (where the editors are
+ *    in the sidebar's Manage group and the avatar menu holds Account); `hasAccountLink` tells them apart.
  * The specs call these, never the header's words, so the order the two repos merge in does not matter. Once the old
  * header is gone, the old branches here can be deleted. The run-time old/new branches below are intentional until that
  * follow-up: detecting the header from the page is what lets the same spec pass against both.
@@ -174,20 +178,90 @@ export async function openAvatarMenu(page: Page): Promise<Locator> {
 }
 
 /**
+ * The flat sidebar's foot: ONE plain link to the Account page, named by the person's name and "Account and settings" (and
+ * ", current section" on a page the Account page leads to). Absent from the older apps, where the name never ends so.
+ */
+export function accountFootLink(page: Page): Locator {
+	return page.getByRole("link", { name: /\bAccount and settings( ?, current section)?$/ });
+}
+
+/** The lists on the Account page (the admin's "Manage" editors, then "Settings and help"): named regions in the page's main area. */
+export function accountPageLists(page: Page): Locator {
+	return page.getByRole("main").getByRole("region", { name: /^(Manage|Settings and help)$/ });
+}
+
+/**
+ * True when the app under test has the flat sidebar's Account link, false for the older headers and sidebars. It waits until
+ * the app has drawn whichever it has (the foot link, the earlier sidebar's avatar button, or the old header's "Signed in as"
+ * line, all of which appear once the session is read, a moment after the page list), so it never answers too early, and it
+ * opens the sidebar's panel first on a narrow screen. It does not need the page list to be showing, so the old header's closed
+ * "Switch page" menu is fine.
+ */
+export async function hasAccountLink(page: Page): Promise<boolean> {
+	await expect(switchPageNav(page).or(menuButton(page)).first()).toBeVisible();
+	await openMenuPanel(page);
+	const oldLine = page.getByRole("banner").locator("p:not(.site-account *)", { hasText: "Signed in as" });
+	await expect(
+		accountFootLink(page).or(accountMenu(page).locator("summary")).or(oldLine).first(),
+	).toBeVisible();
+	return (await accountFootLink(page).count()) > 0;
+}
+
+/**
+ * Opens one of the admin's pages (Reconcile, Aliases, Cards, Tags, Recurring, Money movements, Settings) from the menu,
+ * whichever app is under test: the row on the Account page (flat sidebar), or the link in the earlier sidebar's list.
+ */
+export async function openAdminPage(page: Page, name: string): Promise<void> {
+	if (await hasAccountLink(page)) {
+		await accountFootLink(page).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+		await accountPageLists(page).getByRole("link", { name, exact: true }).click();
+	} else {
+		const nav = await openMenu(page);
+		await nav.getByRole("link", { name, exact: true }).click();
+	}
+}
+
+/**
+ * Asserts the admin's pages `has` are offered and `lacks` are not, in whichever place this app offers them: the Account
+ * page's lists (flat sidebar) or the earlier sidebar's menu. Pages in both versions' sidebar (Dashboard, Can I spend
+ * this?) are checked with `expectMenu`.
+ */
+export async function expectAdminPages(
+	page: Page,
+	{ has, lacks = [] }: { has: readonly string[]; lacks?: readonly string[] },
+): Promise<void> {
+	if (await hasAccountLink(page)) {
+		await accountFootLink(page).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+		const main = page.getByRole("main");
+		for (const name of has) await expect(main.getByRole("link", { name, exact: true })).toBeVisible();
+		for (const name of lacks) await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
+	} else {
+		await expectMenu(page, { has, lacks });
+	}
+}
+
+/**
  * Asserts the real (API) build's header says who is signed in, in whichever way this header does: the old header's
- * "Signed in as <name>" paragraph in the banner, or the avatar button's own name "<name>, account menu" (the avatar
- * menu, with or without the "Signed in as" line the first version of it had inside its panel). Written for all of
- * them so the order the two repos merge in does not matter.
+ * "Signed in as <name>" paragraph in the banner, the avatar button's own name "<name>, account menu" (the avatar
+ * menu, with or without the "Signed in as" line the first version of it had inside its panel), or the flat sidebar's
+ * Account link at its foot (the name drawn in it). Written for all of them so the order the repos merge in does not matter.
  */
 export async function expectApiSignedInAs(page: Page, name: string): Promise<void> {
 	const oldLine = page.getByRole("banner").locator("p:not(.site-account *)", { hasText: "Signed in as" });
 	const avatar = accountMenu(page).locator("summary");
-	await expect(oldLine.or(avatar).or(menuButton(page)).first()).toBeVisible();
-	// The sidebar's avatar is at its foot: on a narrow screen it is inside the panel, which is opened to look and shut again.
-	const openedPanel = !(await avatar.isVisible()) && (await menuButton(page).isVisible());
+	const foot = accountFootLink(page);
+	await expect(oldLine.or(avatar).or(foot).or(menuButton(page)).first()).toBeVisible();
+	// The sidebar's foot is at its bottom: on a narrow screen it is inside the panel, which is opened to look and shut again.
+	const openedPanel = !(await avatar.or(foot).first().isVisible()) && (await menuButton(page).isVisible());
 	if (openedPanel) await openMenuPanel(page);
 	try {
-		await expect(oldLine.or(avatar).first()).toBeVisible();
+		await expect(oldLine.or(avatar).or(foot).first()).toBeVisible();
+		if (await foot.isVisible()) {
+			await expect(foot.locator(".sidebar-foot-name")).toHaveText(name);
+			return;
+		}
 		if (await avatar.isVisible()) {
 			await expect(avatar.locator(".visually-hidden")).toHaveText(`${name}, account menu`);
 			return;
