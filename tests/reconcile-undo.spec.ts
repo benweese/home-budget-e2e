@@ -19,7 +19,10 @@ test.describe("Undo the last reconcile (wide screen)", { tag: ["@reconcile", "@d
 		await openAs(page, "admin", "/reconcile");
 		await undoButton(page).click();
 		const question = page.getByRole("group", { name: "Undo the last reconcile?" });
-		await expect(question).toContainText("The bank lines it added will not be added again by the next pull.");
+		await expect(question).toContainText("The bank lines it added will not be added again as new lines");
+		await expect(question).toContainText(
+			"the next pull can change it again while the bank still shows it the same way",
+		);
 		await expect(question).toContainText("1 line was edited since, so it will be left alone.");
 		await expect(question.getByRole("button", { name: /^Yes, undo it/ })).toBeVisible();
 		await question.getByRole("button", { name: "No, keep it" }).click();
