@@ -107,12 +107,20 @@ A wrong answer on Can I spend this? is not always equally bad, so the spend test
 - **`@warning`, a wrong Ask or No where Yes is right:** the test passes, the run stays green, and the answer is recorded as a
   `warning` annotation. The run summary (`$GITHUB_STEP_SUMMARY`, and the console locally) shows a table: the project, the
   test, and what the page said against what was expected. Each warning is also a `::warning` line on the run.
-- Any other wrong answer (No where Ask is right, or the other way round) fails like any broken test.
+- **No and Ask mixed up** (No where Ask is right, or Ask where No is right) is a warning the same way: neither says Yes. A
+  test that expects No or Ask is tagged `@blocker` (the worst it can be is a wrong Yes) and can still end in this warning;
+  the summary lists it with the others.
+- Any other wrong answer (Unknown, "Over the envelope" where No or Ask is right, a heading that is no answer, no answer card
+  at all) fails like any broken test.
+- **Accessibility tests are never weighted.** Everything in `tests/a11y.spec.ts` (tagged `@a11y`) is a hard fail like every
+  axe check: no `expectAnswer`, no `@warning` or `@blocker` on it, no demotion. Where an accessibility test needs a Yes on the
+  page, it asserts it with a plain role locator. `expectAnswer` throws in an `@a11y` test and the summary leaves such tests out.
 
 Specs check an answer with `expectAnswer(page, "yes" | "no" | "ask")` from `tests/support/answers.ts`, which sorts the
 mismatch (`scripts/spend-answers.ts`, unit-tested in `scripts/spend-answers.test.ts`) and fails when the test lacks the
 matching tag: a test that expects Yes carries `@warning`, any other `@blocker`. A warning ends the test early
-(`if (!(await expectAnswer(page, "yes"))) return;`), because nothing after a wrong answer means anything; every other
+(`if (!(await expectAnswer(page, "yes"))) return;`), because nothing after a wrong answer means anything (the reason under a
+No or the plan under an Ask belongs to that answer); every other
 assertion in the test still fails the run as usual. `scripts/spend-answers-reporter.ts` (in `playwright.config.ts`) writes the
 summary and never changes a run's result. `npm test -- --grep @blocker` runs the blockers alone.
 

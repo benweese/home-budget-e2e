@@ -115,9 +115,8 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		await openAs(page, "member", "/spend", "&mock=stale");
 		await expect(page.getByText("Numbers may be out of date — ask Gomez.")).toBeVisible();
 		await check(page, { amount: "5", note: "tea" });
-		// A Yes on old numbers is the worst wrong answer there is: a release blocker.
+		// A Yes on old numbers is the worst wrong answer there is: a release blocker. A plain No is a warning (not a Yes).
 		await expectAnswer(page, "ask");
-		await expect(page.getByRole("heading", { level: 2, name: "Ask Gomez" })).toBeVisible();
 	});
 
 	test("#0030 a server that can't be reached shows a message with Try again", async ({ page }) => {

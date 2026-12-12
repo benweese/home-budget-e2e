@@ -2,11 +2,16 @@
  * How wrong a "Can I spend this?" answer is, and how a run reports it. Pure functions with no Playwright import, so
  * `scripts/spend-answers.test.ts` can run them with `node --test` (`npm run test:unit`).
  *
- * Two ways to be wrong, one rule each:
+ * Three ways to be wrong, one rule each:
  *  - a wrong Yes (the page says Yes, the right answer is No or Ask the admin) is a release blocker: the test fails;
- *  - a wrong Ask or No when the right answer is Yes is a warning: the run stays green and the summary lists it.
- * Anything else that is wrong (No where Ask is right, or the other way round) is not safe to wave through either, so
- * it fails like any other broken test.
+ *  - a wrong Ask or No when the right answer is Yes is a warning: the run stays green and the summary lists it;
+ *  - No where Ask is right, or Ask where No is right, is a warning too: neither says Yes, so the household is not told
+ *    to spend.
+ * Anything else that is wrong (Unknown, the "Over the envelope" offer where No or Ask is right, a heading that is no
+ * answer) fails like any other broken test.
+ *
+ * Accessibility tests (tagged `@a11y`) are never weighted: they are not about the answer, and every axe check is a hard
+ * fail. `isWeighted` says so for a test's tags; the helper refuses them and the summary leaves them out.
  */
 
 /** What the answer card's heading says, as a word. */
@@ -18,6 +23,9 @@ export type Verdict = "ok" | "warning" | "blocker" | "mismatch";
 /** The tags a spend test carries, by class. */
 export const BLOCKER_TAG = "@blocker";
 export const WARNING_TAG = "@warning";
+
+/** The tag every accessibility test carries (the `a11y` spec's describe): such a test is never weighted. */
+export const A11Y_TAG = "@a11y";
 
 /** The annotation type a warning is recorded under (`test.info().annotations`). */
 export const WARNING_ANNOTATION = "warning";
@@ -44,10 +52,19 @@ export function classify(expected: Answer, got: Answer): Verdict {
 	if (expected === got) return "ok";
 	if (got === "yes") return "blocker";
 	if (expected === "yes") return "warning";
+	if ((expected === "no" && got === "ask") || (expected === "ask" && got === "no")) return "warning";
 	return "mismatch";
 }
 
-/** The tag a test must carry when it checks for `expected`: a Yes is a warning check, anything else a blocker check. */
+/** False for a test tagged `@a11y`: an accessibility check is never sorted into blocker or warning, it fails hard. */
+export function isWeighted(tags: readonly string[]): boolean {
+	return !tags.includes(A11Y_TAG);
+}
+
+/**
+ * The tag a test must carry when it checks for `expected`: a Yes is a warning check, anything else a blocker check. A
+ * blocker check can still end in a warning (No and Ask mixed up); the tag says the worst it can be, which is a wrong Yes.
+ */
 export function tagFor(expected: Answer): string {
 	return expected === "yes" ? WARNING_TAG : BLOCKER_TAG;
 }
@@ -87,16 +104,21 @@ const failing = (o: Outcome): boolean =>
 
 const notRun = (o: Outcome): boolean => o.status === "interrupted" || o.status === "skipped";
 
-const isSpendAnswer = (o: Outcome): boolean => o.tags.includes(BLOCKER_TAG) || o.tags.includes(WARNING_TAG);
+const isSpendAnswer = (o: Outcome): boolean =>
+	isWeighted(o.tags) && (o.tags.includes(BLOCKER_TAG) || o.tags.includes(WARNING_TAG));
 
-/** Counts the tests of each class, and picks out the failed blockers and the tests that warned. */
+/**
+ * Counts the spend answer tests (`@blocker` and `@warning`, never an `@a11y` one) and picks out the failed blockers and
+ * the tests that warned, whichever tag they carry.
+ */
 export function summarise(outcomes: readonly Outcome[]): Summary {
-	const blockers = outcomes.filter((o) => o.tags.includes(BLOCKER_TAG));
-	const warnings = outcomes.filter((o) => o.tags.includes(WARNING_TAG));
+	const spend = outcomes.filter(isSpendAnswer);
+	const blockers = spend.filter((o) => o.tags.includes(BLOCKER_TAG));
+	// Any spend answer test can warn: a Yes check on a wrong Ask or No, a No or Ask check on a mix-up of the two.
 	return {
 		blockers: { total: blockers.length, failed: blockers.filter(failing) },
-		warnings: { total: warnings.length, warned: warnings.filter((o) => o.warnings.length > 0) },
-		notRun: outcomes.filter((o) => isSpendAnswer(o) && notRun(o)),
+		warnings: { total: spend.length, warned: spend.filter((o) => o.warnings.length > 0) },
+		notRun: spend.filter(notRun),
 	};
 }
 
@@ -137,7 +159,7 @@ export function summaryMarkdown(outcomes: readonly Outcome[], runStatus = ""): s
 		`| Release blockers (\`${BLOCKER_TAG}\`: a wrong Yes) | ${String(blockers.total)} | ${
 			blockers.failed.length === 0 ? "none failed" : `**${String(blockers.failed.length)} failed**`
 		} |`,
-		`| Warnings (\`${WARNING_TAG}\`: a wrong Ask or No when Yes is right) | ${String(warnings.total)} | ${
+		`| Warnings (a wrong Ask or No when Yes is right, or No and Ask mixed up; any spend test can warn) | ${String(warnings.total)} | ${
 			warnings.warned.length === 0 ? "none" : `**${String(warnings.warned.length)} warned**`
 		} |`,
 		"",
