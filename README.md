@@ -39,25 +39,26 @@ Two kinds of test, two servers:
 | `iphone`  | iPhone 16 Pro (WebKit)           | demo tests, Increase Contrast, 310% text, 1-column layout   |
 | `ipad`    | iPad Pro 11 (WebKit)             | demo tests, 2-column layout                                 |
 
-| File                       | Flows                                                                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                                         |
-| `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel              |
-| `report-problem.spec.ts`   | `@report-problem`: the Account page's Report a problem row and page, its states (sent, blank, refused, limit, failed, not set up) |
-| `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                                          |
-| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                                            |
-| `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                                     |
-| `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text                                                  |
-| `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                                            |
-| `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax                      |
-| `spend-boundaries.spec.ts` | the edges: exactly the cushion, a day inside the lock window, the pot covering the shortfall by one cent                          |
-| `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                                  |
-| `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                                   |
-| `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                                         |
-| `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin"                                       |
-| `api/household.spec.ts`    | the same flows through the real API, with reloads                                                                                 |
-| `a11y.spec.ts` and friends | axe on every page, forced colours, reader settings, layout                                                                        |
-| `zoom-contrast.spec.ts`    | no sideways scroll at 402px, 320px, 200% and 300% zoom with Increase Contrast; `@contrast-7` is the 7:1 palette                   |
+| File                       | Flows                                                                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                                               |
+| `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel                    |
+| `report-problem.spec.ts`   | `@report-problem`: the Account page's Report a problem row and page, its states (sent, blank, refused, limit, failed, not set up)       |
+| `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                                                |
+| `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                                                  |
+| `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                                           |
+| `ledger-place.spec.ts`     | `@ledger-place`: Move to a day form (day, place, Undo, keys, 44px at 320px and 300%), the handle dragged to a line or a day (wide only) |
+| `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text                                                        |
+| `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                                                  |
+| `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax                            |
+| `spend-boundaries.spec.ts` | the edges: exactly the cushion, a day inside the lock window, the pot covering the shortfall by one cent                                |
+| `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                                        |
+| `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                                         |
+| `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                                               |
+| `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin"                                             |
+| `api/household.spec.ts`    | the same flows through the real API, with reloads                                                                                       |
+| `a11y.spec.ts` and friends | axe on every page, forced colours, reader settings, layout                                                                              |
+| `zoom-contrast.spec.ts`    | no sideways scroll at 402px, 320px, 200% and 300% zoom with Increase Contrast; `@contrast-7` is the 7:1 palette                         |
 
 The page menu and the demo login have two versions (the old "Switch page" menu with two "Log in as" buttons, and the
 new one "Menu" with one "Logged in as" button). The specs go through `tests/support/menu.ts` (`openMenu`,
@@ -88,6 +89,11 @@ the parameter), so they pass against both. Remove the tag and that check once ho
 
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
+
+The tests tagged `@ledger-place` (`ledger-place.spec.ts`, and one check in `ledger-a11y.spec.ts`: the Ledger's Move to a day form and the handle that
+drags a line to a day and a place) are left out by `playwright.config.ts` for an app without `PlaceForm.tsx` in the Ledger's folder
+(`LEDGER_PLACE=1|0` overrides). The drag tests are `@desktop-only`; a phone shows one day and uses the form. Remove the tag and that
+check once home-budget's `main` has the form.
 
 The tests tagged `@money-rule` (money out with a real minus and in red, money in with no sign, an over envelope reading "left", no
 "Open the dashboard" or "Back to ..." links in the pages) replace the ones tagged `@no-money-rule`. `playwright.config.ts` picks
