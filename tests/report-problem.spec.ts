@@ -147,4 +147,20 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await page.keyboard.press("Enter");
 		await expect(status(page)).toContainText("Report sent");
 	});
+
+	test("#0211 a screen reader is told how many characters are left only near the limit, not on each key", async ({
+		page,
+	}) => {
+		await openReport(page, "member");
+		await words(page).fill("x".repeat(899));
+		await expect(page.getByText("100 characters or fewer left.")).toHaveCount(0);
+		await words(page).fill("x".repeat(900));
+		await expect(page.getByText("100 characters or fewer left.")).toHaveCount(1);
+		await words(page).fill("x".repeat(980));
+		await expect(page.getByText("20 characters or fewer left.")).toHaveCount(1);
+		await words(page).fill("x".repeat(1000));
+		await expect(page.getByText("You've reached the limit of 1000 characters.")).not.toHaveCount(0);
+		// The note about what not to type is on the page once.
+		await expect(page.getByText(NOTE)).toHaveCount(1);
+	});
 });
