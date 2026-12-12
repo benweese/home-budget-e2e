@@ -93,6 +93,24 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		});
 	}
 
+	test(
+		"#0210 no automated violations on Report a problem: the form, a sent report and the resting page",
+		{ tag: "@report-problem" },
+		async ({ page }) => {
+			await page.goto("/report?as=member");
+			await expect(page.getByRole("heading", { level: 1, name: "Report a problem" })).toBeVisible();
+			await expect(page.getByRole("textbox", { name: "What went wrong?" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("textbox", { name: "What went wrong?" }).fill("It broke");
+			await page.getByRole("button", { name: "Send report" }).click();
+			await expect(page.getByRole("status").filter({ hasText: "Report sent" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/report?as=member&bugreport=off");
+			await expect(page.getByText("Reporting isn't set up yet")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
 	test("#0071 no automated violations on Reconcile", { tag: "@desktop-only" }, async ({ page }) => {
 		await page.goto("/reconcile?as=admin");
 		await expect(page.getByText("3 items need you.")).toBeVisible();
