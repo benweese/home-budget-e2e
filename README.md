@@ -14,6 +14,7 @@ npm ci
 npm test                          # every project (needs WebKit as well as Chromium)
 npm test -- --project=desktop --project=phone --project=api   # what CI runs on a pull request (Chromium only)
 npm test -- --project=desktop tests/spend.spec.ts            # one file
+npm run test:unit                 # the unit tests of the spend answer summary (node --test, no browser)
 npm run test:docker               # the whole suite in the official Playwright image (for Linux distros WebKit doesn't support)
 APP_DIR=/path/to/home-budget npm test
 ```
@@ -48,6 +49,7 @@ Two kinds of test, two servers:
 | `ledger-a11y.spec.ts`      | `@ledger`: axe on the ledger's states, no sideways scroll at 390px and 310% text                                     |
 | `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                               |
 | `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax         |
+| `spend-boundaries.spec.ts` | the edges: exactly the cushion, a day inside the lock window, the pot covering the shortfall by one cent             |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                     |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                      |
 | `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                            |
@@ -97,11 +99,30 @@ pick the project: `phone` and `iphone` run the first, `desktop` the second). Acc
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run
 prints the home-budget commit it tested.
 
+## Spend answers: blockers and warnings
+
+A wrong answer on Can I spend this? is not always equally bad, so the spend tests sort it:
+
+- **`@blocker`, a wrong Yes:** the page says Yes where the right answer is No or Ask the admin. The test fails, and so does CI.
+- **`@warning`, a wrong Ask or No where Yes is right:** the test passes, the run stays green, and the answer is recorded as a
+  `warning` annotation. The run summary (`$GITHUB_STEP_SUMMARY`, and the console locally) shows a table: the project, the
+  test, and what the page said against what was expected. Each warning is also a `::warning` line on the run.
+- Any other wrong answer (No where Ask is right, or the other way round) fails like any broken test.
+
+Specs check an answer with `expectAnswer(page, "yes" | "no" | "ask")` from `tests/support/answers.ts`, which sorts the
+mismatch (`scripts/spend-answers.ts`, unit-tested in `scripts/spend-answers.test.ts`) and fails when the test lacks the
+matching tag: a test that expects Yes carries `@warning`, any other `@blocker`. A warning ends the test early
+(`if (!(await expectAnswer(page, "yes"))) return;`), because nothing after a wrong answer means anything; every other
+assertion in the test still fails the run as usual. `scripts/spend-answers-reporter.ts` (in `playwright.config.ts`) writes the
+summary and never changes a run's result. `npm test -- --grep @blocker` runs the blockers alone.
+
 ## CI
 
 - **Here** (`.github/workflows/e2e.yml`): every pull request to main and every push to main runs lint, then the
   Chromium-only projects (desktop, phone, api) against home-budget's `main`. A pull request that changes `tests/`,
-  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad). Chromium and WebKit
+  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad). **Every** pull request also
+  runs the spend tests (`--project=iphone --grep @spend`) in WebKit, a blocking step, since the household uses the page on
+  an iPhone; when the full WebKit run happens too, those tests simply run twice (a few seconds). The lint job runs the unit tests. Chromium and WebKit
   are cached under one key; only pushes to main and manual runs write the cache. There is no nightly run: code only
   changes in pull requests, and home-budget's own pull requests run this suite against their own code.
 - **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium projects

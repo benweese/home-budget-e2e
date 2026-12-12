@@ -19,9 +19,13 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 ## Tests
 
 - `playwright.config.ts`: projects desktop and phone (both Chromium), api (Chromium, the real Worker) and iphone /
-  ipad (WebKit: only in pull requests that change the tests or the web app, and by hand); `webServer` starts home-budget's `wrangler dev` from `APP_DIR` (default
+  ipad (WebKit: all of it only in pull requests that change the tests or the web app, and by hand; `iphone` runs the `@spend` tests in every pull request); `webServer` starts home-budget's `wrangler dev` from `APP_DIR` (default
   `../home-budget`, built first) for the demo tests. Device-only tests use the `@iphone-only` / `@desktop-only` tags
   (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
+- Spend answers (README "Spend answers: blockers and warnings"): check "Can I spend this?" with `expectAnswer` from
+  `tests/support/answers.ts`, never a bare heading assertion. A wrong Yes is a `@blocker` (fails CI); a wrong Ask or No where
+  Yes is right is a `@warning` (passes, listed in the run summary). A test that expects Yes carries `@warning`, any other
+  `@blocker`; the helper fails without the tag. The pure rules and the summary are in `scripts/spend-answers.ts` (`npm run test:unit`).
 - Page menu and demo login: use `tests/support/menu.ts` (`openMenu`, `switchTo`, `expectSignedInAs`), never the header's words,
   so a spec passes against the old header and the new one. `@new-menu` tests (`menu-new.spec.ts`) need the new header
   and are left out by `playwright.config.ts` (only it; `NEW_MENU=1|0` overrides) until home-budget has it on `main`.
@@ -35,7 +39,8 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
   in order on one database, so keep them in one serial file.
 - CI (pull requests, pushes) runs Chromium only (`--project=desktop --project=phone --project=api`) with the browser
   download cached; the cache is saved only by pushes to main and manual runs. WebKit runs in a pull request that changes
-  `tests/`, the Playwright config or the package files here, or the web app in home-budget, and by hand; there is no
+  `tests/`, the Playwright config or the package files here, or the web app in home-budget, and by hand, and its iPhone project
+  runs the `@spend` tests in every pull request; there is no
   nightly run. Keep it lean.
 - WebKit isn't supported on every Linux distro: use `npm run test:docker` (image pinned in
   `.github/docker/playwright`, must match `@playwright/test`).

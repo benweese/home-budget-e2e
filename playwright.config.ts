@@ -13,7 +13,8 @@ import { defineConfig, devices } from "@playwright/test";
  *    starts itself from the spec (tests/support/local-api.ts), so a run of only the demo projects never builds it.
  *
  * CI (pull requests, pushes) runs the three Chromium projects: desktop, phone and api. WebKit (iphone, ipad)
- * runs in pull requests that change the tests or the web app, and by hand. All of it stays on this machine; nothing touches production.
+ * runs in pull requests that change the tests or the web app, and by hand; the iphone project also runs the @spend tests
+ * in every pull request. All of it stays on this machine; nothing touches production.
  */
 const APP_DIR = path.resolve(process.env.APP_DIR ?? "../home-budget");
 const PORT = Number(process.env.APP_PORT ?? 8787);
@@ -186,7 +187,10 @@ export default defineConfig({
 	// A broken build stops the run early in CI instead of timing out test after test (minutes cost money).
 	maxFailures: process.env.CI ? 10 : 0,
 	retries: 0,
-	reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["list"]],
+	// The spend reporter lists the spend answer warnings in the run summary (README "Spend answers"); it never fails a run.
+	reporter: process.env.CI
+		? [["github"], ["list"], ["html", { open: "never" }], ["./scripts/spend-answers-reporter.ts"]]
+		: [["list"], ["./scripts/spend-answers-reporter.ts"]],
 	globalSetup: "./tests/global-setup.ts",
 	use: { baseURL, trace: "retain-on-failure", colorScheme: "dark" },
 	projects: [
