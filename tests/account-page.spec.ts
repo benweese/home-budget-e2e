@@ -71,7 +71,10 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await openAs(page, "admin", "/account");
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const manage = page.getByRole("main").getByRole("region", { name: "Manage", exact: true });
-		await expect(manage.getByRole("link")).toHaveText([...MANAGE]);
+		// The Household setup row (its own spec) is left out of this list so the test holds with or without it.
+		await expect(manage.getByRole("link").filter({ hasNotText: /^Household setup$/ })).toHaveText([
+			...MANAGE,
+		]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
 		// The Report a problem row (everyone's, its own spec) is left out of this list so the test holds with or without it.
 		await expect(more.getByRole("link").filter({ hasNotText: "Report a problem" })).toHaveText([
