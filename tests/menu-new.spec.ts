@@ -202,14 +202,18 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
 		await expect(nav.getByRole("link")).toHaveCount(0);
 	});
 
-	test("#0089 Reconcile is in the Menu for the admin on a wide screen and on a phone", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await openAs(page, "admin", "/spend");
-		await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
-		await page.setViewportSize({ width: 390, height: 800 });
-		await openAs(page, "admin", "/spend");
-		await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
-	});
+	test(
+		"#0089 Reconcile is in the Menu for the admin on a wide screen and on a phone",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await openAs(page, "admin", "/spend");
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
+			await page.setViewportSize({ width: 390, height: 800 });
+			await openAs(page, "admin", "/spend");
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?", "Reconcile"] });
+		},
+	);
 
 	test("#0090 the login is one button that flips the person, keeps focus and says so", async ({ page }) => {
 		await openAs(page, "member", "/spend");
@@ -247,83 +251,101 @@ test.describe("the page menu and the login button", { tag: ["@new-menu", "@login
  * header's Menu button opens. Tagged `@sidebar`: playwright.config.ts leaves them out against an app without Sidebar.tsx.
  */
 test.describe("the sidebar", { tag: ["@sidebar", "@login"] }, () => {
-	test("#0182 on a wide screen the sidebar is always there: Daily, Manage and Bob for the admin, no Menu button", async ({
-		page,
-	}) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await openAs(page, "admin", "/spend");
-		const nav = switchPageNav(page);
-		await expect(menuButton(page)).toHaveCount(0);
-		await expect(groupSummaries(page)).toHaveText([/^Daily/, /^Manage/, /^Bob/]);
-		await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
-			"aria-current",
-			"page",
-		);
-		await expect(nav.getByRole("link", { name: "Ask Bob", exact: true })).toBeVisible();
-		await expect(nav.getByRole("link", { name: "Reconcile", exact: true })).toBeVisible();
-		// The avatar menu is at the foot of the sidebar, below the last page link.
-		const avatar = await accountMenu(page).locator("summary").boundingBox();
-		const last = await nav.getByRole("link", { name: "Ask Bob", exact: true }).boundingBox();
-		expect(avatar).not.toBeNull();
-		expect(last).not.toBeNull();
-		expect(avatar?.y ?? 0).toBeGreaterThan(last?.y ?? 0);
-	});
+	test(
+		"#0182 on a wide screen the sidebar is always there: Daily, Manage and Bob for the admin, no Menu button",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await openAs(page, "admin", "/spend");
+			const nav = switchPageNav(page);
+			await expect(menuButton(page)).toHaveCount(0);
+			await expect(groupSummaries(page)).toHaveText([/^Daily/, /^Manage/, /^Bob/]);
+			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
+				"aria-current",
+				"page",
+			);
+			await expect(nav.getByRole("link", { name: "Ask Bob", exact: true })).toBeVisible();
+			await expect(nav.getByRole("link", { name: "Reconcile", exact: true })).toBeVisible();
+			// The avatar menu is at the foot of the sidebar, below the last page link.
+			const avatar = await accountMenu(page).locator("summary").boundingBox();
+			const last = await nav.getByRole("link", { name: "Ask Bob", exact: true }).boundingBox();
+			expect(avatar).not.toBeNull();
+			expect(last).not.toBeNull();
+			expect(avatar?.y ?? 0).toBeGreaterThan(last?.y ?? 0);
+		},
+	);
 
-	test("#0183 a member has Daily and Bob but no Manage group, and no Reconcile", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await openAs(page, "member", "/spend");
-		const nav = switchPageNav(page);
-		await expect(groupSummaries(page)).toHaveText([/^Daily/, /^Bob/]);
-		await expect(groupSummary(page, "Manage")).toHaveCount(0);
-		await expect(nav.getByRole("link", { name: "Reconcile", exact: true })).toHaveCount(0);
-		await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-	});
+	test(
+		"#0183 a member has Daily and Bob but no Manage group, and no Reconcile",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await openAs(page, "member", "/spend");
+			const nav = switchPageNav(page);
+			await expect(groupSummaries(page)).toHaveText([/^Daily/, /^Bob/]);
+			await expect(groupSummary(page, "Manage")).toHaveCount(0);
+			await expect(nav.getByRole("link", { name: "Reconcile", exact: true })).toHaveCount(0);
+			await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+		},
+	);
 
-	test("#0184 a group folds and unfolds, and says which with its state", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await openAs(page, "admin", "/spend");
-		const nav = switchPageNav(page);
-		const manage = groupSummary(page, "Manage");
-		const aliases = nav.getByRole("link", { name: "Aliases", exact: true });
-		// First visit: every group is open.
-		expect(await isGroupOpen(page, "Manage")).toBe(true);
-		await expect(aliases).toBeVisible();
-		await manage.click();
-		await expect(aliases).toBeHidden();
-		expect(await isGroupOpen(page, "Manage")).toBe(false);
-		// The other groups are left as they were.
-		await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-		await manage.click();
-		await expect(aliases).toBeVisible();
-	});
+	test(
+		"#0184 a group folds and unfolds, and says which with its state",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await openAs(page, "admin", "/spend");
+			const nav = switchPageNav(page);
+			const manage = groupSummary(page, "Manage");
+			const aliases = nav.getByRole("link", { name: "Aliases", exact: true });
+			// First visit: every group is open.
+			expect(await isGroupOpen(page, "Manage")).toBe(true);
+			await expect(aliases).toBeVisible();
+			await manage.click();
+			await expect(aliases).toBeHidden();
+			expect(await isGroupOpen(page, "Manage")).toBe(false);
+			// The other groups are left as they were.
+			await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+			await manage.click();
+			await expect(aliases).toBeVisible();
+		},
+	);
 
-	test("#0185 a folded group stays folded after the page is reloaded", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await openAs(page, "admin", "/spend");
-		const nav = switchPageNav(page);
-		await groupSummary(page, "Manage").click();
-		await expect(nav.getByRole("link", { name: "Aliases", exact: true })).toBeHidden();
-		await page.reload();
-		await expect(groupSummaries(page).first()).toBeVisible();
-		expect(await isGroupOpen(page, "Manage")).toBe(false);
-		expect(await isGroupOpen(page, "Daily")).toBe(true);
-		await expect(nav.getByRole("link", { name: "Aliases", exact: true })).toBeHidden();
-	});
+	test(
+		"#0185 a folded group stays folded after the page is reloaded",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await openAs(page, "admin", "/spend");
+			const nav = switchPageNav(page);
+			await groupSummary(page, "Manage").click();
+			await expect(nav.getByRole("link", { name: "Aliases", exact: true })).toBeHidden();
+			await page.reload();
+			await expect(groupSummaries(page).first()).toBeVisible();
+			expect(await isGroupOpen(page, "Manage")).toBe(false);
+			expect(await isGroupOpen(page, "Daily")).toBe(true);
+			await expect(nav.getByRole("link", { name: "Aliases", exact: true })).toBeHidden();
+		},
+	);
 
-	test("#0186 each person has their own folded groups on this device", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await openAs(page, "admin", "/spend");
-		await groupSummary(page, "Bob").click();
-		expect(await isGroupOpen(page, "Bob")).toBe(false);
-		// The other person has not folded anything: Bob is open for them.
-		await switchTo(page, "Morticia");
-		await expect(groupSummary(page, "Bob")).toBeVisible();
-		expect(await isGroupOpen(page, "Bob")).toBe(true);
-		// And back: the first person's choice was kept.
-		await switchTo(page, "Gomez");
-		await expect(groupSummary(page, "Bob")).toBeVisible();
-		expect(await isGroupOpen(page, "Bob")).toBe(false);
-	});
+	test(
+		"#0186 each person has their own folded groups on this device",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await openAs(page, "admin", "/spend");
+			await groupSummary(page, "Bob").click();
+			expect(await isGroupOpen(page, "Bob")).toBe(false);
+			// The other person has not folded anything: Bob is open for them.
+			await switchTo(page, "Morticia");
+			await expect(groupSummary(page, "Bob")).toBeVisible();
+			expect(await isGroupOpen(page, "Bob")).toBe(true);
+			// And back: the first person's choice was kept.
+			await switchTo(page, "Gomez");
+			await expect(groupSummary(page, "Bob")).toBeVisible();
+			expect(await isGroupOpen(page, "Bob")).toBe(false);
+		},
+	);
 
 	test("#0187 on a phone the pages are behind the Menu button; its panel opens, takes focus and Escape gives it back", async ({
 		page,
@@ -387,23 +409,25 @@ test.describe("the sidebar", { tag: ["@sidebar", "@login"] }, () => {
 		expect(wide).toBe(false);
 	});
 
-	test("#0190 a folded group is remembered in the phone's panel too, and the member has no Manage there", async ({
-		page,
-	}) => {
-		await page.setViewportSize({ width: 390, height: 800 });
-		await openAs(page, "admin", "/spend");
-		await openMenuPanel(page);
-		await groupSummary(page, "Manage").click();
-		expect(await isGroupOpen(page, "Manage")).toBe(false);
-		await page.keyboard.press("Escape");
-		await expect(menuPanel(page)).toHaveCount(0);
-		await page.reload();
-		await openMenuPanel(page);
-		expect(await isGroupOpen(page, "Manage")).toBe(false);
-		await openAs(page, "member", "/spend");
-		await openMenuPanel(page);
-		await expect(groupSummary(page, "Manage")).toHaveCount(0);
-	});
+	test(
+		"#0190 a folded group is remembered in the phone's panel too, and the member has no Manage there",
+		{ tag: "@no-account-page" },
+		async ({ page }) => {
+			await page.setViewportSize({ width: 390, height: 800 });
+			await openAs(page, "admin", "/spend");
+			await openMenuPanel(page);
+			await groupSummary(page, "Manage").click();
+			expect(await isGroupOpen(page, "Manage")).toBe(false);
+			await page.keyboard.press("Escape");
+			await expect(menuPanel(page)).toHaveCount(0);
+			await page.reload();
+			await openMenuPanel(page);
+			expect(await isGroupOpen(page, "Manage")).toBe(false);
+			await openAs(page, "member", "/spend");
+			await openMenuPanel(page);
+			await expect(groupSummary(page, "Manage")).toHaveCount(0);
+		},
+	);
 
 	test("#0191 at large text the sidebar becomes the panel instead of squeezing the page", async ({
 		page,
