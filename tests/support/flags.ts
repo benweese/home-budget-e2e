@@ -88,3 +88,15 @@ export async function openFlagCount(nav: Locator): Promise<number> {
 	if (found === null) throw new Error("the Dashboard link has no count");
 	return Number(found[1]);
 }
+
+/**
+ * The Undo line after "Remind me in a week" for the flag with this title: "Reminded in a week: <title>. It comes back on Thu, Dec 10."
+ * The day is matched as a pattern (weekday, month, day), not a date, so the line is found whatever day the app counts from (the
+ * demo's fixed Thursday today, a build that follows the real date, a public demo).
+ */
+export function remindedLine(scope: Page | Locator, title: string): Locator {
+	return scope
+		.getByText(/^Reminded in a week: .+\. It comes back on [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}\.$/)
+		.filter({ hasText: title })
+		.first();
+}

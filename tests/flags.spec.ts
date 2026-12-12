@@ -10,12 +10,14 @@ import {
 	openFlagCount,
 	openFlags,
 	remindButtons,
+	remindedLine,
 	undoButton,
 } from "./support/flags";
 import { openMenu } from "./support/menu";
 import { openAs } from "./support/people";
 
-// The Addams demo: the seed's Thursday, Dec 3, is "today", so "Remind me in a week" says Thu, Dec 10.
+// The Addams demo has a fixed "today" (the seed's Thursday, Dec 3). The day a reminder comes back is matched as a pattern, never
+// as that date, so a build that follows the real date can't break these.
 
 test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	test(
@@ -41,9 +43,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 			const title = (await flagTitles(card).first().textContent()) ?? "";
 			await remindButtons(card).first().click();
 			await expect(flagTitles(card)).toHaveCount(before - 1);
-			await expect(
-				card.getByText(`Reminded in a week: ${title}. It comes back on Thu, Dec 10.`).first(),
-			).toBeVisible();
+			await expect(remindedLine(card, title)).toBeVisible();
 			await expect(undoButton(card).first()).toBeFocused();
 		},
 	);
@@ -113,9 +113,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 			await showDay(page, "2026-11-27", "Fri Nov 27");
 			await page.getByText("Flag: bigger than usual").click();
 			await remindButtons(page).click();
-			await expect(
-				page.getByText("Reminded in a week: Bigger than usual. It comes back on Thu, Dec 10.").first(),
-			).toBeVisible();
+			await expect(remindedLine(page, "Bigger than usual")).toBeVisible();
 		},
 	);
 
