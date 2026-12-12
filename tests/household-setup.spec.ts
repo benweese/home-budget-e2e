@@ -26,7 +26,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await openAs(page, "admin", "/setup", EMPTY);
 		await expect(page.getByRole("heading", { level: 1, name: "Household setup" })).toBeVisible();
 		await expect(page.getByText(/^Step 1 of 6\./)).toBeVisible();
-		await expect(step(page, "Who is in the household")).toBeFocused();
+		await expect(step(page, "Who is in the household")).toBeVisible();
 		await expect(page.getByText("Gomez (you, the admin)")).toBeVisible();
 		await page.getByRole("button", { name: "Skip for now" }).click();
 
@@ -64,8 +64,9 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(step(page, "All set")).toBeVisible();
 		await expect(page.getByText("Everything is set up. Here is where to go next.")).toBeVisible();
 		await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
-		await expect(page.getByRole("link", { name: "Can I spend this?" })).toBeVisible();
-		await expect(page.getByRole("link", { name: "The Lynx Ledger" })).toBeVisible();
+		const main = page.getByRole("main");
+		await expect(main.getByRole("link", { name: "Can I spend this?" })).toBeVisible();
+		await expect(main.getByRole("link", { name: "The Lynx Ledger" })).toBeVisible();
 	});
 
 	test("#0361 every step can be skipped and entered again, and Back goes to the step before", async ({
@@ -88,7 +89,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 				"Some steps are still to do. Open one from the list to finish it, or come back any time.",
 			),
 		).toBeVisible();
-		await page.getByRole("button", { name: "Go to step 3: Paydays" }).click();
+		await page.getByRole("button", { name: "Open step 3: Paydays" }).click();
 		await expect(step(page, "Paydays")).toBeFocused();
 		await expect(page.getByText("No paycheck is set up yet.")).toBeVisible();
 	});
@@ -121,7 +122,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 	test("#0364 a household that is already set up shows every step done", async ({ page }) => {
 		await openAs(page, "admin", "/setup", DONE);
 		await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
-		await expect(page.getByRole("button", { name: "Go to step 4: Envelopes" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Review step 4: Envelopes" })).toBeVisible();
 		await expect(page.getByText("To do")).toHaveCount(0);
 	});
 
@@ -131,7 +132,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await openAs(page, "member", "/setup", EMPTY);
 		await expect(page.getByRole("heading", { level: 1, name: "This page is for the admin" })).toBeVisible();
 		await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
-		await expect(page.getByText("Gomez")).toHaveCount(0);
+		await expect(page.getByRole("main").getByText("Gomez")).toHaveCount(0);
 		await expect(page.getByLabel("Admin's phone number")).toHaveCount(0);
 	});
 

@@ -122,7 +122,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			await page.getByRole("button", { name: "Skip for now" }).click();
 			await expect(page.getByRole("heading", { level: 2, name: "Paydays" })).toBeVisible();
 			await page.getByRole("button", { name: "Add this paycheck" }).click();
-			await expect(page.getByText("Enter an amount in dollars and cents, like 12.50.")).toBeVisible();
+			await expect(page.getByRole("link", { name: /^Enter an amount in dollars/ })).toBeVisible();
 			await expectNoA11yViolations(page);
 			for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Skip for now" }).click();
 			await expect(page.getByRole("heading", { level: 2, name: "All set" })).toBeVisible();
