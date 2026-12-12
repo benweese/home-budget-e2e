@@ -11,6 +11,7 @@ import {
 	openAvatarMenu,
 	openMenu,
 	openMenuPanel,
+	pageLink,
 	switchPageNav,
 	switchTo,
 } from "./support/menu";
@@ -285,7 +286,7 @@ test.describe("the sidebar", { tag: ["@sidebar", "@login"] }, () => {
 			await expect(groupSummaries(page)).toHaveText([/^Daily/, /^Bob/]);
 			await expect(groupSummary(page, "Manage")).toHaveCount(0);
 			await expect(nav.getByRole("link", { name: "Reconcile", exact: true })).toHaveCount(0);
-			await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+			await expect(pageLink(nav, "Dashboard")).toBeVisible();
 		},
 	);
 
@@ -305,7 +306,7 @@ test.describe("the sidebar", { tag: ["@sidebar", "@login"] }, () => {
 			await expect(aliases).toBeHidden();
 			expect(await isGroupOpen(page, "Manage")).toBe(false);
 			// The other groups are left as they were.
-			await expect(nav.getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+			await expect(pageLink(nav, "Dashboard")).toBeVisible();
 			await manage.click();
 			await expect(aliases).toBeVisible();
 		},

@@ -15,9 +15,12 @@ import { openAs } from "./support/people";
  * `@account-page`: playwright.config.ts leaves them out against an app without `SidebarFoot.tsx` (ACCOUNT_PAGE=1 runs them).
  * Locators go by role and name: the only class names used are the ones the tests in home-budget's own suite also hold.
  */
+// The Dashboard link may carry the count of open flags once the app has them ("Dashboard, 7 flags" for a screen reader, then the digits).
 const SIX = [
 	"Can I spend this?",
-	"Dashboard",
+	// A fixed pattern over the link's own text, never input.
+	// eslint-disable-next-line security/detect-unsafe-regex
+	/^Dashboard(, \d.*)?$/,
 	"The Lynx Ledger",
 	"Envelopes",
 	"Savings plans",
