@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { outWithWord } from "./support/money";
 import { expectAnswer, expectNoYes } from "./support/answers";
-import { check, NO_TAX, openAs, spendReady } from "./support/people";
+import { check, NO_TAX, openAs, openEnvelopes, spendReady } from "./support/people";
 
 test.describe("Partner's page", { tag: "@spend" }, () => {
 	test("#0020 shows next payday and the envelopes with what is left", async ({ page }) => {
 		await openAs(page, "member", "/spend");
 		await spendReady(page);
 		await expect(page.getByRole("region", { name: "Next payday" })).toContainText("Fri, Dec 4");
-		const envelopes = page.getByRole("region", { name: "Envelopes this week" });
+		const envelopes = await openEnvelopes(page);
 		await expect(envelopes).toContainText("Groceries");
 		await expect(envelopes).toContainText("$127.60 left");
 		await expect(envelopes).toContainText("of $245.00");
@@ -23,7 +23,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 			const yes = await expectAnswer(page, "yes");
 			// Check only answers: the envelope still shows the old number. That does not depend on the answer, so it is
 			// checked even after a warning.
-			await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$127.60 left");
+			await expect(await openEnvelopes(page)).toContainText("$127.60 left");
 			// Only a Yes carries the "left after this" line and the Add it plan: after a warning those two are skipped.
 			if (!yes) return;
 			await expect(page.getByText("Groceries: $115.10 left after this.")).toBeVisible();
@@ -36,7 +36,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
 		await page.getByRole("button", { name: "Add it" }).click();
 		await expect(page.getByText('Added $12.50 for "tea" on Thu, Dec 3 to Groceries.')).toBeVisible();
-		await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$115.10 left");
+		await expect(await openEnvelopes(page)).toContainText("$115.10 left");
 		await expect(page.getByRole("button", { name: "Add it" })).toHaveCount(0);
 	});
 
@@ -131,7 +131,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		{ tag: "@no-money-rule" },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend", "&mock=over");
-			await expect(page.getByRole("region", { name: "Envelopes this week" })).toContainText("$12.40 over");
+			await expect(await openEnvelopes(page)).toContainText("$12.40 over");
 		},
 	);
 
@@ -140,9 +140,65 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		{ tag: "@money-rule" },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend", "&mock=over");
-			const envelopes = page.getByRole("region", { name: "Envelopes this week" });
+			const envelopes = await openEnvelopes(page);
 			await expect(envelopes).toContainText(outWithWord("12.40", " left"));
 			await expect(envelopes).not.toContainText("$12.40 over");
+		},
+	);
+
+	test(
+		"#0274 on a phone the envelopes load folded behind one button with the Open total, and the button opens them",
+		{ tag: ["@spend-folded", "@iphone-only"] },
+		async ({ page }) => {
+			await openAs(page, "member", "/spend");
+			await spendReady(page);
+			const toggle = page.getByRole("button", { name: "Envelopes this week" });
+			await expect(toggle).toHaveAttribute("aria-expanded", "false");
+			await expect(page.getByText(/^Open \$[\d,]+\.\d\d/)).toBeVisible();
+			await expect(
+				page.getByRole("region", { name: "Envelopes this week" }).getByText("$127.60 left"),
+			).toBeHidden();
+			// The question and the next payday stay on screen above the fold.
+			await expect(page.getByLabel("Amount")).toBeVisible();
+			await expect(page.getByRole("region", { name: "Next payday" })).toBeVisible();
+			await toggle.click();
+			await expect(toggle).toHaveAttribute("aria-expanded", "true");
+			await expect(
+				page.getByRole("region", { name: "Envelopes this week" }).getByText("$127.60 left"),
+			).toBeVisible();
+			await toggle.click();
+			await expect(
+				page.getByRole("region", { name: "Envelopes this week" }).getByText("$127.60 left"),
+			).toBeHidden();
+		},
+	);
+
+	test(
+		"#0275 on a phone the answer names its envelope and what is left after this, with the envelopes still folded",
+		{ tag: ["@warning", "@spend-folded", "@iphone-only"] },
+		async ({ page }) => {
+			await openAs(page, "member", "/spend", NO_TAX);
+			await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });
+			const yes = await expectAnswer(page, "yes");
+			await expect(page.getByRole("button", { name: "Envelopes this week" })).toHaveAttribute(
+				"aria-expanded",
+				"false",
+			);
+			if (!yes) return;
+			await expect(page.getByText("Groceries: $115.10 left after this.")).toBeVisible();
+		},
+	);
+
+	test(
+		"#0276 on a wide screen the envelopes have no button and are always shown",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await openAs(page, "member", "/spend");
+			await spendReady(page);
+			await expect(page.getByRole("button", { name: "Envelopes this week" })).toHaveCount(0);
+			await expect(
+				page.getByRole("region", { name: "Envelopes this week" }).getByText("$127.60 left"),
+			).toBeVisible();
 		},
 	);
 });

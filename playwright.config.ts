@@ -202,6 +202,27 @@ function reportProblemOn(): boolean {
 }
 const reportProblemOff: RegExp[] = reportProblemOn() ? [] : [/@report-problem/];
 
+/**
+ * Tests tagged @spend-folded need home-budget's Can I spend this? page loading its envelopes folded on a phone (the older page
+ * starts them open). Decided from whether the page's source still passes `startOpen` to the cards (`SpendPage.tsx`); fails
+ * open (runs them) when the file is unreadable. SPEND_FOLDED=1|0 overrides. Delete the tag (and keep the tests) once the
+ * change is on home-budget's main.
+ */
+function spendFoldedOn(): boolean {
+	if (process.env.SPEND_FOLDED === "1") return true;
+	if (process.env.SPEND_FOLDED === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return !readFileSync(path.join(APP_DIR, "apps/web/src/pages/spend/SpendPage.tsx"), "utf8").includes(
+			"startOpen",
+		);
+	} catch {
+		return true;
+	}
+}
+const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -212,6 +233,7 @@ const off = [
 	...contrast7Off,
 	...salesTaxOff,
 	...reportProblemOff,
+	...spendFoldedOff,
 ];
 
 export default defineConfig({
