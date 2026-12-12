@@ -147,7 +147,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 	);
 
 	test(
-		"#0274 on a phone the envelopes load folded behind one button with the Open total, and the button opens them",
+		"#0290 on a phone the envelopes load folded behind one button with the Open total, and the button opens them",
 		{ tag: ["@spend-folded", "@iphone-only"] },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend");
@@ -174,7 +174,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 	);
 
 	test(
-		"#0275 on a phone the answer names its envelope and what is left after this, with the envelopes still folded",
+		"#0291 on a phone the answer names its envelope and what is left after this, with the envelopes still folded",
 		{ tag: ["@warning", "@spend-folded", "@iphone-only"] },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend", NO_TAX);
@@ -190,7 +190,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 	);
 
 	test(
-		"#0276 on a wide screen the envelopes have no button and are always shown",
+		"#0292 on a wide screen the envelopes have no button and are always shown",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend");
