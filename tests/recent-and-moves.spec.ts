@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { out } from "./support/money";
-import { check, NO_TAX, openAs, spendReady } from "./support/people";
+import { check, NO_TAX, openAs, openEnvelopes, spendReady } from "./support/people";
 
 const recent = (page: Page) => page.getByRole("region", { name: "Recently added" });
 const move = (page: Page) => page.getByRole("form", { name: "Move money" });
-const envelopes = (page: Page) => page.getByRole("region", { name: "Envelopes this week" });
+const envelopes = openEnvelopes;
 
 /** Check and Add it, ending with the row in Recently added. */
 async function addSocks(page: Page): Promise<void> {
@@ -48,14 +48,14 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 	}) => {
 		await openAs(page, "member", "/spend", NO_TAX);
 		await addSocks(page);
-		await expect(envelopes(page)).toContainText("$43.00 left");
+		await expect(await envelopes(page)).toContainText("$43.00 left");
 		await recent(page)
 			.getByRole("button", { name: /^Undo wool socks/ })
 			.click();
 		await expect(recent(page).getByText("Undone. The entry is archived, not deleted.")).toBeVisible();
 		await expect(recent(page).getByRole("listitem")).toHaveCount(0);
 		await expect(recent(page)).toContainText("Nothing added lately.");
-		await expect(envelopes(page)).toContainText("$58.00 left");
+		await expect(await envelopes(page)).toContainText("$58.00 left");
 	});
 
 	test("#0043 after Undo the keyboard lands on the message, since the button is gone", async ({ page }) => {
@@ -77,8 +77,8 @@ test.describe("Move money", { tag: "@move" }, () => {
 		await move(page).getByLabel("How much to move?").fill("10");
 		await move(page).getByRole("button", { name: "Move money" }).click();
 		await expect(move(page).getByText("Moved $10.00 from Groceries to Shopping.")).toBeVisible();
-		await expect(envelopes(page)).toContainText("$117.60 left");
-		await expect(envelopes(page)).toContainText("$68.00 left");
+		await expect(await envelopes(page)).toContainText("$117.60 left");
+		await expect(await envelopes(page)).toContainText("$68.00 left");
 	});
 
 	test("#0046 asking to move more than the envelope has is refused on the amount field", async ({ page }) => {
@@ -90,7 +90,7 @@ test.describe("Move money", { tag: "@move" }, () => {
 		await move(page).getByRole("button", { name: "Move money" }).click();
 		await expect(move(page).getByText("Groceries only has $127.60 left.")).toBeVisible();
 		await expect(move(page).getByText(/^Moved/)).toHaveCount(0);
-		await expect(envelopes(page)).toContainText("$127.60 left");
+		await expect(await envelopes(page)).toContainText("$127.60 left");
 	});
 
 	test("#0047 pressing Move money with nothing filled in says what is missing, field by field", async ({

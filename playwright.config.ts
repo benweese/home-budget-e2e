@@ -217,17 +217,54 @@ function reportProblemOn(): boolean {
 }
 const reportProblemOff: RegExp[] = reportProblemOn() ? [] : [/@report-problem/];
 
+/**
+ * Tests tagged @tab-bar need home-budget's bottom tab bar on a phone: five icon-only tabs in a "Pages" navigation (four links
+ * and the "Menu" button) fixed to the bottom of the screen, and no Menu button in the header. Decided from whether the app has
+ * `TabBar.tsx`; TAB_BAR=1|0 overrides. Delete the tag (and keep the tests) once the tab bar is on home-budget's main.
+ */
+function tabBarOn(): boolean {
+	if (process.env.TAB_BAR === "1") return true;
+	if (process.env.TAB_BAR === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/components/TabBar.tsx"));
+}
+const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
+
+/**
+ * Tests tagged @spend-folded need home-budget's Can I spend this? page loading its envelopes folded on a phone (the older page
+ * starts them open). Decided from whether the page's source still passes `startOpen` to the cards (`SpendPage.tsx`); fails
+ * open (runs them) when the file is unreadable. SPEND_FOLDED=1|0 overrides. Delete the tag (and keep the tests) once the
+ * change is on home-budget's main.
+ */
+function spendFoldedOn(): boolean {
+	if (process.env.SPEND_FOLDED === "1") return true;
+	if (process.env.SPEND_FOLDED === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return !readFileSync(path.join(APP_DIR, "apps/web/src/pages/spend/SpendPage.tsx"), "utf8").includes(
+			"startOpen",
+		);
+	} catch {
+		return true;
+	}
+}
+const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
 	...sidebarOff,
 	...accountPageOff,
+	...tabBarOff,
 	...unlockOff,
 	...moneyOff,
 	...contrast7Off,
 	...salesTaxOff,
 	...ledgerPlaceOff,
 	...reportProblemOff,
+	...spendFoldedOff,
 ];
 
 export default defineConfig({
