@@ -8,6 +8,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *  - the sidebar: a left sidebar from 74rem (page groups Daily / Manage / Bob that fold, the avatar menu at its foot), and
  *    on anything narrower (or at large text) a "Menu" button in the banner that opens the same sidebar as a panel (a modal
  *    dialog named "Menu"; its contents are not in the page until it is open);
+ *  - the bottom tab bar (home-budget's phone layout, ADR 0033): below the sidebar's width the header has no Menu button; five
+ *    icon-only tabs sit in a `<nav aria-label="Main">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
+ *    Ledger, Envelopes, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
+ *    wherever the app puts it (the banner, or the tab bar), so `openMenu` and the helpers built on it work with both;
  *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
  *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.
  *    `openAdminPage` and `expectAdminPages` work with this version and with the sidebar above (where the editors are
@@ -29,12 +33,25 @@ export function menuSummary(page: Page): Locator {
 		.filter({ hasText: /^\s*(Menu|Switch page)\s*$/ });
 }
 
-/** The sidebar's "Menu" button in the banner (a real button; it only exists where the sidebar is a panel). */
+/**
+ * The sidebar's "Menu" button: a real button that only exists where the sidebar is a panel. In the earlier apps it is in the
+ * banner; with the bottom tab bar it is the fifth tab of the "Main" navigation. Found by its name and `aria-haspopup`, so
+ * it is the same call for both (the panel's own button is "Close menu", never exactly "Menu").
+ */
 export function menuButton(page: Page): Locator {
 	return page
-		.getByRole("banner")
 		.getByRole("button", { name: "Menu", exact: true })
 		.and(page.locator("button[aria-haspopup='dialog']"));
+}
+
+/** The phone's bottom tab bar: the "Main" navigation (it only exists in an app with `TabBar.tsx`, below the sidebar's width). */
+export function tabBar(page: Page): Locator {
+	return page.getByRole("navigation", { name: "Main", exact: true });
+}
+
+/** The four page tabs of the bottom bar (links), without the Menu button. */
+export function tabLinks(page: Page): Locator {
+	return tabBar(page).getByRole("link");
 }
 
 /** The sidebar as a panel (a phone, a narrow window or large text): the modal dialog the Menu button opens. */
