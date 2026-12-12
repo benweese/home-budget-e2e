@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openMenu, switchPageNav } from "./support/menu";
+import { expectAdminPages, openAdminPage } from "./support/menu";
 import { openAs } from "./support/people";
 
 /** The wizard's step heading, "Name 2 of 4". */
@@ -16,22 +16,18 @@ async function openCleanup(page: Page, state: string): Promise<void> {
 }
 
 test.describe("Merchant cleanup wizard", { tag: "@cleanup" }, () => {
-	test("#0220 the admin finds Merchant cleanup in the menu, under Manage", async ({ page }) => {
+	test("#0220 the admin finds Merchant cleanup in the Manage list on the Account page", async ({ page }) => {
 		await openAs(page, "admin", "/spend");
-		const nav = await openMenu(page);
-		await nav.getByRole("link", { name: "Merchant cleanup", exact: true }).click();
+		await openAdminPage(page, "Merchant cleanup");
 		await expect(page.getByRole("heading", { level: 1, name: "Merchant cleanup" })).toBeVisible();
 		await expect(page).toHaveURL(/\/cleanup/);
 	});
 
-	test("#0221 the member has no Merchant cleanup in the menu, and the page says it is for the admin", async ({
+	test("#0221 the member is not offered Merchant cleanup, and the page says it is for the admin", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/spend");
-		await openMenu(page);
-		await expect(
-			switchPageNav(page).getByRole("link", { name: "Merchant cleanup", exact: true }),
-		).toHaveCount(0);
+		await expectAdminPages(page, { has: [], lacks: ["Merchant cleanup"] });
 		await openAs(page, "member", "/cleanup");
 		await expect(page.getByText("This page is for the admin")).toBeVisible();
 		await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
