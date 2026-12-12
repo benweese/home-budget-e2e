@@ -179,6 +179,8 @@ test.describe("the Lynx Ledger: a day and a place", { tag: ["@ledger", "@ledger-
 			const handle = page.getByRole("group", { name: /^Lurch Hardware, 1 of 2$/ }).locator(".ledger-grip");
 			const target = dayLines(page, "Tue Dec 1").first();
 			await dragHandle(page, handle, target);
+			// The drop has been handled once the held line is let go; only then is "nothing was said" a fact, not a head start.
+			await expect(page.locator(".ledger-entry--held")).toHaveCount(0);
 			await expect(dayLines(page, "Thu Dec 3")).toHaveCount(2);
 			await expect(announcement(page, /^Moved /)).toHaveCount(0);
 		},
