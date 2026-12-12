@@ -170,6 +170,22 @@ function salesTaxOn(): boolean {
 }
 const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
 
+/**
+ * Tests tagged @report-problem need home-budget's "Report a problem" page (the avatar menu's third item, a form that logs a
+ * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
+ * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
+ * from whether the app has `apps/web/src/pages/report/ReportPage.tsx`; REPORT_PROBLEM=1|0 overrides. Delete this and the
+ * tag once the page is on home-budget's main.
+ */
+function reportProblemOn(): boolean {
+	if (process.env.REPORT_PROBLEM === "1") return true;
+	if (process.env.REPORT_PROBLEM === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/report/ReportPage.tsx"));
+}
+const reportProblemOff: RegExp[] = reportProblemOn() ? [] : [/@report-problem/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -178,6 +194,7 @@ const off = [
 	...moneyOff,
 	...contrast7Off,
 	...salesTaxOff,
+	...reportProblemOff,
 ];
 
 export default defineConfig({
