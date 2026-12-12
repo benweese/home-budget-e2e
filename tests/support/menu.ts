@@ -182,7 +182,7 @@ export async function openAvatarMenu(page: Page): Promise<Locator> {
  * ", current section" on a page the Account page leads to). Absent from the older apps, where the name never ends so.
  */
 export function accountFootLink(page: Page): Locator {
-	return page.getByRole("link", { name: /\bAccount and settings(, current section)?$/ });
+	return page.getByRole("link", { name: /\bAccount and settings( ?, current section)?$/ });
 }
 
 /** The lists on the Account page (the admin's "Manage" editors, then "Settings and help"): named regions in the page's main area. */
