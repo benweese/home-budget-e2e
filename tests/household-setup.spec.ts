@@ -20,7 +20,7 @@ const step = (page: import("@playwright/test").Page, name: string) =>
 	page.getByRole("heading", { level: 2, name, exact: true });
 
 test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
-	test("#0360 a new household goes through every step to a summary that says everything is set up", async ({
+	test("#0360 a new household goes through every step to a summary that says the steps are done but settings are still missing", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/setup", EMPTY);
@@ -62,11 +62,17 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await page.getByRole("button", { name: "Save and next" }).click();
 
 		await expect(step(page, "All set")).toBeVisible();
-		await expect(page.getByText("Everything is set up. Here is where to go next.")).toBeVisible();
+		// A new database also lacks settings the wizard never asks for, so it does not say "Everything is set up".
+		await expect(
+			page.getByText(
+				"All five steps are done, but the app is not fully set up yet: some settings still need a value.",
+			),
+		).toBeVisible();
+		await expect(page.getByText(/other settings still need a value: /)).toBeVisible();
+		await expect(page.getByText("Everything is set up.", { exact: false })).toHaveCount(0);
 		await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
-		const main = page.getByRole("main");
-		await expect(main.getByRole("link", { name: "Can I spend this?" })).toBeVisible();
-		await expect(main.getByRole("link", { name: "The Lynx Ledger" })).toBeVisible();
+		// No link to another page here: the sidebar reaches them.
+		await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
 	});
 
 	test("#0361 every step can be skipped and entered again, and Back goes to the step before", async ({
@@ -119,11 +125,23 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.locator("body")).not.toContainText(PHONE);
 	});
 
-	test("#0364 a household that is already set up shows every step done", async ({ page }) => {
+	test("#0364 a household that is already set up shows every step done, and the last step says everything is set up", async ({
+		page,
+	}) => {
 		await openAs(page, "admin", "/setup", DONE);
 		await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
 		await expect(page.getByRole("button", { name: "Review step 4: Envelopes" })).toBeVisible();
 		await expect(page.getByText("To do")).toHaveCount(0);
+		await page.getByRole("button", { name: "Skip for now" }).click();
+		for (const name of ["Bank connection", "Paydays", "Envelopes", "Settings"]) {
+			await expect(step(page, name)).toBeVisible();
+			await page.getByRole("button", { name: /^(Next|Skip for now)$/ }).click();
+		}
+		await expect(step(page, "All set")).toBeVisible();
+		await expect(
+			page.getByText("Everything is set up. Use the menu to open Can I spend this? or the Lynx Ledger."),
+		).toBeVisible();
+		await expect(page.getByText(/still need a value/)).toHaveCount(0);
 	});
 
 	test("#0365 the Member is told the page is for the admin and sees none of the household", async ({
@@ -150,10 +168,9 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend", EMPTY);
-		const note = page.getByRole("status").filter({ hasText: "Finish setting up" });
-		await expect(note).toBeVisible();
-		await expect(note).toContainText("paydays and envelopes");
-		await note.getByRole("link", { name: "Open the setup steps" }).click();
+		await expect(page.getByText("Finish setting up")).toBeVisible();
+		await expect(page.getByText(/Still to do: paydays and envelopes/)).toBeVisible();
+		await page.getByRole("link", { name: "Open the setup steps" }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Household setup" })).toBeVisible();
 
 		await openAs(page, "admin", "/spend", DONE);
@@ -163,5 +180,23 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await openAs(page, "member", "/spend", EMPTY);
 		await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
 		await expect(page.getByText("Finish setting up")).toHaveCount(0);
+	});
+
+	test("#0369 Not now puts the Finish setting up note away for the tab, on the dashboard too", async ({
+		page,
+	}) => {
+		await openAs(page, "admin", "/spend", EMPTY);
+		await expect(page.getByText("Finish setting up")).toBeVisible();
+		await page.getByRole("button", { name: "Not now" }).click();
+		await expect(page.getByText("Finish setting up")).toHaveCount(0);
+		await expect(page.getByRole("main")).toBeFocused();
+		// The same tab, another page: it stays away.
+		await openAs(page, "admin", "/dashboard", EMPTY);
+		await expect(page.getByRole("main")).toBeVisible();
+		await expect(page.getByText("Finish setting up")).toHaveCount(0);
+		// A new tab starts again.
+		const fresh = await page.context().newPage();
+		await openAs(fresh, "admin", "/spend", EMPTY);
+		await expect(fresh.getByText("Finish setting up")).toBeVisible();
 	});
 });
