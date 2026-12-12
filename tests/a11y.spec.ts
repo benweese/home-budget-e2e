@@ -94,7 +94,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	}
 
 	test(
-		"#0210 no automated violations on Report a problem: the form, a sent report and the resting page",
+		"#0272 no automated violations on Report a problem: the form, a sent report and the resting page",
 		{ tag: "@report-problem" },
 		async ({ page }) => {
 			await page.goto("/report?as=member");

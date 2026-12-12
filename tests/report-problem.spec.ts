@@ -1,19 +1,27 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openAvatarMenu } from "./support/menu";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
- * "Report a problem": the avatar menu's item and the page it opens. The demo sends nothing anywhere: a good report is "logged"
+ * "Report a problem": its row on the Account page (the sidebar foot's link, then "Settings and help") and the page it opens. The demo sends nothing anywhere: a good report is "logged"
  * under a made-up number for the length of the visit, and `?bugreport=off|limit|fail` puts the page in its other states (the
  * Worker's own states, with a mocked GitHub, are home-budget's tests). No network is used.
  */
 const NOTE = "Don't type account numbers or amounts.";
 
-/** Opens the avatar menu and presses Report a problem, from `from` (so the page can be filled in from where the person was). */
+/** Opens the Account page from the sidebar's foot (on a phone, through the Menu panel) and returns its lists. */
+async function openAccountPage(page: Page): Promise<Locator> {
+	await openMenuPanel(page);
+	await accountFootLink(page).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+	return accountPageLists(page);
+}
+
+/** Opens the Account page and presses the Report a problem row, from `from` (so the page can be filled in from where the person was). */
 async function openReport(page: Page, who: Who, from = "/ledger", extra = ""): Promise<void> {
 	await openAs(page, who, from, extra);
-	const menu = await openAvatarMenu(page);
-	await menu.getByRole("link", { name: "Report a problem", exact: true }).click();
+	const lists = await openAccountPage(page);
+	await lists.getByRole("link", { name: "Report a problem", exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1, name: "Report a problem" })).toBeVisible();
 }
 
@@ -22,40 +30,57 @@ const words = (page: Page) => page.getByRole("textbox", { name: "What went wrong
 const status = (page: Page) => page.getByRole("region", { name: "Report a problem" }).getByRole("status");
 const send = (page: Page) => page.getByRole("button", { name: "Send report", exact: true });
 
-test.describe("report a problem", { tag: "@report-problem" }, () => {
-	test("#0198 the avatar menu holds Report a problem for both people, between Account and Settings", async ({
+test.describe("report a problem", { tag: ["@report-problem", "@account-page"] }, () => {
+	test("#0260 the Account page lists Report a problem under Settings and help for both people, after Settings for the admin", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend");
-		const adminMenu = await openAvatarMenu(page);
-		await expect(adminMenu.getByRole("link")).toHaveText(["Account", "Report a problem", "Settings"]);
+		const adminLists = await openAccountPage(page);
+		await expect(adminLists.getByRole("link")).toHaveText([
+			"Reconcile",
+			"Aliases",
+			"Cards",
+			"Tags",
+			"Recurring",
+			"Money movements",
+			"Settings",
+			"Report a problem",
+			"Help and emergency",
+		]);
 		await openAs(page, "member", "/spend");
-		const memberMenu = await openAvatarMenu(page);
-		await expect(memberMenu.getByRole("link")).toHaveText(["Account", "Report a problem"]);
+		const memberLists = await openAccountPage(page);
+		await expect(memberLists.getByRole("link")).toHaveText(["Report a problem", "Help and emergency"]);
+		await expect(
+			memberLists.getByRole("link", { name: "Report a problem", exact: true }),
+		).toHaveAccessibleDescription(/sent to be fixed/);
 	});
 
-	test("#0199 the page has a heading, the plain note, a labelled box and a Send button, and the menu closes", async ({
+	test("#0261 the row opens the page: a heading, the plain note, a labelled box and a Send button, and the foot says it is a current section", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/spend");
-		const menu = await openAvatarMenu(page);
-		await menu.getByRole("link", { name: "Report a problem", exact: true }).click();
+		const lists = await openAccountPage(page);
+		await lists.getByRole("link", { name: "Report a problem", exact: true }).click();
 		await expect(page).toHaveURL(/\/report/);
 		await expect(page.getByRole("heading", { level: 1, name: "Report a problem" })).toBeVisible();
 		await expect(page.getByText(NOTE).first()).toBeVisible();
 		await expect(words(page)).toBeVisible();
 		await expect(send(page)).toBeVisible();
 		await expect(page).toHaveTitle(/^Report a problem/);
+		// The Account page leads here, so the sidebar's foot marks it as the current section (not as the current page).
+		await openMenuPanel(page);
+		await expect(accountFootLink(page)).toHaveAccessibleName(/, current section$/);
+		await expect(accountFootLink(page)).not.toHaveAttribute("aria-current", "page");
 	});
 
-	test("#0200 the page is filled in from the page the person came from", async ({ page }) => {
+	test("#0262 the page is filled in from the page the person came from", async ({ page }) => {
 		await openReport(page, "member", "/ledger");
 		await expect(page.getByLabel("What page were you on? (optional)")).toHaveValue("/ledger");
 		await openReport(page, "admin", "/envelopes");
 		await expect(page.getByLabel("What page were you on? (optional)")).toHaveValue("/envelopes");
 	});
 
-	test("#0201 the box counts the characters left, in words, as it is typed in", async ({ page }) => {
+	test("#0263 the box counts the characters left, in words, as it is typed in", async ({ page }) => {
 		await openReport(page, "member");
 		await expect(page.getByText("1000 characters left.")).toBeVisible();
 		await words(page).fill("Hello");
@@ -64,7 +89,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 	});
 
 	for (const who of ["member", "admin"] as const) {
-		test(`#0202 ${who}: a report is sent and says the number it was logged under`, async ({ page }) => {
+		test(`#0264 ${who}: a report is sent and says the number it was logged under`, async ({ page }) => {
 			await openReport(page, who);
 			await words(page).fill("The Save button does nothing when I press it.");
 			await send(page).click();
@@ -80,7 +105,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		});
 	}
 
-	test("#0203 Send with nothing typed says so on the field and sends nothing", async ({ page }) => {
+	test("#0265 Send with nothing typed says so on the field and sends nothing", async ({ page }) => {
 		await openReport(page, "member");
 		await send(page).click();
 		await expect(page.getByText("Say what went wrong first.")).toBeVisible();
@@ -89,7 +114,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await expect(page.getByText("Report sent")).toHaveCount(0);
 	});
 
-	test("#0204 words that are only numbers and amounts are refused, and kept in the box", async ({ page }) => {
+	test("#0266 words that are only numbers and amounts are refused, and kept in the box", async ({ page }) => {
 		await openReport(page, "member");
 		await words(page).fill("$12.50 1234567");
 		await send(page).click();
@@ -97,7 +122,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await expect(words(page)).toHaveValue("$12.50 1234567");
 	});
 
-	test("#0205 the sixth report in a visit hits the hourly limit and says so", async ({ page }) => {
+	test("#0267 the sixth report in a visit hits the hourly limit and says so", async ({ page }) => {
 		await openReport(page, "member");
 		for (let i = 1; i <= 5; i += 1) {
 			await words(page).fill(`Problem number ${String(i)}`);
@@ -111,7 +136,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await expect(words(page)).toHaveValue("One too many");
 	});
 
-	test("#0206 when GitHub doesn't take it the page says so and keeps the words", async ({ page }) => {
+	test("#0268 when GitHub doesn't take it the page says so and keeps the words", async ({ page }) => {
 		await openReport(page, "member", "/ledger", "&bugreport=fail");
 		await words(page).fill("It broke");
 		await send(page).click();
@@ -119,7 +144,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await expect(words(page)).toHaveValue("It broke");
 	});
 
-	test("#0207 not set up: a resting note and no form", async ({ page }) => {
+	test("#0269 not set up: a resting note and no form", async ({ page }) => {
 		await openReport(page, "member", "/ledger", "&bugreport=off");
 		await expect(page.getByText("Reporting isn't set up yet")).toBeVisible();
 		await expect(words(page)).toHaveCount(0);
@@ -127,12 +152,12 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await expect(page.getByText(NOTE).first()).toBeVisible();
 	});
 
-	test("#0208 the demo says nothing is sent anywhere", async ({ page }) => {
+	test("#0270 the demo says nothing is sent anywhere", async ({ page }) => {
 		await openReport(page, "member");
 		await expect(page.getByText("This is the demo, so nothing is sent anywhere.")).toBeVisible();
 	});
 
-	test("#0209 the page works with the keyboard alone: type, Tab to Send, Enter", async ({ page }) => {
+	test("#0271 the page works with the keyboard alone: type, Tab to Send, Enter", async ({ page }) => {
 		// Opened by address, not through the menu: on a phone the closing menu panel moves focus to the page a moment later.
 		await openAs(page, "member", "/report");
 		await expect(page.getByRole("heading", { level: 1, name: "Report a problem" })).toBeVisible();
@@ -148,7 +173,7 @@ test.describe("report a problem", { tag: "@report-problem" }, () => {
 		await expect(status(page)).toContainText("Report sent");
 	});
 
-	test("#0211 a screen reader is told how many characters are left only near the limit, not on each key", async ({
+	test("#0273 a screen reader is told how many characters are left only near the limit, not on each key", async ({
 		page,
 	}) => {
 		await openReport(page, "member");

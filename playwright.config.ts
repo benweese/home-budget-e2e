@@ -187,7 +187,7 @@ function salesTaxOn(): boolean {
 const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
 
 /**
- * Tests tagged @report-problem need home-budget's "Report a problem" page (the avatar menu's third item, a form that logs a
+ * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
  * from whether the app has `apps/web/src/pages/report/ReportPage.tsx`; REPORT_PROBLEM=1|0 overrides. Delete this and the
