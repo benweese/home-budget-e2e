@@ -4,12 +4,12 @@ import { openAs } from "./support/people";
 
 /**
  * home-budget's phone layout: below the sidebar's width (74rem of the page's own text size) the header has no Menu button and
- * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Envelopes,
- * Ask Bob) and ONE button named "Menu" that opens the same panel. Tagged `@tab-bar`: playwright.config.ts leaves them out
+ * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Savings
+ * plans, Ask Bob) and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar). Tagged `@tab-bar`: playwright.config.ts leaves them out
  * against an app without `TabBar.tsx` (TAB_BAR=1 runs them). The phone and iPhone projects run the ones tagged `@iphone-only`;
  * the desktop project runs the one tagged `@desktop-only`. Locators go by role and name; the only class name used is the tab bar's.
  */
-const TABS = ["Can I spend this?", "The Lynx Ledger", "Envelopes", "Ask Bob"] as const;
+const TABS = ["Can I spend this?", "The Lynx Ledger", "Savings plans", "Ask Bob"] as const;
 
 /** How far the page scrolls sideways (0 when it does not). */
 async function sideways(page: Page): Promise<number> {
@@ -37,17 +37,22 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		}
 	});
 
-	test("#0275 the current page's tab is marked (aria-current), and so is the Menu while you are on a page the panel holds", async ({
+	test("#0275 the current page's tab is marked (aria-current), and so is the Menu while you are on a page the panel holds (Envelopes included)", async ({
 		page,
 	}) => {
-		await openAs(page, "admin", "/ledger");
-		await expect(tabBar(page).getByRole("link", { name: "The Lynx Ledger", exact: true })).toHaveAttribute(
-			"aria-current",
-			"page",
-		);
-		await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
-		await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
-		for (const path of ["/dashboard", "/plans", "/account"]) {
+		for (const [path, name] of [
+			["/ledger", "The Lynx Ledger"],
+			["/plans", "Savings plans"],
+		] as const) {
+			await openAs(page, "admin", path);
+			await expect(tabBar(page).getByRole("link", { name, exact: true })).toHaveAttribute(
+				"aria-current",
+				"page",
+			);
+			await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
+			await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
+		}
+		for (const path of ["/dashboard", "/envelopes", "/envelopes/groceries", "/account"]) {
 			await openAs(page, "admin", path);
 			await expect(menuButton(page)).toHaveAttribute("aria-current", "true");
 			await expect(menuButton(page)).toHaveAccessibleName("Menu");
@@ -55,13 +60,13 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		}
 	});
 
-	test("#0276 a tab opens its page and moves the mark; the Menu tab opens the panel with Dashboard and the Account link", async ({
+	test("#0276 a tab opens its page and moves the mark; the Menu tab opens the panel with Dashboard, Envelopes and the Account link", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/spend");
-		await tabBar(page).getByRole("link", { name: "Envelopes", exact: true }).click();
-		await expect(page.getByRole("heading", { level: 1, name: "Envelopes" })).toBeVisible();
-		await expect(tabBar(page).getByRole("link", { name: "Envelopes", exact: true })).toHaveAttribute(
+		await tabBar(page).getByRole("link", { name: "Savings plans", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Savings plans" })).toBeVisible();
+		await expect(tabBar(page).getByRole("link", { name: "Savings plans", exact: true })).toHaveAttribute(
 			"aria-current",
 			"page",
 		);
@@ -70,12 +75,30 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		await expect(menuPanel(page)).toBeVisible();
 		await expect(button).toHaveAttribute("aria-expanded", "true");
 		await expect(switchPageNav(page).getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
-		await expect(switchPageNav(page).getByRole("link", { name: "Savings plans", exact: true })).toBeVisible();
+		await expect(switchPageNav(page).getByRole("link", { name: "Envelopes", exact: true })).toBeVisible();
 		await expect(menuPanel(page).getByRole("link", { name: /Account and settings$/ })).toBeVisible();
 		// Escape closes it and focus goes back to the Menu tab.
 		await page.keyboard.press("Escape");
 		await expect(menuPanel(page)).toHaveCount(0);
 		await expect(button).toBeFocused();
+	});
+
+	test("#0283 Envelopes is not a tab on a phone but is in the Menu panel, and the Menu marks it as the current section", async ({
+		page,
+	}) => {
+		for (const who of ["admin", "member"] as const) {
+			await openAs(page, who, "/spend");
+			await expect(tabBar(page).getByRole("link", { name: "Envelopes" })).toHaveCount(0);
+			await menuButton(page).click();
+			await expect(menuPanel(page)).toBeVisible();
+			await switchPageNav(page).getByRole("link", { name: "Envelopes", exact: true }).click();
+			await expect(page.getByRole("heading", { level: 1, name: "Envelopes" })).toBeVisible();
+			// The panel closed with the pick; the Menu (not a tab) is where you are, and nothing else in the bar is marked.
+			await expect(tabBar(page).getByRole("link", { name: "Envelopes" })).toHaveCount(0);
+			await expect(menuButton(page)).toHaveAttribute("aria-current", "true");
+			await expect(menuButton(page)).toHaveAccessibleName("Menu");
+			await expect(tabBar(page).getByRole("link").and(page.locator("[aria-current]"))).toHaveCount(0);
+		}
 	});
 
 	test("#0277 every tab is at least 44px wide and 56px tall at 402px and at 320px, in one row", async ({

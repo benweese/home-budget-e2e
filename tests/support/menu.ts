@@ -10,7 +10,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    dialog named "Menu"; its contents are not in the page until it is open);
  *  - the bottom tab bar (home-budget's phone layout, ADR 0033): below the sidebar's width the header has no Menu button; five
  *    icon-only tabs sit in a `<nav aria-label="Pages">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
- *    Ledger, Envelopes, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
+ *    Ledger, Savings plans, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
  *    wherever the app puts it (the banner, or the tab bar), so `openMenu` and the helpers built on it work with both;
  *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
  *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.

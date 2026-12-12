@@ -44,7 +44,7 @@ Two kinds of test, two servers:
 | `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                                         |
 | `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel              |
 | `report-problem.spec.ts`   | `@report-problem`: the Account page's Report a problem row and page, its states (sent, blank, refused, limit, failed, not set up) |
-| `tab-bar.spec.ts`          | `@tab-bar`: the phone's bottom bar of five icon-only tabs (order, names, current mark, Menu, targets, no sideways scroll)         |
+| `tab-bar.spec.ts`          | `@tab-bar`: the phone's bottom bar (Savings plans a tab, Envelopes in the Menu; names, mark, targets, no sideways scroll)         |
 | `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                                          |
 | `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                                            |
 | `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                                     |
@@ -77,7 +77,7 @@ the app has one and unfold every group, so the specs that use them pass against 
 `playwright.config.ts` decides from whether the app has `apps/web/src/components/Sidebar.tsx` (`SIDEBAR=1|0` overrides). Once the
 sidebar is on home-budget's `main`, remove the `@sidebar` tag and delete the `@no-sidebar` tests and the old-header branches.
 
-The phone's bottom tab bar (below the sidebar's width the header has no Menu button; five icon-only tabs, the Menu being the fifth,
+The phone's bottom tab bar (below the sidebar's width the header has no Menu button; five icon-only tabs: Can I spend this?, The Lynx Ledger, Savings plans, Ask Bob, Menu,
 sit in a `Pages` navigation fixed to the bottom) is a fourth version. `menuButton` finds the Menu in the banner or the bar, so the
 helpers pass against both. Its tests are tagged `@tab-bar` (`tab-bar.spec.ts`, #0274 and up); `playwright.config.ts` decides from
 whether the app has `apps/web/src/components/TabBar.tsx` (`TAB_BAR=1|0` overrides). Once the bar is on home-budget's `main`,
