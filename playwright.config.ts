@@ -211,6 +211,22 @@ process.env.E2E_FLAG_ACTIONS = flagActions ? "1" : "0";
 const flagActionsOff: RegExp[] = flagActions ? [/@no-flag-actions/] : [/@flag-actions/];
 
 /**
+ * Tests tagged @look-later need home-budget's "Look at this later" group in the Edit transaction form (a hand-set mark that shows
+ * in the Flags card and under the line). Decided from whether the app has `apps/web/src/pages/flags/LookLater.tsx` (a missing
+ * app folder counts as the new app); LOOK_LATER=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function lookLaterOn(): boolean {
+	if (process.env.LOOK_LATER === "1") return true;
+	if (process.env.LOOK_LATER === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/flags/LookLater.tsx"));
+}
+const lookLaterOff: RegExp[] = lookLaterOn() ? [] : [/@look-later/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -272,6 +288,7 @@ const off = [
 	...contrast7Off,
 	...salesTaxOff,
 	...flagActionsOff,
+	...lookLaterOff,
 	...reportProblemOff,
 	...spendFoldedOff,
 ];

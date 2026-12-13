@@ -14,6 +14,15 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 	const form = (page: Page) => page.getByRole("heading", { level: 2, name: /^Edit transaction: / });
 	const removeButton = (page: Page) => page.getByRole("button", { name: "Remove this transaction" });
 	const save = (page: Page) => page.getByRole("button", { name: "Save changes" });
+	/**
+	 * The form's own status line. The "Look at this later" group (where the app has it) is a fieldset with a status line of
+	 * its own, so lines inside a fieldset are left out here: they are not the form's.
+	 */
+	const formStatus = (page: Page) =>
+		page
+			.getByRole("region", { name: /^Edit transaction/ })
+			.getByRole("status", { includeHidden: true })
+			.and(page.locator(":not(fieldset *)"));
 
 	test("#0111 pressing a transaction opens its form on the page with focus on Amount; Close puts it back", async ({
 		page,
@@ -254,9 +263,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await openLedger(page, "admin");
 		await lurch(page).click();
 		// Rendered once, under the heading, with no words yet (a region that arrives with its words is not announced).
-		const status = page
-			.getByRole("region", { name: /^Edit transaction/ })
-			.getByRole("status", { includeHidden: true });
+		const status = formStatus(page);
 		await expect(status).toHaveCount(1);
 		await expect(status).toBeEmpty();
 		await status.evaluate((node) => {
@@ -278,9 +285,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 	}) => {
 		await openLedger(page, "admin");
 		await lurch(page).click();
-		const status = page
-			.getByRole("region", { name: /^Edit transaction/ })
-			.getByRole("status", { includeHidden: true });
+		const status = formStatus(page);
 		await status.evaluate((node) => {
 			node.setAttribute("data-probe", "same-node");
 		});
@@ -427,7 +432,11 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 			await expect(page.getByRole("button", { name: "Remove this transaction" })).toHaveCount(0);
 			await expect(page.getByRole("checkbox", { name: "Private" })).toBeEnabled();
 			const form = page.getByRole("region", { name: "Graveside Grocer" });
-			await expect(form.getByRole("button")).toHaveText(["Save", "Close"]);
+			// The form's own buttons (the "Look at this later" group's is in a fieldset, and any line may be marked).
+			await expect(form.getByRole("button").and(page.locator(":not(fieldset *)"))).toHaveText([
+				"Save",
+				"Close",
+			]);
 		},
 	);
 });
