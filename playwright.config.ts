@@ -277,6 +277,20 @@ function spendFoldedOn(): boolean {
 }
 const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
 
+/**
+ * Tests tagged @subscription-audit need home-budget's subscriptions answer on Ask Bob and its "Subscriptions that went up" list on
+ * the Recurring page (core's `subscription-audit.ts`). Decided from whether the app has that file; SUBSCRIPTION_AUDIT=1|0
+ * overrides. Delete the tag (and keep the tests) once the audit is on home-budget's main.
+ */
+function subscriptionAuditOn(): boolean {
+	if (process.env.SUBSCRIPTION_AUDIT === "1") return true;
+	if (process.env.SUBSCRIPTION_AUDIT === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/subscription-audit.ts"));
+}
+const subscriptionAuditOff: RegExp[] = subscriptionAuditOn() ? [] : [/@subscription-audit/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -291,6 +305,7 @@ const off = [
 	...lookLaterOff,
 	...reportProblemOff,
 	...spendFoldedOff,
+	...subscriptionAuditOff,
 ];
 
 export default defineConfig({
