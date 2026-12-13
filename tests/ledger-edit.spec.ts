@@ -172,7 +172,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(removeButton(page)).toBeVisible();
 	});
 
-	test("#0117 a locked entry is read-only for a member: only Private is open, with its own Save and Undo", async ({
+	test("#0117 a locked entry is read-only for a member but for its note and Private, with their own Save and Undo", async ({
 		page,
 	}) => {
 		await openLedger(page, "member");
@@ -181,9 +181,10 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await entry(page, "Graveside Grocer", "$87.40").click();
 		await expect(page.getByRole("heading", { level: 2, name: "Graveside Grocer" })).toBeVisible();
 		await expect(page.getByText("Locked.", { exact: false }).first()).toBeVisible();
-		// No field to change, no note (it didn't need one), no envelope, no Remove.
+		// The amount, day and envelope are not fields, there is no Remove; the note is open on every locked line.
 		await expect(page.getByLabel("Amount")).toHaveCount(0);
-		await expect(page.getByLabel("What is it?")).toHaveCount(0);
+		await expect(page.getByLabel("Which day?")).toHaveCount(0);
+		await expect(page.getByLabel("What is it?")).toHaveValue("Graveside Grocer");
 		await expect(page.getByLabel("Which envelope?")).toHaveCount(0);
 		await expect(removeButton(page)).toHaveCount(0);
 		await page.getByRole("checkbox", { name: "Private" }).check();
@@ -196,7 +197,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(row).not.toContainText("Private");
 	});
 
-	test("#0118 the note is open for a member only on the entry that needed one, and stays open once it is filled in", async ({
+	test("#0118 a locked Venmo that needed a note asks for words, and its note stays open once it is filled in", async ({
 		page,
 	}) => {
 		await openLedger(page, "member");
@@ -213,10 +214,52 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(entryRow(page, "Venmo - birthday cake")).not.toContainText("Needs a note");
 		await entry(page, "Venmo - birthday cake").click();
 		await expect(page.getByLabel("What is it?")).toHaveValue("Venmo - birthday cake");
-		await expect(page.getByText("You can still fix the note if you got it wrong.")).toBeVisible();
-		// Another locked entry, which needed no note, has no note field.
+		await expect(page.getByText(/You can still fix the note if you got it wrong\./)).toBeVisible();
+	});
+
+	test("#0294 any locked line's note is open to a member: fixed with Save, the lock stays, #tags and a bare Venmo are refused", async ({
+		page,
+	}) => {
+		await openLedger(page, "member");
+		await showDay(page, "2026-12-01", "Tue Dec 1");
+		await entry(page, "Graveside Grocer", "$87.40").click();
+		const note = page.getByLabel("What is it?");
+		await expect(note).toHaveValue("Graveside Grocer");
+		await expect(page.getByText(/Its #tags stay as they are\./)).toBeVisible();
+		// A bare Venmo says nothing, and a new #tag is not the member's to add: nothing is saved.
+		await note.fill("Venmo");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText(/That still doesn't say what it was/)).toBeVisible();
+		await note.fill("Graveside Grocer #shopping");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(
+			page.getByText("A locked transaction's #tags can't change. Keep the tags as they are."),
+		).toBeVisible();
+		await note.fill("Graveside Grocer - birthday cake");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText("Saved. Graveside Grocer - birthday cake.")).toBeVisible();
+		// The same line, still locked, on the same day with the same amount, now with the new words.
+		await expect(entryRow(page, "Graveside Grocer - birthday cake", "$87.40")).toContainText("Locked.");
+		await page.getByRole("button", { name: "Undo saving Graveside Grocer" }).click();
+		await expect(page.getByText("Undone. Graveside Grocer is back as it was.")).toBeVisible();
+		await expect(entryRow(page, "Graveside Grocer", "$87.40")).toContainText("Locked.");
+	});
+
+	test("#0295 the admin fixes a second locked line's note, and someone else's Private line stays closed", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-11-30", "Mon Nov 30");
 		await entry(page, "Graveside Grocer", "$64.90").click();
+		await page.getByLabel("What is it?").fill("Graveside Grocer - candles");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText("Saved. Graveside Grocer - candles.")).toBeVisible();
+		await expect(entryRow(page, "Graveside Grocer - candles", "$64.90")).toContainText("Locked.");
+		// Morticia's own Private gift (Fri Dec 4) is hers: Gomez sees it as Private and has no note field.
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+		await entry(page, "Private transaction").click();
 		await expect(page.getByLabel("What is it?")).toHaveCount(0);
+		await expect(page.getByText(/Only Morticia can undo it\./)).toBeVisible();
 	});
 
 	test("#0137 a Planned charge offers Remove, asks first, and Undo brings it back", async ({ page }) => {
@@ -419,14 +462,14 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	);
 
 	test(
-		"#0173 a member reads who can unlock a locked line and has nothing to change but Private",
+		"#0173 a member reads who can unlock a locked line and has nothing to change but its note and Private",
 		{ tag: "@unlock" },
 		async ({ page }) => {
 			await openLocked(page, "member");
 			await expect(page.getByText("Only Gomez can unlock it.")).toBeVisible();
 			await expect(page.getByRole("button", { name: "Unlock this line" })).toHaveCount(0);
 			await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
-			await expect(page.getByLabel("What is it?")).toHaveCount(0);
+			await expect(page.getByLabel("What is it?")).toBeEditable();
 			await expect(page.getByLabel("Which envelope?")).toHaveCount(0);
 			await expect(page.getByLabel("Amount")).toHaveCount(0);
 			await expect(page.getByRole("button", { name: "Remove this transaction" })).toHaveCount(0);

@@ -30,7 +30,7 @@ export function announcement(page: Page, text: string | RegExp): Locator {
 }
 
 /**
- * One transaction's button: "Edit <name> ..." (or "View <name> ..." when it is locked, or Private and someone else's).
+ * One transaction's button: "Edit <name> ..." (or "View <name> ..." when it is Private and someone else's).
  * A wide screen shows five days and the same merchant can be on several, so `amount` ("$32.10") says which one. Its sign
  * is left off (a hyphen and a minus sign both find "$32.10"): the drawn minus is hidden from a screen reader, which hears
  * "Money out" instead, so the button's name has no sign to find.
