@@ -227,6 +227,22 @@ function lookLaterOn(): boolean {
 const lookLaterOff: RegExp[] = lookLaterOn() ? [] : [/@look-later/];
 
 /**
+ * Tests tagged @tag-chips need home-budget's tag chips under Ledger lines and its Tag totals dashboard card. Decided from whether the
+ * app has `apps/web/src/pages/ledger/TagChips.tsx` (a missing app folder counts as the new app); TAG_CHIPS=1|0 overrides. Delete the tag
+ * and this once the change is on home-budget's main.
+ */
+function tagChipsOn(): boolean {
+	if (process.env.TAG_CHIPS === "1") return true;
+	if (process.env.TAG_CHIPS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/ledger/TagChips.tsx"));
+}
+const tagChipsOff: RegExp[] = tagChipsOn() ? [] : [/@tag-chips/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -289,6 +305,7 @@ const off = [
 	...salesTaxOff,
 	...flagActionsOff,
 	...lookLaterOff,
+	...tagChipsOff,
 	...reportProblemOff,
 	...spendFoldedOff,
 ];
