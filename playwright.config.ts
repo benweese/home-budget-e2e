@@ -257,6 +257,27 @@ function tabBarOn(): boolean {
 const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
 
 /**
+ * Tests tagged @fund-goals need home-budget's fund goals: a "Set a goal" button on a fund and a status line on its row. Decided from
+ * whether the Envelopes page's words have "Set a goal"; fails open (runs them) when the file is unreadable. FUND_GOALS=1|0
+ * overrides. Delete the tag (and keep the tests) once fund goals are on home-budget's main.
+ */
+function fundGoalsOn(): boolean {
+	if (process.env.FUND_GOALS === "1") return true;
+	if (process.env.FUND_GOALS === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return readFileSync(
+			path.join(APP_DIR, "apps/web/src/pages/envelopes/envelopes-words.ts"),
+			"utf8",
+		).includes("Set a goal");
+	} catch {
+		return true;
+	}
+}
+const fundGoalsOff: RegExp[] = fundGoalsOn() ? [] : [/@fund-goals/];
+
+/**
  * Tests tagged @spend-folded need home-budget's Can I spend this? page loading its envelopes folded on a phone (the older page
  * starts them open). Decided from whether the page's source still passes `startOpen` to the cards (`SpendPage.tsx`); fails
  * open (runs them) when the file is unreadable. SPEND_FOLDED=1|0 overrides. Delete the tag (and keep the tests) once the
@@ -291,6 +312,7 @@ const off = [
 	...lookLaterOff,
 	...reportProblemOff,
 	...spendFoldedOff,
+	...fundGoalsOff,
 ];
 
 export default defineConfig({
