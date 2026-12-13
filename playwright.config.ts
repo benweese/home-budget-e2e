@@ -261,6 +261,20 @@ function spendFoldedOn(): boolean {
 }
 const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
 
+/**
+ * Tests tagged @avatar-picker need home-budget's avatar picker on the Account page (a colour and an icon, or an uploaded
+ * picture the page crops and shrinks). Decided from whether the app has `pages/account/shrink-picture.ts`; AVATAR_PICKER=1|0
+ * overrides. Delete the tag (and keep the tests) once the picker is on home-budget's main.
+ */
+function avatarPickerOn(): boolean {
+	if (process.env.AVATAR_PICKER === "1") return true;
+	if (process.env.AVATAR_PICKER === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/account/shrink-picture.ts"));
+}
+const avatarPickerOff: RegExp[] = avatarPickerOn() ? [] : [/@avatar-picker/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -274,6 +288,7 @@ const off = [
 	...flagActionsOff,
 	...reportProblemOff,
 	...spendFoldedOff,
+	...avatarPickerOff,
 ];
 
 export default defineConfig({
