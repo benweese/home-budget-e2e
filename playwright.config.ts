@@ -277,6 +277,22 @@ function spendFoldedOn(): boolean {
 }
 const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
 
+/**
+ * Tests tagged @bill-calendar need home-budget's Bill calendar page (`/bill-calendar`, a "Bill calendar" link in the sidebar's list
+ * and the phone's Menu panel: a month of bills, money in and each day's ending balance). Until it is on home-budget's `main` they
+ * are left out of runs against an app without it. Decided from whether the app has
+ * `apps/web/src/pages/bill-calendar/BillCalendarPage.tsx`; BILL_CALENDAR=1|0 overrides. Delete this and the tag once the page is
+ * on home-budget's main.
+ */
+function billCalendarOn(): boolean {
+	if (process.env.BILL_CALENDAR === "1") return true;
+	if (process.env.BILL_CALENDAR === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/bill-calendar/BillCalendarPage.tsx"));
+}
+const billCalendarOff: RegExp[] = billCalendarOn() ? [] : [/@bill-calendar/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -291,6 +307,7 @@ const off = [
 	...lookLaterOff,
 	...reportProblemOff,
 	...spendFoldedOff,
+	...billCalendarOff,
 ];
 
 export default defineConfig({

@@ -37,7 +37,8 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			await expect(nav.getByRole("link")).toHaveText([...SIX]);
+			// The Bill calendar link sits among them once the app has the page; it is checked in bill-calendar.spec.ts.
+			await expect(nav.getByRole("link").filter({ hasNotText: /^Bill calendar$/ })).toHaveText([...SIX]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
 				"aria-current",
 				"page",
