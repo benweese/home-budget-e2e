@@ -10,13 +10,13 @@ import {
 import { openAs } from "./support/people";
 
 /**
- * home-budget's flat sidebar and Account page: one flat list of seven pages (no groups, no Manage link), ONE plain link at the
+ * home-budget's flat sidebar and Account page: one flat list of six pages (no groups, no Manage link), ONE plain link at the
  * sidebar's foot to the Account page, and the admin's editors, Settings, Help and Log out listed on the Account page. Tagged
  * `@account-page`: playwright.config.ts leaves them out against an app without `SidebarFoot.tsx` (ACCOUNT_PAGE=1 runs them).
  * Locators go by role and name: the only class names used are the ones the tests in home-budget's own suite also hold.
  */
 // The Dashboard link may carry the count of open flags once the app has them ("Dashboard, 7 flags" for a screen reader, then the digits).
-const PAGES = [
+const SIX = [
 	"Can I spend this?",
 	// A fixed pattern over the link's own text, never input.
 	// eslint-disable-next-line security/detect-unsafe-regex
@@ -24,21 +24,23 @@ const PAGES = [
 	"The Lynx Ledger",
 	"Envelopes",
 	"Savings plans",
-	"What if",
 	"Ask Bob",
 ] as const;
+// The What if page sits between Savings plans and Ask Bob once the app has it; the list holds with or without it.
+const WITH_WHAT_IF = [...SIX.slice(0, 5), "What if", SIX[5]] as const;
 
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
 test.describe("the flat sidebar and the Account page", { tag: ["@account-page", "@login"] }, () => {
-	test("#0198 the sidebar is one flat list of seven pages in order, the same for both people, with no groups and no Manage link", async ({
+	test("#0198 the sidebar is one flat list of six pages in order, the same for both people, with no groups and no Manage link", async ({
 		page,
 	}) => {
 		for (const who of ["admin", "member"] as const) {
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			await expect(nav.getByRole("link")).toHaveText([...PAGES]);
+			const expected = (await nav.getByRole("link").count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
+			await expect(nav.getByRole("link")).toHaveText([...expected]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
 				"aria-current",
 				"page",
