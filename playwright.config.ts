@@ -227,6 +227,22 @@ function lookLaterOn(): boolean {
 const lookLaterOff: RegExp[] = lookLaterOn() ? [] : [/@look-later/];
 
 /**
+ * Tests tagged @plan-borrow need home-budget's "Plan a borrow" form on the Money movements page. Decided from whether the app has
+ * `apps/web/src/pages/money-movements/BorrowPlanner.tsx` (a missing app folder counts as the new app); PLAN_BORROW=1|0 overrides.
+ * Delete the tag and this once the change is on home-budget's main.
+ */
+function planBorrowOn(): boolean {
+	if (process.env.PLAN_BORROW === "1") return true;
+	if (process.env.PLAN_BORROW === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/money-movements/BorrowPlanner.tsx"));
+}
+const planBorrowOff: RegExp[] = planBorrowOn() ? [] : [/@plan-borrow/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -289,6 +305,7 @@ const off = [
 	...salesTaxOff,
 	...flagActionsOff,
 	...lookLaterOff,
+	...planBorrowOff,
 	...reportProblemOff,
 	...spendFoldedOff,
 ];
