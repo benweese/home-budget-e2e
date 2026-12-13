@@ -45,6 +45,7 @@ Two kinds of test, two servers:
 | `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel              |
 | `report-problem.spec.ts`   | `@report-problem`: the Account page's Report a problem row and page, its states (sent, blank, refused, limit, failed, not set up) |
 | `tab-bar.spec.ts`          | `@tab-bar`: the phone's bottom bar (Savings plans a tab, Envelopes in the Menu; names, mark, targets, no sideways scroll)         |
+| `undo-toast.spec.ts`       | `@undo-toast`: the Saved / Deleted notice with Undo (44px, no timer, "can't be undone" in words, clear of the tab bar)            |
 | `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                                          |
 | `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                                            |
 | `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                                     |

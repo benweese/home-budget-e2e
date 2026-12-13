@@ -257,6 +257,20 @@ function tabBarOn(): boolean {
 const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
 
 /**
+ * Tests tagged @undo-toast need home-budget's change notice (the "Saved. Undo" box after an edit or a delete). Decided from
+ * whether the app has `apps/web/src/toast/ToastHost.tsx`; UNDO_TOAST=1|0 overrides. Delete the tag (and keep the tests) once the
+ * notice is on home-budget's main.
+ */
+function undoToastOn(): boolean {
+	if (process.env.UNDO_TOAST === "1") return true;
+	if (process.env.UNDO_TOAST === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/toast/ToastHost.tsx"));
+}
+const undoToastOff: RegExp[] = undoToastOn() ? [] : [/@undo-toast/];
+
+/**
  * Tests tagged @spend-folded need home-budget's Can I spend this? page loading its envelopes folded on a phone (the older page
  * starts them open). Decided from whether the page's source still passes `startOpen` to the cards (`SpendPage.tsx`); fails
  * open (runs them) when the file is unreadable. SPEND_FOLDED=1|0 overrides. Delete the tag (and keep the tests) once the
@@ -291,6 +305,7 @@ const off = [
 	...lookLaterOff,
 	...reportProblemOff,
 	...spendFoldedOff,
+	...undoToastOff,
 ];
 
 export default defineConfig({
