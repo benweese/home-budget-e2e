@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openLedger } from "./support/ledger";
+import { openFlags } from "./support/flags";
 
 /**
  * "Update the recurring amount from now on?" after a planned date's amount changes on the Lynx Ledger. Tagged @ledger. Every
@@ -60,6 +61,32 @@ test.describe("the Lynx Ledger: update the recurring amount from now on?", { tag
 		await expect(question(page)).toHaveCount(0);
 		await expect(yes(page)).toHaveCount(0);
 	});
+
+	test(
+		"#0487 a price that went up asks the admin the same question, with Yes and No, just this time",
+		{ tag: "@price-up" },
+		async ({ page }) => {
+			const card = await openFlags(page, "admin");
+			const answers = card.getByRole("button", { name: /: The price went up/ });
+			await expect(answers.filter({ hasText: "Yes, update the recurring amount" })).toHaveCount(1);
+			await expect(answers.filter({ hasText: "No, just this time" })).toHaveCount(1);
+			await expect(answers.filter({ hasText: "Remind me in a week" })).toHaveCount(1);
+			const box = await answers.filter({ hasText: "Yes, update the recurring amount" }).boundingBox();
+			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+		},
+	);
+
+	test(
+		"#0488 the Member's price flag keeps the usual two answers",
+		{ tag: "@price-up" },
+		async ({ page }) => {
+			const card = await openFlags(page, "member");
+			const answers = card.getByRole("button", { name: /: The price went up/ });
+			await expect(answers.filter({ hasText: "It's fine" })).toHaveCount(1);
+			await expect(answers.filter({ hasText: "Remind me in a week" })).toHaveCount(1);
+			await expect(answers.filter({ hasText: "Yes, update the recurring amount" })).toHaveCount(0);
+		},
+	);
 
 	test(
 		"#0303 the question fits a phone at 320px wide with no sideways scroll",
