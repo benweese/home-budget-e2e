@@ -77,8 +77,9 @@ test.describe("Recurring items: subscriptions that went up", { tag: "@subscripti
 		await expect(rises.getByRole("listitem")).toHaveCount(1);
 		const text = (await rises.getByRole("listitem").innerText()).replace(/\s+/g, " ");
 		expect(text).toContain("Ghoulflix");
-		expect(text).toContain("−$12.99");
-		expect(text).toContain("−$15.99");
+		// Money out reads "−" and, for a screen reader, the word minus: "− minus $12.99".
+		expect(text).toMatch(/− (minus )?\$12\.99/);
+		expect(text).toMatch(/− (minus )?\$15\.99/);
 		expect(text).toContain("23% more, since Oct 1, 2026.");
 	});
 
