@@ -291,6 +291,29 @@ function priceUpOn(): boolean {
 const priceUpOff: RegExp[] = priceUpOn() ? [] : [/@price-up/];
 
 /**
+ * Tests tagged @ask-admin need home-budget's "Ask the admin to update it" (a Member's request on a price that went up, and the
+ * admin's "Morticia asked you" line). Decided from whether the app's flags wire has the ask (`flagAskBodySchema` in
+ * `packages/core/src/flags/wire.ts`; a missing app folder counts as the new app); ASK_ADMIN=1|0 overrides. Delete the tag and
+ * this once the change is on home-budget's main.
+ */
+function askAdminOn(): boolean {
+	if (process.env.ASK_ADMIN === "1") return true;
+	if (process.env.ASK_ADMIN === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	try {
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return readFileSync(path.join(APP_DIR, "packages/core/src/flags/wire.ts"), "utf8").includes(
+			"flagAskBodySchema",
+		);
+	} catch {
+		return false;
+	}
+}
+const askAdminOff: RegExp[] = askAdminOn() ? [] : [/@ask-admin/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -357,6 +380,7 @@ const off = [
 	...planBorrowOff,
 	...tagChipsOff,
 	...priceUpOff,
+	...askAdminOff,
 	...reportProblemOff,
 	...spendFoldedOff,
 ];
