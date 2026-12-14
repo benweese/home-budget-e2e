@@ -243,6 +243,22 @@ function lineNoteOn(): boolean {
 const lineNoteOff: RegExp[] = lineNoteOn() ? [] : [/@line-note/];
 
 /**
+ * Tests tagged @tag-chips need home-budget's tag chips under Ledger lines and its Tag totals dashboard card. Decided from whether the
+ * app has `apps/web/src/pages/ledger/TagChips.tsx` (a missing app folder counts as the new app); TAG_CHIPS=1|0 overrides. Delete the tag
+ * and this once the change is on home-budget's main.
+ */
+function tagChipsOn(): boolean {
+	if (process.env.TAG_CHIPS === "1") return true;
+	if (process.env.TAG_CHIPS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/ledger/TagChips.tsx"));
+}
+const tagChipsOff: RegExp[] = tagChipsOn() ? [] : [/@tag-chips/];
+
+/**
  * Tests tagged @plan-borrow need home-budget's "Plan a borrow" form on the Money movements page. Decided from whether the app has
  * `apps/web/src/pages/money-movements/BorrowPlanner.tsx` (a missing app folder counts as the new app); PLAN_BORROW=1|0 overrides.
  * Delete the tag and this once the change is on home-budget's main.
@@ -339,6 +355,7 @@ const off = [
 	...lookLaterOff,
 	...lineNoteOff,
 	...planBorrowOff,
+	...tagChipsOff,
 	...priceUpOff,
 	...reportProblemOff,
 	...spendFoldedOff,
