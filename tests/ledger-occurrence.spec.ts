@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openLedger } from "./support/ledger";
+import { openLedger, showDay } from "./support/ledger";
 
 /**
  * One planned date of a recurring item on the Lynx Ledger: "Edit this one", "Skip this one" and "Put it back". Tagged
@@ -9,12 +9,17 @@ import { openLedger } from "./support/ledger";
 test.describe("the Lynx Ledger: change or skip one planned date", { tag: "@ledger" }, () => {
 	/** The first planned line of a recurring item that is open to editing. */
 	const firstPlanned = (page: Page) => page.getByRole("button", { name: /^Edit this one: / }).first();
+	/** A phone shows one day, so go to Fri Dec 4, the first day of the demo's week with planned recurring lines. */
+	const openPlannedDay = async (page: Page, who: "admin" | "member" = "admin") => {
+		await openLedger(page, who);
+		await showDay(page, "2026-12-04", "Fri Dec 4");
+	};
 	const panelHeading = (page: Page) => page.getByRole("heading", { level: 2, name: /^Edit this one: / });
 
 	test("#0294 a planned recurring line opens a panel that says it changes only this date, with focus on Amount", async ({
 		page,
 	}) => {
-		await openLedger(page, "admin");
+		await openPlannedDay(page);
 		const line = firstPlanned(page);
 		await line.click();
 		await expect(panelHeading(page)).toBeVisible();
@@ -33,7 +38,7 @@ test.describe("the Lynx Ledger: change or skip one planned date", { tag: "@ledge
 	});
 
 	test("#0295 a wrong amount is said on its field and nothing is saved", async ({ page }) => {
-		await openLedger(page, "admin");
+		await openPlannedDay(page);
 		await firstPlanned(page).click();
 		await page.getByLabel("Amount").fill("0");
 		await page.getByRole("button", { name: "Save for this date only" }).click();
@@ -45,27 +50,27 @@ test.describe("the Lynx Ledger: change or skip one planned date", { tag: "@ledge
 	test("#0296 changing the amount for one date says what changed, and Put it back brings the schedule back", async ({
 		page,
 	}) => {
-		await openLedger(page, "admin");
+		await openPlannedDay(page);
 		await firstPlanned(page).click();
 		await page.getByLabel("Amount").fill("12.34");
 		await page.getByRole("button", { name: "Save for this date only" }).click();
 		await expect(
 			page
 				.getByRole("status")
-				.filter({ hasText: /this date only/i })
+				.filter({ hasText: /^Changed .* only\./ })
 				.first(),
 		).toBeVisible();
 		// The line now carries what the schedule said, so a person sees it was changed.
 		const changed = page.getByRole("button", { name: /^Edit this one: .*\$12\.34/ }).first();
 		await expect(changed).toBeVisible();
-		await expect(changed).toContainText(/Was /);
+		await expect(changed).toContainText(/Usually \$[\d,]+\.\d{2}\./);
 		await changed.click();
 		await page.getByRole("button", { name: "Put it back to the schedule" }).click();
 		await expect(page.getByRole("button", { name: /^Edit this one: .*\$12\.34/ })).toHaveCount(0);
 	});
 
 	test("#0297 Skip this one lists the date as skipped, and Put it back returns it", async ({ page }) => {
-		await openLedger(page, "admin");
+		await openPlannedDay(page);
 		const before = await page.getByRole("button", { name: /^Edit this one: / }).count();
 		await firstPlanned(page).click();
 		await page.getByRole("button", { name: "Skip this one" }).click();
@@ -79,7 +84,7 @@ test.describe("the Lynx Ledger: change or skip one planned date", { tag: "@ledge
 	});
 
 	test("#0298 the Member can change a planned date too", async ({ page }) => {
-		await openLedger(page, "member");
+		await openPlannedDay(page, "member");
 		await firstPlanned(page).click();
 		await page.getByRole("button", { name: "Skip this one" }).click();
 		await expect(page.getByRole("button", { name: /^Put it back: / }).first()).toBeVisible();
@@ -90,7 +95,7 @@ test.describe("the Lynx Ledger: change or skip one planned date", { tag: "@ledge
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await page.setViewportSize({ width: 320, height: 700 });
-			await openLedger(page, "admin");
+			await openPlannedDay(page);
 			await firstPlanned(page).click();
 			await expect(panelHeading(page)).toBeVisible();
 			const save = page.getByRole("button", { name: "Save for this date only" });
