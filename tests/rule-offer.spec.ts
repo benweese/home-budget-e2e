@@ -16,7 +16,7 @@ test.describe("the Lynx Ledger: always put it there?", { tag: "@ledger" }, () =>
 		await page.getByRole("button", { name: "Save changes" }).click();
 	}
 
-	test("#0294 the admin is asked, with the box off and focus on the question", async ({ page }) => {
+	test("#0498 the admin is asked, with the box off and focus on the question", async ({ page }) => {
 		await openLedger(page, "admin");
 		await moveToEatingOut(page);
 		await expect(offer(page)).toBeVisible();
@@ -27,7 +27,7 @@ test.describe("the Lynx Ledger: always put it there?", { tag: "@ledger" }, () =>
 		await expect(page.getByRole("button", { name: "Just this once" })).toBeVisible();
 	});
 
-	test("#0295 Just this once makes no rule and says so, and focus goes to the words", async ({ page }) => {
+	test("#0499 Just this once makes no rule and says so, and focus goes to the words", async ({ page }) => {
 		await openLedger(page, "admin");
 		await moveToEatingOut(page);
 		await page.getByRole("button", { name: "Just this once" }).click();
@@ -37,7 +37,7 @@ test.describe("the Lynx Ledger: always put it there?", { tag: "@ledger" }, () =>
 		await expect(said.locator("..")).toBeFocused();
 	});
 
-	test("#0296 Yes writes the rule and says what it did", async ({ page }) => {
+	test("#0500 Yes writes the rule and says what it did", async ({ page }) => {
 		await openLedger(page, "admin");
 		await moveToEatingOut(page);
 		await page.getByRole("button", { name: /^Yes, (always|change it)$/ }).click();
@@ -45,11 +45,42 @@ test.describe("the Lynx Ledger: always put it there?", { tag: "@ledger" }, () =>
 		await expect(page.getByText(/^Done\. .*Lurch Hardware.*Eating out\./)).toBeVisible();
 	});
 
-	test("#0297 a Member is asked nothing", async ({ page }) => {
+	test("#0501 a Member is asked nothing", async ({ page }) => {
 		await openLedger(page, "member");
 		await moveToEatingOut(page);
 		await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
 		await expect(offer(page)).toHaveCount(0);
 		await expect(page.getByRole("button", { name: "Just this once" })).toHaveCount(0);
+	});
+
+	test("#0502 ticking the box says how many earlier entries would change before Yes, and Yes still says what it did", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await moveToEatingOut(page);
+		await page.getByRole("checkbox", { name: "Also apply to earlier entries" }).check();
+		await expect(offer(page)).toContainText(/(No earlier entries|\d+ earlier entr(y|ies)) would change\./);
+		// Nothing is saved yet: the question is still there.
+		await expect(offer(page)).toBeVisible();
+		await page.getByRole("button", { name: /^Yes, (always|change it)$/ }).click();
+		await expect(offer(page)).toHaveCount(0);
+		await expect(page.getByText(/^Done\. .*Lurch Hardware.*Eating out\./)).toBeVisible();
+	});
+
+	test("#0503 the offer's polite live region is on the page before it has words, and the words go into the same node", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await moveToEatingOut(page);
+		const live = page.locator(".rule-offer-status");
+		await expect(live).toHaveAttribute("aria-live", "polite");
+		await expect(live).not.toHaveAttribute("role", /.+/);
+		await expect(live).toBeEmpty();
+		await live.evaluate((node) => {
+			node.setAttribute("data-probe", "same-node");
+		});
+		await page.getByRole("button", { name: "Just this once" }).click();
+		await expect(live).toContainText("Okay, just this once. No rule for Lurch Hardware.");
+		await expect(live).toHaveAttribute("data-probe", "same-node");
 	});
 });
