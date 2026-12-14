@@ -30,7 +30,8 @@ test.describe("the price went up flag", { tag: ["@flags", "@price-up"] }, () => 
 	test("#0462 It's fine hides it with an Undo, and Undo brings it back", async ({ page }) => {
 		const card = await openFlags(page);
 		await expect(gazette(card)).toBeVisible();
-		await card.getByRole("button", { name: /^It's fine: The price went up/ }).click();
+		// The admin's "It's fine" reads "No, just this time" once the app asks to update the recurring amount.
+		await card.getByRole("button", { name: /^(It's fine|No, just this time): The price went up/ }).click();
 		await expect(card.getByRole("heading", { level: 3, name: GAZETTE })).toHaveCount(0);
 		await undoButton(card).first().click();
 		await expect(card.getByRole("heading", { level: 3, name: GAZETTE })).toBeVisible();
