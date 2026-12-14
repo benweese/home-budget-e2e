@@ -243,6 +243,22 @@ function tagChipsOn(): boolean {
 const tagChipsOff: RegExp[] = tagChipsOn() ? [] : [/@tag-chips/];
 
 /**
+ * Tests tagged @price-up need home-budget's "The price went up" flag (a Recurring subscription or fixed bill whose newest posted
+ * charge rose against the one before it). Decided from whether the app has `packages/core/src/flags/price-up.ts` (a missing app
+ * folder counts as the new app); PRICE_UP=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function priceUpOn(): boolean {
+	if (process.env.PRICE_UP === "1") return true;
+	if (process.env.PRICE_UP === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/flags/price-up.ts"));
+}
+const priceUpOff: RegExp[] = priceUpOn() ? [] : [/@price-up/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -306,6 +322,7 @@ const off = [
 	...flagActionsOff,
 	...lookLaterOff,
 	...tagChipsOff,
+	...priceUpOff,
 	...reportProblemOff,
 	...spendFoldedOff,
 ];
