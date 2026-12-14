@@ -277,6 +277,20 @@ function spendFoldedOn(): boolean {
 }
 const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
 
+/**
+ * Tests tagged @low-balance need home-budget's low-balance alert floor in the Settings editor (an optional money setting in the Money
+ * section, and the `?settings=floor` demo switch). Decided from whether the app has the alert's job (`low-balance.ts`);
+ * LOW_BALANCE=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function lowBalanceOn(): boolean {
+	if (process.env.LOW_BALANCE === "1") return true;
+	if (process.env.LOW_BALANCE === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/worker/src/jobs/low-balance.ts"));
+}
+const lowBalanceOff: RegExp[] = lowBalanceOn() ? [] : [/@low-balance/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -291,6 +305,7 @@ const off = [
 	...lookLaterOff,
 	...reportProblemOff,
 	...spendFoldedOff,
+	...lowBalanceOff,
 ];
 
 export default defineConfig({
