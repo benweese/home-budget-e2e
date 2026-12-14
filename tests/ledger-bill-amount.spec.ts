@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openLedger } from "./support/ledger";
+import { openLedger, showDay } from "./support/ledger";
 import { openFlags } from "./support/flags";
 
 /**
@@ -16,6 +16,8 @@ test.describe("the Lynx Ledger: update the recurring amount from now on?", { tag
 	const no = (page: Page) => page.getByRole("button", { name: "No, just this time" });
 
 	async function saveNewAmount(page: Page): Promise<void> {
+		// A phone shows one day: go to Fri Dec 4, the first day of the demo's week with planned recurring lines.
+		await showDay(page, "2026-12-04", "Fri Dec 4");
 		await firstBill(page).click();
 		await page.getByLabel("Amount").fill("987.65");
 		await page.getByRole("button", { name: /^(Save for this date only|Set this month's amount)$/ }).click();
