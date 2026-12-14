@@ -227,6 +227,22 @@ function lookLaterOn(): boolean {
 const lookLaterOff: RegExp[] = lookLaterOn() ? [] : [/@look-later/];
 
 /**
+ * Tests tagged @line-note need home-budget's "Note on this transaction" group in the Edit transaction form (a person's own note on
+ * any Ledger line, kept apart from the line's name). Decided from whether the app has `apps/web/src/pages/ledger/LineNote.tsx` (a
+ * missing app folder counts as the new app); LINE_NOTE=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function lineNoteOn(): boolean {
+	if (process.env.LINE_NOTE === "1") return true;
+	if (process.env.LINE_NOTE === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/ledger/LineNote.tsx"));
+}
+const lineNoteOff: RegExp[] = lineNoteOn() ? [] : [/@line-note/];
+
+/**
  * Tests tagged @plan-borrow need home-budget's "Plan a borrow" form on the Money movements page. Decided from whether the app has
  * `apps/web/src/pages/money-movements/BorrowPlanner.tsx` (a missing app folder counts as the new app); PLAN_BORROW=1|0 overrides.
  * Delete the tag and this once the change is on home-budget's main.
@@ -321,6 +337,7 @@ const off = [
 	...salesTaxOff,
 	...flagActionsOff,
 	...lookLaterOff,
+	...lineNoteOff,
 	...planBorrowOff,
 	...priceUpOff,
 	...reportProblemOff,
