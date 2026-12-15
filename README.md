@@ -89,6 +89,11 @@ The tests tagged `@unlock` (the admin's "Unlock this line" and fix of a locked l
 "Only Gomez can unlock it.") are left out by `playwright.config.ts` for an app whose `EditTransaction.tsx` has no unlock step
 (`UNLOCK=1|0` overrides). Remove the tag and that check once home-budget's `main` has it.
 
+The tests tagged `@bill-calendar` (`bill-calendar.spec.ts` and the Bill calendar check in `a11y.spec.ts`: the month's bills, money in and
+lowest day, Next and Previous, the 90-day forecast limit, 44px buttons, 320px at 300% text) are left out by `playwright.config.ts` for an
+app without `apps/web/src/pages/bill-calendar/BillCalendarPage.tsx` (`BILL_CALENDAR=1|0` overrides). Remove the tag and that check once
+home-budget's `main` has the page.
+
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
 Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`
 for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals
