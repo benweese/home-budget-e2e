@@ -49,7 +49,8 @@ test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 	}
 
 	test("#0627 with no subscriptions Bob says so, in plain words", async ({ page }) => {
-		await openAs(page, "member", "/bob");
+		// The demo's own list has one subscription (the Gargoyle Gazette), so this asks for the empty Recurring list.
+		await openAs(page, "member", "/bob", "&recurring=empty");
 		await page.getByRole("button", { name: "What subscriptions do we pay for?" }).click();
 		await expect(
 			page.getByRole("log").getByText("No subscriptions are running.", { exact: true }),
