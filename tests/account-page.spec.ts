@@ -26,6 +26,8 @@ const SIX = [
 	"Savings plans",
 	"Ask Bob",
 ] as const;
+// The What if page sits between Savings plans and Ask Bob once the app has it; the list holds with or without it.
+const WITH_WHAT_IF = [...SIX.slice(0, 5), "What if", SIX[5]] as const;
 
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
@@ -37,7 +39,8 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			await expect(nav.getByRole("link")).toHaveText([...SIX]);
+			const expected = (await nav.getByRole("link").count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
+			await expect(nav.getByRole("link")).toHaveText([...expected]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
 				"aria-current",
 				"page",
@@ -76,11 +79,10 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		const manage = page.getByRole("main").getByRole("region", { name: "Manage", exact: true });
 		await expect(manage.getByRole("link")).toHaveText([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
-		// The Report a problem row (everyone's, its own spec) is left out of this list so the test holds with or without it.
-		await expect(more.getByRole("link").filter({ hasNotText: "Report a problem" })).toHaveText([
-			"Settings",
-			"Help and emergency",
-		]);
+		// The Report a problem and Year in review rows (everyone's, each its own spec) are left out of this list so the test holds with or without them.
+		await expect(more.getByRole("link").filter({ hasNotText: /Report a problem|Year in review/ })).toHaveText(
+			["Settings", "Help and emergency"],
+		);
 		await manage.getByRole("link", { name: "Aliases", exact: true }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Aliases" })).toBeVisible();
 		// On an editor the foot link says "current section" and is not the current page.
@@ -94,7 +96,9 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const main = page.getByRole("main");
 		await expect(
-			accountPageLists(page).getByRole("link").filter({ hasNotText: "Report a problem" }),
+			accountPageLists(page)
+				.getByRole("link")
+				.filter({ hasNotText: /Report a problem|Year in review/ }),
 		).toHaveText(["Help and emergency"]);
 		await expect(main.getByRole("region", { name: "Manage", exact: true })).toHaveCount(0);
 		for (const name of ["Settings", ...MANAGE])
