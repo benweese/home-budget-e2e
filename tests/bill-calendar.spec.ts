@@ -38,24 +38,26 @@ test.describe("the Bill calendar", { tag: "@bill-calendar" }, () => {
 		page,
 	}) => {
 		for (const who of PEOPLE) {
-			await openAs(page, who, "/bill-calendar");
-			await expect(month(page, "December 2026")).toBeVisible();
-			const card = page.getByRole("region", { name: "December 2026" });
-			await expect(card).toContainText("11 bills");
-			await expect(card).toContainText("$2,596.50");
-			await expect(card).toContainText("$10,750.00");
-			await expect(card).toContainText("Thu, Dec 3");
-			// Friday, Dec 4: a bill out and a paycheck in, with the balance at the end of the day.
-			const day = page
-				.getByRole("cell", { name: /Fri, Dec 4/ })
-				.or(page.getByRole("listitem").filter({ hasText: "Fri, Dec 4" }));
-			await expect(day.first()).toContainText("Mortgage set-aside");
-			await expect(day.first()).toContainText("Money out");
-			await expect(day.first()).toContainText("Gomez's dividends");
-			await expect(day.first()).toContainText("Money in");
-			await expect(day.first()).toContainText("Ends the day at");
-			// Today is marked in words.
-			await expect(page.locator("[aria-current='date']")).toContainText("Today");
+			await test.step(`as ${who}`, async () => {
+				await openAs(page, who, "/bill-calendar");
+				await expect(month(page, "December 2026")).toBeVisible();
+				const card = page.getByRole("region", { name: "December 2026" });
+				await expect(card).toContainText("11 bills");
+				await expect(card).toContainText("$2,596.50");
+				await expect(card).toContainText("$10,750.00");
+				await expect(card).toContainText("Thu, Dec 3");
+				// Friday, Dec 4: a bill out and a paycheck in, with the balance at the end of the day.
+				const day = page
+					.getByRole("cell", { name: /Fri, Dec 4/ })
+					.or(page.getByRole("listitem").filter({ hasText: "Fri, Dec 4" }));
+				await expect(day.first()).toContainText("Mortgage set-aside");
+				await expect(day.first()).toContainText("Money out");
+				await expect(day.first()).toContainText("Gomez's dividends");
+				await expect(day.first()).toContainText("Money in");
+				await expect(day.first()).toContainText("Ends the day at");
+				// Today is marked in words.
+				await expect(page.locator("[aria-current='date']")).toContainText("Today");
+			});
 		}
 	});
 
