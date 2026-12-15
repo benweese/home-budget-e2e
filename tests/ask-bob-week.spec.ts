@@ -20,7 +20,7 @@ const WHO: readonly { who: Who; name: string }[] = [
 
 test.describe("Ask Bob: the week ahead", { tag: "@week-ahead" }, () => {
 	for (const { who, name } of WHO) {
-		test(`#0294 the suggested question answers ${name} with the week's bills and lowest balance`, async ({
+		test(`#0493 the suggested question answers ${name} with the week's bills and lowest balance`, async ({
 			page,
 		}) => {
 			await openAs(page, who, "/bob");
@@ -30,7 +30,7 @@ test.describe("Ask Bob: the week ahead", { tag: "@week-ahead" }, () => {
 			for (const line of BILL_LINES) await expect(answer.getByText(line, { exact: true })).toBeVisible();
 		});
 
-		test(`#0295 typing "any bills this week?" gives ${name} the same answer`, async ({ page }) => {
+		test(`#0494 typing "any bills this week?" gives ${name} the same answer`, async ({ page }) => {
 			await openAs(page, who, "/bob");
 			await page.getByRole("textbox", { name: "Your question" }).fill("any bills this week?");
 			await page.getByRole("button", { name: "Ask Bob", exact: true }).click();
@@ -40,7 +40,7 @@ test.describe("Ask Bob: the week ahead", { tag: "@week-ahead" }, () => {
 		});
 	}
 
-	test("#0296 the question is offered as a button of at least 44 pixels", async ({ page }) => {
+	test("#0495 the question is offered as a button of at least 44 pixels", async ({ page }) => {
 		await openAs(page, "member", "/bob");
 		const chip = page.getByRole("button", { name: "What's coming up this week?" });
 		await expect(chip).toBeVisible();
