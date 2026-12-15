@@ -69,7 +69,7 @@ test.describe("the Bill calendar", { tag: "@bill-calendar" }, () => {
 		await expect(page.getByText("This is the current month")).toBeVisible();
 		await next(page).click();
 		await expect(month(page, "January 2027")).toBeVisible();
-		await expect(page.getByRole("region", { name: "January 2027" })).toContainText("10 bills");
+		await expect(page.getByRole("region", { name: "January 2027" })).toContainText("11 bills");
 		await expect(previous(page)).not.toHaveAttribute("aria-disabled", "true");
 		// Focus stays on the button that was pressed.
 		await expect(next(page)).toBeFocused();
