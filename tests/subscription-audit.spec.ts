@@ -25,7 +25,7 @@ const WHO: readonly { who: Who; name: string }[] = [
 
 test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 	for (const { who, name } of WHO) {
-		test(`#0297 the suggested question answers ${name} with the cost, each subscription and what went up`, async ({
+		test(`#0625 the suggested question answers ${name} with the cost, each subscription and what went up`, async ({
 			page,
 		}) => {
 			await openAs(page, who, "/bob", SUBS);
@@ -37,7 +37,7 @@ test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 		});
 
 		for (const wording of ["how much do we spend on subscriptions", "Did any subscription go up?"]) {
-			test(`#0298 typing "${wording}" gives ${name} the same answer`, async ({ page }) => {
+			test(`#0626 typing "${wording}" gives ${name} the same answer`, async ({ page }) => {
 				await openAs(page, who, "/bob", SUBS);
 				await page.getByRole("textbox", { name: "Your question" }).fill(wording);
 				await page.getByRole("button", { name: "Ask Bob", exact: true }).click();
@@ -48,7 +48,7 @@ test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 		}
 	}
 
-	test("#0299 with no subscriptions Bob says so, in plain words", async ({ page }) => {
+	test("#0627 with no subscriptions Bob says so, in plain words", async ({ page }) => {
 		await openAs(page, "member", "/bob");
 		await page.getByRole("button", { name: "What subscriptions do we pay for?" }).click();
 		await expect(
@@ -56,7 +56,7 @@ test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 		).toBeVisible();
 	});
 
-	test("#0300 the question is offered as a button of at least 44 pixels", async ({ page }) => {
+	test("#0628 the question is offered as a button of at least 44 pixels", async ({ page }) => {
 		await openAs(page, "member", "/bob");
 		const chip = page.getByRole("button", { name: "What subscriptions do we pay for?" });
 		await expect(chip).toBeVisible();
@@ -66,7 +66,7 @@ test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 });
 
 test.describe("Recurring items: subscriptions that went up", { tag: "@subscription-audit" }, () => {
-	test("#0301 the list names the subscription that went up, with the old and new amount, the rise and the day", async ({
+	test("#0629 the list names the subscription that went up, with the old and new amount, the rise and the day", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/recurring", SUBS);
@@ -83,7 +83,7 @@ test.describe("Recurring items: subscriptions that went up", { tag: "@subscripti
 		expect(text).toContain("23% more, since Oct 1, 2026.");
 	});
 
-	test("#0302 the list is read-only: no button on it changes a price", async ({ page }) => {
+	test("#0630 the list is read-only: no button on it changes a price", async ({ page }) => {
 		await openAs(page, "admin", "/recurring", SUBS);
 		await page.getByRole("radio", { name: "All items" }).click();
 		const rises = page.locator(".rci-sub-rises");
@@ -92,7 +92,7 @@ test.describe("Recurring items: subscriptions that went up", { tag: "@subscripti
 		await expect(rises.getByRole("link")).toHaveCount(0);
 	});
 
-	test("#0303 reflows at 320 wide without sideways scrolling and has no automated violations found", async ({
+	test("#0631 reflows at 320 wide without sideways scrolling and has no automated violations found", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 320, height: 800 });
