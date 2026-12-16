@@ -227,6 +227,93 @@ function lookLaterOn(): boolean {
 const lookLaterOff: RegExp[] = lookLaterOn() ? [] : [/@look-later/];
 
 /**
+ * Tests tagged @line-note need home-budget's "Note on this transaction" group in the Edit transaction form (a person's own note on
+ * any Ledger line, kept apart from the line's name). Decided from whether the app has `apps/web/src/pages/ledger/LineNote.tsx` (a
+ * missing app folder counts as the new app); LINE_NOTE=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function lineNoteOn(): boolean {
+	if (process.env.LINE_NOTE === "1") return true;
+	if (process.env.LINE_NOTE === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/ledger/LineNote.tsx"));
+}
+const lineNoteOff: RegExp[] = lineNoteOn() ? [] : [/@line-note/];
+
+/**
+ * Tests tagged @tag-chips need home-budget's tag chips under Ledger lines and its Tag totals dashboard card. Decided from whether the
+ * app has `apps/web/src/pages/ledger/TagChips.tsx` (a missing app folder counts as the new app); TAG_CHIPS=1|0 overrides. Delete the tag
+ * and this once the change is on home-budget's main.
+ */
+function tagChipsOn(): boolean {
+	if (process.env.TAG_CHIPS === "1") return true;
+	if (process.env.TAG_CHIPS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/ledger/TagChips.tsx"));
+}
+const tagChipsOff: RegExp[] = tagChipsOn() ? [] : [/@tag-chips/];
+
+/**
+ * Tests tagged @plan-borrow need home-budget's "Plan a borrow" form on the Money movements page. Decided from whether the app has
+ * `apps/web/src/pages/money-movements/BorrowPlanner.tsx` (a missing app folder counts as the new app); PLAN_BORROW=1|0 overrides.
+ * Delete the tag and this once the change is on home-budget's main.
+ */
+function planBorrowOn(): boolean {
+	if (process.env.PLAN_BORROW === "1") return true;
+	if (process.env.PLAN_BORROW === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/money-movements/BorrowPlanner.tsx"));
+}
+const planBorrowOff: RegExp[] = planBorrowOn() ? [] : [/@plan-borrow/];
+
+/**
+ * Tests tagged @price-up need home-budget's "The price went up" flag (a Recurring subscription or fixed bill whose newest posted
+ * charge rose against the one before it). Decided from whether the app has `packages/core/src/flags/price-up.ts` (a missing app
+ * folder counts as the new app); PRICE_UP=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function priceUpOn(): boolean {
+	if (process.env.PRICE_UP === "1") return true;
+	if (process.env.PRICE_UP === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/flags/price-up.ts"));
+}
+const priceUpOff: RegExp[] = priceUpOn() ? [] : [/@price-up/];
+
+/**
+ * Tests tagged @ask-admin need home-budget's "Ask the admin to update it" (a Member's request on a price that went up, and the
+ * admin's "Morticia asked you" line). Decided from whether the app's flags wire has the ask (`flagAskBodySchema` in
+ * `packages/core/src/flags/wire.ts`; a missing app folder counts as the new app); ASK_ADMIN=1|0 overrides. Delete the tag and
+ * this once the change is on home-budget's main.
+ */
+function askAdminOn(): boolean {
+	if (process.env.ASK_ADMIN === "1") return true;
+	if (process.env.ASK_ADMIN === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	try {
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return readFileSync(path.join(APP_DIR, "packages/core/src/flags/wire.ts"), "utf8").includes(
+			"flagAskBodySchema",
+		);
+	} catch {
+		return false;
+	}
+}
+const askAdminOff: RegExp[] = askAdminOn() ? [] : [/@ask-admin/];
+
+/**
  * Tests tagged @report-problem need home-budget's "Report a problem" page (a row on the Account page, a form that logs a
  * report; the demo logs it under a made-up number and sends nothing anywhere, and `?bugreport=off|limit|fail` puts it in each
  * of its other states). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided
@@ -257,6 +344,41 @@ function tabBarOn(): boolean {
 const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
 
 /**
+ * Tests tagged @fund-goals need home-budget's fund goals: a "Set a goal" button on a fund and a status line on its row. Decided from
+ * whether the Envelopes page's words have "Set a goal"; fails open (runs them) when the file is unreadable. FUND_GOALS=1|0
+ * overrides. Delete the tag (and keep the tests) once fund goals are on home-budget's main.
+ */
+function fundGoalsOn(): boolean {
+	if (process.env.FUND_GOALS === "1") return true;
+	if (process.env.FUND_GOALS === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return readFileSync(
+			path.join(APP_DIR, "apps/web/src/pages/envelopes/envelopes-words.ts"),
+			"utf8",
+		).includes("Set a goal");
+	} catch {
+		return true;
+	}
+}
+const fundGoalsOff: RegExp[] = fundGoalsOn() ? [] : [/@fund-goals/];
+
+/**
+ * Tests tagged @week-ahead need home-budget's "What's coming up this week?" question on Ask Bob (the week's bills and lowest
+ * balance, answered from the forecast with no model). Decided from whether the app has `packages/core/src/week-ahead.ts`;
+ * WEEK_AHEAD=1|0 overrides. Delete the tag (and keep the tests) once it is on home-budget's main.
+ */
+function weekAheadOn(): boolean {
+	if (process.env.WEEK_AHEAD === "1") return true;
+	if (process.env.WEEK_AHEAD === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/week-ahead.ts"));
+}
+const weekAheadOff: RegExp[] = weekAheadOn() ? [] : [/@week-ahead/];
+
+/**
  * Tests tagged @spend-folded need home-budget's Can I spend this? page loading its envelopes folded on a phone (the older page
  * starts them open). Decided from whether the page's source still passes `startOpen` to the cards (`SpendPage.tsx`); fails
  * open (runs them) when the file is unreadable. SPEND_FOLDED=1|0 overrides. Delete the tag (and keep the tests) once the
@@ -277,6 +399,36 @@ function spendFoldedOn(): boolean {
 }
 const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
 
+/**
+ * Tests tagged @subscription-audit need home-budget's subscriptions answer on Ask Bob and its "Subscriptions that went up" list on
+ * the Recurring page (core's `subscription-audit.ts`). Decided from whether the app has that file; SUBSCRIPTION_AUDIT=1|0
+ * overrides. Delete the tag (and keep the tests) once the audit is on home-budget's main.
+ */
+function subscriptionAuditOn(): boolean {
+	if (process.env.SUBSCRIPTION_AUDIT === "1") return true;
+	if (process.env.SUBSCRIPTION_AUDIT === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/subscription-audit.ts"));
+}
+const subscriptionAuditOff: RegExp[] = subscriptionAuditOn() ? [] : [/@subscription-audit/];
+
+/**
+ * Tests tagged @bill-calendar need home-budget's Bill calendar page (`/bill-calendar`, a "Bill calendar" link in the sidebar's list
+ * and the phone's Menu panel: a month of bills, money in and each day's ending balance). Until it is on home-budget's `main` they
+ * are left out of runs against an app without it. Decided from whether the app has
+ * `apps/web/src/pages/bill-calendar/BillCalendarPage.tsx`; BILL_CALENDAR=1|0 overrides. Delete this and the tag once the page is
+ * on home-budget's main.
+ */
+function billCalendarOn(): boolean {
+	if (process.env.BILL_CALENDAR === "1") return true;
+	if (process.env.BILL_CALENDAR === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/bill-calendar/BillCalendarPage.tsx"));
+}
+const billCalendarOff: RegExp[] = billCalendarOn() ? [] : [/@bill-calendar/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -289,8 +441,17 @@ const off = [
 	...salesTaxOff,
 	...flagActionsOff,
 	...lookLaterOff,
+	...lineNoteOff,
+	...planBorrowOff,
+	...tagChipsOff,
+	...priceUpOff,
+	...askAdminOff,
 	...reportProblemOff,
+	...weekAheadOff,
 	...spendFoldedOff,
+	...subscriptionAuditOff,
+	...billCalendarOff,
+	...fundGoalsOff,
 ];
 
 export default defineConfig({
