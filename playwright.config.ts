@@ -379,6 +379,20 @@ function spendFoldedOn(): boolean {
 const spendFoldedOff: RegExp[] = spendFoldedOn() ? [] : [/@spend-folded/];
 
 /**
+ * Tests tagged @subscription-audit need home-budget's subscriptions answer on Ask Bob and its "Subscriptions that went up" list on
+ * the Recurring page (core's `subscription-audit.ts`). Decided from whether the app has that file; SUBSCRIPTION_AUDIT=1|0
+ * overrides. Delete the tag (and keep the tests) once the audit is on home-budget's main.
+ */
+function subscriptionAuditOn(): boolean {
+	if (process.env.SUBSCRIPTION_AUDIT === "1") return true;
+	if (process.env.SUBSCRIPTION_AUDIT === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/subscription-audit.ts"));
+}
+const subscriptionAuditOff: RegExp[] = subscriptionAuditOn() ? [] : [/@subscription-audit/];
+
+/**
  * Tests tagged @bill-calendar need home-budget's Bill calendar page (`/bill-calendar`, a "Bill calendar" link in the sidebar's list
  * and the phone's Menu panel: a month of bills, money in and each day's ending balance). Until it is on home-budget's `main` they
  * are left out of runs against an app without it. Decided from whether the app has
@@ -414,6 +428,7 @@ const off = [
 	...reportProblemOff,
 	...weekAheadOff,
 	...spendFoldedOff,
+	...subscriptionAuditOff,
 	...billCalendarOff,
 ];
 
