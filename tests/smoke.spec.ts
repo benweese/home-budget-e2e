@@ -18,7 +18,7 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 		await expect(async () => {
 			// Start each try from the top of the page, so a miss doesn't push focus past the skip link.
 			await page.evaluate(() => {
-				(document.activeElement as HTMLElement | null)?.blur();
+				if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 			});
 			await page.keyboard.press("Tab");
 			await expect(skip).toBeFocused({ timeout: 1000 });
