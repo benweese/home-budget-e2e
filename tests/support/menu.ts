@@ -12,7 +12,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    icon-only tabs sit in a `<nav aria-label="Pages">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
  *    Ledger, Savings plans, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
  *    wherever the app puts it (the banner, or the tab bar), so `openMenu` and the helpers built on it work with both;
- *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
+ *  - the flat sidebar and the Account page: ONE flat list of seven pages, no groups, and at its foot ONE plain link
  *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.
  *    `openAdminPage` and `expectAdminPages` work with this version and with the sidebar above (where the editors are
  *    in the sidebar's Manage group and the avatar menu holds Account); `hasAccountLink` tells them apart.
@@ -134,8 +134,22 @@ export async function expectMenu(
 	{ has, lacks = [] }: { has: readonly string[]; lacks?: readonly string[] },
 ): Promise<void> {
 	const nav = await openMenu(page);
-	for (const name of has) await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
-	for (const name of lacks) await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
+	for (const name of has) await expect(pageLink(nav, name)).toBeVisible();
+	for (const name of lacks) await expect(pageLink(nav, name)).toHaveCount(0);
+}
+
+/**
+ * One page's link in the menu, by its words. The Dashboard link carries the number of open flags once the app has them
+ * (its name reads "Dashboard, 3 flags"; "1 flag" for one), so the words match exactly, or followed by that count.
+ */
+export function pageLink(nav: Locator, name: string): Locator {
+	// `name` is fixed text from the tests, never user input.
+	// eslint-disable-next-line security/detect-non-literal-regexp
+	return nav.getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}( ?, \\d+ flags?)?$`) });
+}
+
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /** Every demo login button in the header: the old "Log in as <name>" pair, or the new single "Logged in as <name>". */

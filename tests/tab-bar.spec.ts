@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { menuButton, menuPanel, switchPageNav, tabBar, tabLinks } from "./support/menu";
+import { menuButton, menuPanel, pageLink, switchPageNav, tabBar, tabLinks } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
@@ -74,7 +74,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		await button.click();
 		await expect(menuPanel(page)).toBeVisible();
 		await expect(button).toHaveAttribute("aria-expanded", "true");
-		await expect(switchPageNav(page).getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+		await expect(pageLink(switchPageNav(page), "Dashboard")).toBeVisible();
 		await expect(switchPageNav(page).getByRole("link", { name: "Envelopes", exact: true })).toBeVisible();
 		await expect(menuPanel(page).getByRole("link", { name: /Account and settings$/ })).toBeVisible();
 		// Escape closes it and focus goes back to the Menu tab.
@@ -186,23 +186,20 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		await page.setViewportSize({ width: 402, height: 800 });
 		await openAs(page, "admin", "/ledger");
 		await expect(page.getByRole("button", { name: /Later day/ })).toBeVisible();
-		await page.evaluate(() => {
-			window.scrollTo(0, document.documentElement.scrollHeight);
-		});
-		const later = await page.getByRole("button", { name: /Later day/ }).boundingBox();
-		const bar = await tabBar(page).boundingBox();
-		expect(later === null || bar === null ? Number.NaN : later.y + later.height).toBeLessThanOrEqual(
-			(bar?.y ?? 0) + 1,
-		);
+		// The pages draw their last controls a moment after they load, so scroll to the end again on each try: the gap is how far
+		// the control's bottom edge is below the bar's top edge (at most 1px).
+		const gapBelowBar = async (name: string | RegExp, exact: boolean): Promise<number> => {
+			await page.evaluate(() => {
+				window.scrollTo(0, document.documentElement.scrollHeight);
+			});
+			const control = await page.getByRole("button", { name, exact }).boundingBox();
+			const bar = await tabBar(page).boundingBox();
+			return control === null || bar === null ? Number.NaN : control.y + control.height - bar.y;
+		};
+		await expect.poll(() => gapBelowBar(/Later day/, false)).toBeLessThanOrEqual(1);
 		await openAs(page, "admin", "/bob");
-		await page.evaluate(() => {
-			window.scrollTo(0, document.documentElement.scrollHeight);
-		});
-		const ask = await page.getByRole("button", { name: "Ask Bob", exact: true }).boundingBox();
-		const bar2 = await tabBar(page).boundingBox();
-		expect(ask === null || bar2 === null ? Number.NaN : ask.y + ask.height).toBeLessThanOrEqual(
-			(bar2?.y ?? 0) + 1,
-		);
+		await expect(page.getByRole("button", { name: "Ask Bob", exact: true })).toBeVisible();
+		await expect.poll(() => gapBelowBar("Ask Bob", true)).toBeLessThanOrEqual(1);
 	});
 });
 
@@ -211,7 +208,7 @@ test.describe("no tab bar on a wide screen", { tag: ["@tab-bar", "@desktop-only"
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend");
-		await expect(switchPageNav(page).getByRole("link", { name: "Dashboard", exact: true })).toBeVisible();
+		await expect(pageLink(switchPageNav(page), "Dashboard")).toBeVisible();
 		await expect(tabBar(page)).toHaveCount(0);
 		await expect(menuButton(page)).toHaveCount(0);
 	});

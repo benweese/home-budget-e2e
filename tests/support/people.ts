@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * The fictional Addams household in the demo (home-budget's `packages/mocks`; the seed's Thursday, Dec 3, is "today" and
@@ -23,6 +23,21 @@ export async function openAs(page: Page, who: Who, path: string, extra = ""): Pr
 }
 
 /** Waits until Partner's page has its numbers (the Check form is there). */
+/**
+ * The "Envelopes this week" section of Can I spend this?, opened. On a phone the new page loads it folded behind one button
+ * (`aria-expanded="false"`); the older page, and a wide screen, show the cards with no button: this presses the button only
+ * when it is there and closed, so a spec passes against both. Call it again after an action that re-reads the cards.
+ */
+export async function openEnvelopes(page: Page): Promise<Locator> {
+	const region = page.getByRole("region", { name: "Envelopes this week" });
+	const toggle = region.getByRole("button", { name: "Envelopes this week" });
+	if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-expanded")) === "false") {
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	}
+	return region;
+}
+
 export async function spendReady(page: Page): Promise<void> {
 	await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
 }
