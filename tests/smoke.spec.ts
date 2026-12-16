@@ -12,6 +12,9 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 
 	test("#0002 the skip link moves focus to the main content", async ({ page }) => {
 		await page.goto("/");
+		// Wait for the app to draw (and the sidebar to settle) before the first Tab, or it can land before the skip link is first in line.
+		await expect(page.getByRole("main")).toBeVisible();
+		await expect(page.getByRole("navigation").first()).toBeVisible();
 		await page.keyboard.press("Tab");
 		const skip = page.getByRole("link", { name: "Skip to main content" });
 		await expect(skip).toBeFocused();

@@ -122,7 +122,8 @@ to `tests/support/money.ts`, which writes amounts the way that page does. Remove
 money rule is on home-budget's `main`.
 
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
-pick the project: `phone` and `iphone` run the first, `desktop` the second). Accessibility scans use
+pick the project: `phone` and `iphone` run the first, `desktop` the second; `@chromium-only` leaves a test out of WebKit
+(`iphone`, `ipad`), for slow checks Chromium already covers, like the /gallery axe scan). Accessibility scans use
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run
 prints the home-budget commit it tested.
 
