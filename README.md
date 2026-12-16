@@ -123,7 +123,7 @@ money rule is on home-budget's `main`.
 
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`…; `@iphone-only` / `@desktop-only`
 pick the project: `phone` and `iphone` run the first, `desktop` the second; `@chromium-only` leaves a test out of WebKit
-(`iphone`, `ipad`), for slow checks Chromium already covers, like the /gallery axe scan). Accessibility scans use
+(`iphone`, `ipad`), for slow checks Chromium already covers, like the /gallery axe scan; don't combine it with `@iphone-only`, which no project would run). Accessibility scans use
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run
 prints the home-budget commit it tested.
 

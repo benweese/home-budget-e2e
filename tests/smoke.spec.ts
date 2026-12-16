@@ -12,17 +12,13 @@ test.describe("smoke", { tag: "@smoke" }, () => {
 
 	test("#0002 the skip link moves focus to the main content", async ({ page }) => {
 		await page.goto("/");
+		// Let the app finish drawing first: a Tab sent before that can land before the skip link is first in line. Then one Tab, no retry.
+		await page.waitForLoadState("load");
+		await expect(page.getByRole("main")).toBeVisible();
 		const skip = page.getByRole("link", { name: "Skip to main content" });
 		await expect(skip).toBeAttached();
-		// The first Tab can land before the app has settled: try again until the skip link has focus.
-		await expect(async () => {
-			// Start each try from the top of the page, so a miss doesn't push focus past the skip link.
-			await page.evaluate(() => {
-				if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-			});
-			await page.keyboard.press("Tab");
-			await expect(skip).toBeFocused({ timeout: 1000 });
-		}).toPass({ timeout: 10_000 });
+		await page.keyboard.press("Tab");
+		await expect(skip).toBeFocused();
 		await page.keyboard.press("Enter");
 		await expect(page.getByRole("main")).toBeFocused();
 	});
