@@ -344,6 +344,27 @@ function tabBarOn(): boolean {
 const tabBarOff: RegExp[] = tabBarOn() ? [] : [/@tab-bar/];
 
 /**
+ * Tests tagged @fund-goals need home-budget's fund goals: a "Set a goal" button on a fund and a status line on its row. Decided from
+ * whether the Envelopes page's words have "Set a goal"; fails open (runs them) when the file is unreadable. FUND_GOALS=1|0
+ * overrides. Delete the tag (and keep the tests) once fund goals are on home-budget's main.
+ */
+function fundGoalsOn(): boolean {
+	if (process.env.FUND_GOALS === "1") return true;
+	if (process.env.FUND_GOALS === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return readFileSync(
+			path.join(APP_DIR, "apps/web/src/pages/envelopes/envelopes-words.ts"),
+			"utf8",
+		).includes("Set a goal");
+	} catch {
+		return true;
+	}
+}
+const fundGoalsOff: RegExp[] = fundGoalsOn() ? [] : [/@fund-goals/];
+
+/**
  * Tests tagged @week-ahead need home-budget's "What's coming up this week?" question on Ask Bob (the week's bills and lowest
  * balance, answered from the forecast with no model). Decided from whether the app has `packages/core/src/week-ahead.ts`;
  * WEEK_AHEAD=1|0 overrides. Delete the tag (and keep the tests) once it is on home-budget's main.
@@ -430,6 +451,7 @@ const off = [
 	...spendFoldedOff,
 	...subscriptionAuditOff,
 	...billCalendarOff,
+	...fundGoalsOff,
 ];
 
 export default defineConfig({
