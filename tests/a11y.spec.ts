@@ -174,7 +174,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		{ tag: "@chromium-only" },
 		async ({ page }) => {
 			// Chromium only: the scan takes about seven minutes in WebKit on a CI runner, each for iPhone and iPad, and axe reads the DOM,
-			// so desktop and phone (Chromium) already cover it; WebKit's own gallery checks are the smoke tests.
+			// so desktop and phone (Chromium) already cover it; WebKit still loads the gallery's components part in the smoke tests (#0004, #0011).
 			// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
 			// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
 			test.setTimeout(420_000);
