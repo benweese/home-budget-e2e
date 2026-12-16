@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openAs } from "./support/people";
 
 /**
- * home-budget's Settings editor, the Low-balance alert floor (Money): an optional money setting, off until the admin sets it. The
+ * home-budget's Settings editor, the Low-balance alert floor (Money): an optional money setting, the alert uses the cushion until the admin sets one. The
  * demo's Settings (`?settings=list` the usual rows, `?settings=floor` with a $300.00 floor) keep what is saved in the tab only, and a
  * page load starts them over, so each test opens its own state. Locators go by role and name.
  */
@@ -28,7 +28,7 @@ const changeButton = (page: Page) => page.getByRole("button", { name: `Change ${
 const field = (page: Page) => page.getByRole("form").getByRole("textbox", { name: "Floor in dollars" });
 
 test.describe("the low-balance alert floor in Settings", { tag: ["@low-balance", "@settings"] }, () => {
-	test("#0620 it starts as Not set, says no alert is sent meanwhile, and has a Change button of 44 pixels", async ({
+	test("#0620 it starts as Not set, says the alert uses the cushion meanwhile, and has a Change button of 44 pixels", async ({
 		page,
 	}) => {
 		await openMoney(page, "list");
@@ -36,7 +36,7 @@ test.describe("the low-balance alert floor in Settings", { tag: ["@low-balance",
 			.getByRole("listitem")
 			.filter({ has: page.getByRole("heading", { name: "Low-balance alert floor" }) });
 		await expect(row).toContainText("Not set");
-		await expect(row).toContainText("No low-balance alert is sent.");
+		await expect(row).toContainText("The alert uses your cushion.");
 		const box = await changeButton(page).boundingBox();
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 	});
