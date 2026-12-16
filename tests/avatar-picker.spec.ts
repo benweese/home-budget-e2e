@@ -28,7 +28,7 @@ const ICONS = [
 ] as const;
 
 test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => {
-	test("#0400 the Account page has a Colour group and an Icon group of native radios, each with its written name", async ({
+	test("#0720 the Account page has a Colour group and an Icon group of native radios, each with its written name", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/account");
@@ -46,7 +46,7 @@ test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => 
 		await expect(section.getByLabel("Or upload your own picture")).toBeVisible();
 	});
 
-	test("#0401 every choice is a 44px target and is never colour alone: the written name is beside a badge that carries the icon", async ({
+	test("#0721 every choice is a 44px target and is never colour alone: the written name is beside a badge that carries the icon", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/account");
@@ -64,7 +64,7 @@ test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => 
 		}
 	});
 
-	test("#0402 pick a colour and an icon, Save: the status says so and the name card shows the new avatar", async ({
+	test("#0722 pick a colour and an icon, Save: the status says so and the name card shows the new avatar", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/account");
@@ -82,7 +82,7 @@ test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => 
 		await expect(section.getByRole("radio", { name: "Green", exact: true })).toBeChecked();
 	});
 
-	test("#0403 Cancel shows only after a change and puts the choices back", async ({ page }) => {
+	test("#0723 Cancel shows only after a change and puts the choices back", async ({ page }) => {
 		await openAs(page, "member", "/account");
 		const section = avatarSection(page);
 		await expect(section.getByRole("button", { name: "Cancel" })).toHaveCount(0);
@@ -99,7 +99,7 @@ test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => 
 		await expect(section.getByRole("button", { name: "Cancel" })).toHaveCount(0);
 	});
 
-	test("#0404 upload a tiny picture, Save, then Remove picture goes back to the colour and icon", async ({
+	test("#0724 upload a tiny picture, Save, then Remove picture goes back to the colour and icon", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/account");
@@ -126,7 +126,7 @@ test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => 
 		await expect(section.getByRole("button", { name: "Remove picture" })).toHaveCount(0);
 	});
 
-	test("#0405 a file that isn't a JPEG, PNG or WebP is refused in words and nothing changes", async ({
+	test("#0725 a file that isn't a JPEG, PNG or WebP is refused in words and nothing changes", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/account");
@@ -147,7 +147,7 @@ test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => 
 	});
 
 	test(
-		"#0406 forced colours: the colour goes, the icon and a ring stay",
+		"#0726 forced colours: the colour goes, the icon and a ring stay",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.emulateMedia({ forcedColors: "active" });

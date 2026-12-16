@@ -113,7 +113,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#0407 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
+		"#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
 		{ tag: "@avatar-picker" },
 		async ({ page }) => {
 			await page.goto("/account?as=member");
