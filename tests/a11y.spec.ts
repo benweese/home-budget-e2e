@@ -162,6 +162,13 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
+	test("#0496 no automated violations on the Bill calendar", { tag: "@bill-calendar" }, async ({ page }) => {
+		await page.goto("/bill-calendar?as=member");
+		await expect(page.getByRole("heading", { level: 1, name: "Bill calendar" })).toBeVisible();
+		await expect(page.getByRole("region", { name: "December 2026" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
+
 	test("#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)", async ({ page }) => {
 		// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
 		// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
