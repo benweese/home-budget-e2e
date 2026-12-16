@@ -44,6 +44,7 @@ Two kinds of test, two servers:
 | `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                                               |
 | `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel                    |
 | `report-problem.spec.ts`   | `@report-problem`: the Account page's Report a problem row and page, its states (sent, blank, refused, limit, failed, not set up)       |
+| `ask-bob-dock.spec.ts`     | `@ask-bob-dock`: the Ask Bob box at the top of Spend, Dashboard, Ledger and Envelopes (asking, Close, keyboard path, focus, 320px, axe) |
 | `tab-bar.spec.ts`          | `@tab-bar`: the phone's bottom bar (Savings plans a tab, Envelopes in the Menu; names, mark, targets, no sideways scroll)               |
 | `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                                                |
 | `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                                                  |
