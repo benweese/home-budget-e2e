@@ -39,6 +39,7 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 		await expect(adminLists.getByRole("link")).toHaveText([
 			"Reconcile",
 			"Aliases",
+			"Merchant cleanup",
 			"Cards",
 			"Tags",
 			"Recurring",

@@ -13,6 +13,7 @@ const PAGES = [
 	"/envelopes",
 	"/recurring",
 	"/aliases",
+	"/cleanup",
 	"/cards",
 	"/money-movements",
 	"/settings",
