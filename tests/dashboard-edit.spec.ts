@@ -24,7 +24,7 @@ async function columnsOf(page: Page): Promise<number> {
 }
 
 test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => {
-	test("#0293 every card has its own Hide button while editing, big enough to press", async ({ page }) => {
+	test("#0700 every card has its own Hide button while editing, big enough to press", async ({ page }) => {
 		await edit(page);
 		const hide = page.getByRole("button", { name: "Hide Savings" });
 		await expect(hide).toBeVisible();
@@ -36,7 +36,7 @@ test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => 
 		await expect(page.getByRole("button", { name: /^Hide / })).toHaveCount(0);
 	});
 
-	test("#0294 Hide takes the card off the page, says so, and Hidden cards puts it back", async ({ page }) => {
+	test("#0701 Hide takes the card off the page, says so, and Hidden cards puts it back", async ({ page }) => {
 		await edit(page);
 		await page.getByRole("button", { name: "Hide Savings" }).click();
 		await expect(
@@ -50,7 +50,7 @@ test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => 
 	});
 
 	test(
-		"#0295 on a phone the hidden card leaves an Undo in its place",
+		"#0702 on a phone the hidden card leaves an Undo in its place",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await edit(page);
@@ -65,7 +65,7 @@ test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => 
 
 	// A wide card is picked by its own button; a phone's card has a bar of buttons instead.
 	test(
-		"#0296 the Hide button is reached by keyboard, right after its card's own button",
+		"#0703 the Hide button is reached by keyboard, right after its card's own button",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await edit(page);
@@ -83,14 +83,14 @@ test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => 
 
 test.describe("dashboard columns", { tag: ["@dashboard", "@dash-five", "@desktop-only"] }, () => {
 	for (const [id, width, columns] of [
-		["#0297", 1920, 5],
+		["#0704", 1920, 5],
 		// 1500, not exactly 90rem (1440): a classic scrollbar takes width off the page on a headed run.
-		["#0298", 1500, 5],
-		["#0299", 1280, 3],
-		["#0300", 960, 3],
+		["#0705", 1500, 5],
+		["#0706", 1280, 3],
+		["#0707", 960, 3],
 		// Zoom shrinks the window in CSS pixels (200% halves it, 300% takes a third): a window this narrow is the phone's one column.
-		["#0301", 640, 1],
-		["#0302", 427, 1],
+		["#0708", 640, 1],
+		["#0709", 427, 1],
 	] as const) {
 		test(`${id} a ${String(width)}px window shows ${String(columns)} column${columns === 1 ? "" : "s"}, with no sideways scroll`, async ({
 			page,
@@ -106,7 +106,7 @@ test.describe("dashboard columns", { tag: ["@dashboard", "@dash-five", "@desktop
 		});
 	}
 
-	test("#0303 on five columns Savings, Owed to family and Add a charge share one row", async ({ page }) => {
+	test("#0710 on five columns Savings, Owed to family and Add a charge share one row", async ({ page }) => {
 		await page.setViewportSize({ width: 1500, height: 900 });
 		await openAs(page, "admin", "/dashboard");
 		const tops = await Promise.all(
@@ -119,7 +119,7 @@ test.describe("dashboard columns", { tag: ["@dashboard", "@dash-five", "@desktop
 		expect(tops[0]).toBeGreaterThan(0);
 	});
 
-	test("#0304 on five columns the Width choice runs from 1 to 5 and the card's own buttons still move it", async ({
+	test("#0711 on five columns the Width choice runs from 1 to 5 and the card's own buttons still move it", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1500, height: 900 });
@@ -154,7 +154,7 @@ test.describe("Last few months", { tag: ["@dashboard", "@dash-five"] }, () => {
 	}
 
 	test(
-		"#0305 on a phone it starts at three months, so it is short, and says so",
+		"#0712 on a phone it starts at three months, so it is short, and says so",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await addTrend(page);
@@ -163,7 +163,7 @@ test.describe("Last few months", { tag: ["@dashboard", "@dash-five"] }, () => {
 	);
 
 	test(
-		"#0306 on a wide screen it starts at six months and says when there is less history",
+		"#0713 on a wide screen it starts at six months and says when there is less history",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await addTrend(page);
@@ -173,7 +173,7 @@ test.describe("Last few months", { tag: ["@dashboard", "@dash-five"] }, () => {
 		},
 	);
 
-	test("#0307 its card setting offers 3, 6 and 12 months and changes what the card says", async ({
+	test("#0714 its card setting offers 3, 6 and 12 months and changes what the card says", async ({
 		page,
 	}) => {
 		await addTrend(page);

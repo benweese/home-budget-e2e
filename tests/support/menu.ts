@@ -12,7 +12,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    icon-only tabs sit in a `<nav aria-label="Pages">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
  *    Ledger, Savings plans, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
  *    wherever the app puts it (the banner, or the tab bar), so `openMenu` and the helpers built on it work with both;
- *  - the flat sidebar and the Account page: ONE flat list of six pages, no groups, and at its foot ONE plain link
+ *  - the flat sidebar and the Account page: ONE flat list of seven pages, no groups, and at its foot ONE plain link
  *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.
  *    `openAdminPage` and `expectAdminPages` work with this version and with the sidebar above (where the editors are
  *    in the sidebar's Manage group and the avatar menu holds Account); `hasAccountLink` tells them apart.
