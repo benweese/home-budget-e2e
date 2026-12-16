@@ -44,6 +44,7 @@ Two kinds of test, two servers:
 | `login.spec.ts`            | Logging in as Gomez / Morticia, avatars, who is in, the page menu by role                                                         |
 | `menu-new.spec.ts`         | `@new-menu`: the page menu, Escape and focus, the single login button; `@sidebar`: the grouped sidebar and its panel              |
 | `report-problem.spec.ts`   | `@report-problem`: the Account page's Report a problem row and page, its states (sent, blank, refused, limit, failed, not set up) |
+| `tab-bar.spec.ts`          | `@tab-bar`: the phone's bottom bar (Savings plans a tab, Envelopes in the Menu; names, mark, targets, no sideways scroll)         |
 | `ledger.spec.ts`           | `@ledger`: the Lynx Ledger's days (one on a phone, five wide), folding, Danger zone, Add                                          |
 | `ledger-edit.spec.ts`      | `@ledger`: edit, status by hand, Remove and Undo, locked lines (admin unlock), Private                                            |
 | `ledger-envelopes.spec.ts` | `@ledger`: the envelope strip's phone fold and its Open total                                                                     |
@@ -51,6 +52,8 @@ Two kinds of test, two servers:
 | `spend.spec.ts`            | Partner's page: Check, Add it, the field errors, Pick a day, Needs a note, old numbers                                            |
 | `spend-tax.spec.ts`        | `@sales-tax`: the price, sales tax and total lines, No sales tax on this, another place, Add it with the tax                      |
 | `spend-boundaries.spec.ts` | the edges: exactly the cushion, a day inside the lock window, the pot covering the shortfall by one cent                          |
+| `flags.spec.ts`            | `@flags`: It's fine, Remind me in a week and Undo on the dashboard card and a Ledger line; the Dashboard link's flag count        |
+| `look-later.spec.ts`       | `@flags`, `@look-later`: the hand-set "Look at this later" mark in the Edit form; its flag in the card and under the line         |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                                  |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                                   |
 | `bob-read.spec.ts`         | Ask Bob with no AI: "What are my insights?", "Any flags?", "Explain this flag" and the private-name masking                       |
@@ -77,15 +80,37 @@ the app has one and unfold every group, so the specs that use them pass against 
 `playwright.config.ts` decides from whether the app has `apps/web/src/components/Sidebar.tsx` (`SIDEBAR=1|0` overrides). Once the
 sidebar is on home-budget's `main`, remove the `@sidebar` tag and delete the `@no-sidebar` tests and the old-header branches.
 
+The phone's bottom tab bar (below the sidebar's width the header has no Menu button; five icon-only tabs: Can I spend this?, The Lynx Ledger, Savings plans, Ask Bob, Menu,
+sit in a `Pages` navigation fixed to the bottom) is a fourth version. `menuButton` finds the Menu in the banner or the bar, so the
+helpers pass against both. Its tests are tagged `@tab-bar` (`tab-bar.spec.ts`, #0274 and up); `playwright.config.ts` decides from
+whether the app has `apps/web/src/components/TabBar.tsx` (`TAB_BAR=1|0` overrides). Once the bar is on home-budget's `main`,
+remove the tag and the override.
+
 The tests tagged `@unlock` (the admin's "Unlock this line" and fix of a locked line's envelope and note, and the member's
 "Only Gomez can unlock it.") are left out by `playwright.config.ts` for an app whose `EditTransaction.tsx` has no unlock step
 (`UNLOCK=1|0` overrides). Remove the tag and that check once home-budget's `main` has it.
+
+The tests tagged `@bill-calendar` (`bill-calendar.spec.ts` and the Bill calendar check in `a11y.spec.ts`: the month's bills, money in and
+lowest day, Next and Previous, the 90-day forecast limit, 44px buttons, 320px at 300% text) are left out by `playwright.config.ts` for an
+app without `apps/web/src/pages/bill-calendar/BillCalendarPage.tsx` (`BILL_CALENDAR=1|0` overrides). Remove the tag and that check once
+home-budget's `main` has the page.
 
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
 Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`
 for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals
 open the demo with `?tax=off` (`NO_TAX` in `tests/support/people.ts`: a household whose rate is 0; an app without the tax ignores
 the parameter), so they pass against both. Remove the tag and that check once home-budget's `main` has the sales tax.
+
+The tests tagged `@flag-actions` (`flags.spec.ts`: the two answers on a warning flag, "It's fine" and "Remind me in a week", their
+Undo lines, and the count of open flags on the sidebar's Dashboard link) are left out by `playwright.config.ts` for an app whose
+`FlagsCard.tsx` lacks the words "Remind me in a week" (`FLAG_ACTIONS=1|0` overrides); the one tagged `@no-flag-actions` checks the old
+single Dismiss button instead. `pageLink` in `tests/support/menu.ts` finds a menu link with or without that count. Remove both tags and
+the old check once home-budget's `main` has the two answers.
+
+The tests tagged `@look-later` (`look-later.spec.ts`: marking a Ledger line "to look at later" in its Edit form, taking the mark off,
+and the flag it raises in the Flags card and under the line, for both people) are left out by `playwright.config.ts` for an app that
+has no `apps/web/src/pages/flags/LookLater.tsx` (`LOOK_LATER=1|0` overrides). The helpers are in `tests/support/flags.ts`. Remove
+the tag and the check once home-budget's `main` has the mark.
 
 The Lynx Ledger tests (`ledger*.spec.ts`) are tagged `@ledger`, so `--grep @ledger` picks them out. They run against every app now
 that the Ledger is on home-budget's `main`.
