@@ -93,6 +93,30 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		});
 	}
 
+	test("#0227 no automated violations on Merchant cleanup: a step, the end, nothing to do, names no alias can fix", async ({
+		page,
+	}) => {
+		const open = async (state: string): Promise<void> => {
+			await page.goto(`/cleanup?as=admin&cleanup=${state}`);
+			await expect(page.getByRole("heading", { level: 1, name: "Merchant cleanup" })).toBeVisible();
+			await expect(page.getByText("Loading…")).toHaveCount(0);
+		};
+		await open("list");
+		await expect(page.getByRole("heading", { level: 2, name: "Name 1 of 4" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Name 2 of 4" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await open("one");
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(page.getByRole("heading", { name: "All done" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		for (const state of ["empty", "elsewhere"]) {
+			await open(state);
+			await expectNoA11yViolations(page);
+		}
+	});
+
 	test(
 		"#0272 no automated violations on Report a problem: the form, a sent report and the resting page",
 		{ tag: "@report-problem" },
@@ -194,15 +218,21 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)", async ({ page }) => {
-		// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
-		// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
-		test.setTimeout(420_000);
-		await page.goto("/gallery");
-		await expect(page.getByRole("main")).toBeVisible();
-		expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
-		expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
-	});
+	test(
+		"#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)",
+		{ tag: "@chromium-only" },
+		async ({ page }) => {
+			// Chromium only: the scan takes about seven minutes in WebKit on a CI runner, each for iPhone and iPad, and axe reads the DOM,
+			// so desktop and phone (Chromium) already cover it; WebKit still loads the gallery's components part in the smoke tests (#0004, #0011).
+			// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
+			// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
+			test.setTimeout(420_000);
+			await page.goto("/gallery");
+			await expect(page.getByRole("main")).toBeVisible();
+			expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
+			expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
+		},
+	);
 
 	test(
 		"#0007 forced colours on /: no violations besides colour contrast",
