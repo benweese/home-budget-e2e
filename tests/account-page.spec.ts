@@ -83,7 +83,7 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		// The Merchant cleanup row (its own spec, merchant-cleanup.spec.ts) comes after Aliases once the app has it, and the Household setup
 		// row (its own spec) too; here they are set aside so the test holds with or without them.
 		const rows = (await manage.getByRole("link").allTextContents()).filter(
-			(name) => name !== "Merchant cleanup" && name !== "Household setup",
+			(name) => !["Merchant cleanup", "Household setup"].includes(name),
 		);
 		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
