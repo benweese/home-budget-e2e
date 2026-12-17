@@ -345,6 +345,21 @@ function reportProblemOn(): boolean {
 const reportProblemOff: RegExp[] = reportProblemOn() ? [] : [/@report-problem/];
 
 /**
+ * Tests tagged @household-setup need home-budget's Household setup wizard (the admin's first run at `/setup`, a row on the
+ * Account page and a "Finish setting up" note on Can I spend this?). Until it is on home-budget's `main` they are left out of
+ * runs against an app without it. Decided from whether the app has `pages/setup/SetupPage.tsx`; HOUSEHOLD_SETUP=1|0
+ * overrides. Delete this and the tag once the wizard is on home-budget's main.
+ */
+function householdSetupOn(): boolean {
+	if (process.env.HOUSEHOLD_SETUP === "1") return true;
+	if (process.env.HOUSEHOLD_SETUP === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/setup/SetupPage.tsx"));
+}
+const householdSetupOff: RegExp[] = householdSetupOn() ? [] : [/@household-setup/];
+
+/**
  * Tests tagged @dash-five need home-budget's dashboard with Hide on every card while editing (no card picked first), a
  * "Hidden cards" list, five columns from 90rem of page, and the months setting on Last few months. Until it is on
  * home-budget's `main` they are left out of runs against an app without it. Decided from whether the app's
@@ -513,6 +528,7 @@ const off = [
 	...priceUpOff,
 	...askAdminOff,
 	...reportProblemOff,
+	...householdSetupOff,
 	...dashFiveOff,
 	...weekAheadOff,
 	...spendFoldedOff,

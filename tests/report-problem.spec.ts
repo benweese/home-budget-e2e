@@ -36,7 +36,8 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 	}) => {
 		await openAs(page, "admin", "/spend");
 		const adminLists = await openAccountPage(page);
-		await expect(adminLists.getByRole("link")).toHaveText([
+		// The Household setup row (its own spec) is left out of this list so the test holds with or without it.
+		await expect(adminLists.getByRole("link").filter({ hasNotText: /^Household setup$/ })).toHaveText([
 			"Reconcile",
 			"Aliases",
 			"Merchant cleanup",

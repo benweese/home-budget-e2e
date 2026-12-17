@@ -80,9 +80,10 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const manage = page.getByRole("main").getByRole("region", { name: "Manage", exact: true });
 		await expect(manage).toBeVisible();
-		// The Merchant cleanup row (its own spec, merchant-cleanup.spec.ts) comes after Aliases once the app has it; here it is set aside.
+		// The Merchant cleanup row (its own spec, merchant-cleanup.spec.ts) comes after Aliases once the app has it, and the Household setup
+		// row (its own spec) too; here they are set aside so the test holds with or without them.
 		const rows = (await manage.getByRole("link").allTextContents()).filter(
-			(name) => name !== "Merchant cleanup",
+			(name) => !["Merchant cleanup", "Household setup"].includes(name),
 		);
 		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });

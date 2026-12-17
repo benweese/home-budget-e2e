@@ -137,6 +137,31 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
+		"#0736 no automated violations on the Household setup wizard: a step, a mistake, the checklist and the summary",
+		{ tag: "@household-setup" },
+		async ({ page }) => {
+			await page.goto("/setup?as=admin&setup=empty");
+			await expect(page.getByRole("heading", { level: 2, name: "Who is in the household" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Skip for now" }).click();
+			await page.getByRole("button", { name: "Skip for now" }).click();
+			await expect(page.getByRole("heading", { level: 2, name: "Paydays" })).toBeVisible();
+			await page.getByRole("button", { name: "Add this paycheck" }).click();
+			await expect(page.getByRole("link", { name: /^Enter an amount in dollars/ })).toBeVisible();
+			await expectNoA11yViolations(page);
+			for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Skip for now" }).click();
+			await expect(page.getByRole("heading", { level: 2, name: "All set" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/setup?as=admin&setup=done");
+			await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/spend?as=admin&setup=empty");
+			await expect(page.getByText("Finish setting up")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
 		{ tag: "@avatar-picker" },
 		async ({ page }) => {
