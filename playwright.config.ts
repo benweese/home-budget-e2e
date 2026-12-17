@@ -524,13 +524,13 @@ export default defineConfig({
 			name: "iphone",
 			testIgnore: demoOnly,
 			use: { ...devices["iPhone 16 Pro"] },
-			grepInvert: [/@desktop-only/, ...off],
+			grepInvert: [/@desktop-only/, /@chromium-only/, ...off],
 		},
 		{
 			name: "ipad",
 			testIgnore: demoOnly,
 			use: { ...devices["iPad Pro 11"] },
-			grepInvert: [/@(desktop|iphone)-only/, ...off],
+			grepInvert: [/@(desktop|iphone|chromium)-only/, ...off],
 		},
 		// The real API: one server and one database, so one worker, in order.
 		{

@@ -193,15 +193,21 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)", async ({ page }) => {
-		// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
-		// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
-		test.setTimeout(420_000);
-		await page.goto("/gallery");
-		await expect(page.getByRole("main")).toBeVisible();
-		expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
-		expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
-	});
+	test(
+		"#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)",
+		{ tag: "@chromium-only" },
+		async ({ page }) => {
+			// Chromium only: the scan takes about seven minutes in WebKit on a CI runner, each for iPhone and iPad, and axe reads the DOM,
+			// so desktop and phone (Chromium) already cover it; WebKit still loads the gallery's components part in the smoke tests (#0004, #0011).
+			// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
+			// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
+			test.setTimeout(420_000);
+			await page.goto("/gallery");
+			await expect(page.getByRole("main")).toBeVisible();
+			expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
+			expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
+		},
+	);
 
 	test(
 		"#0007 forced colours on /: no violations besides colour contrast",
