@@ -202,7 +202,7 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		const button = page.getByRole("button", { name: "Danger zone" });
 		await expect(page.getByText("1 day under the $500.00 cushion:")).toBeVisible();
 		const list = page.getByRole("listitem").filter({ hasText: "(under the cushion)" });
-		await expect(list).toHaveText(["Mon Dec 14: $364.95 (under the cushion)"]);
+		await expect(list).toHaveText(["Mon Dec 14: $364.95 ($135.05 under the cushion)"]);
 		await button.click();
 		await expect(dayHeading(page, "Mon Dec 14")).toBeFocused();
 		await expect(announcement(page, /^Danger zone 1 of 1/)).toHaveCount(1);
