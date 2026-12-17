@@ -59,6 +59,7 @@ Two kinds of test, two servers:
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                                        |
 | `dashboard-edit.spec.ts`   | `@dash-five`: Hide on every card, Hidden cards, five/three/one columns by width, the months Last few months shows                       |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                                         |
+| `bob-read.spec.ts`         | Ask Bob with no AI: "What are my insights?", "Any flags?", "Explain this flag" and the private-name masking                             |
 | `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                                               |
 | `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin"                                             |
 | `api/household.spec.ts`    | the same flows through the real API, with reloads                                                                                       |
