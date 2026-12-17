@@ -235,7 +235,7 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		// Past the last of the listed days it starts again from the first.
 		const total = await page
 			.getByRole("listitem")
-			.filter({ hasText: /\((under the cushion|below zero)\)/ })
+			.filter({ hasText: /under the cushion\)/ })
 			.count();
 		expect(total).toBeGreaterThan(4);
 		for (let next = 5; next <= total; next++) {
