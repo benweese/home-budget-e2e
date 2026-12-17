@@ -56,6 +56,7 @@ Two kinds of test, two servers:
 | `flags.spec.ts`            | `@flags`: It's fine, Remind me in a week and Undo on the dashboard card and a Ledger line; the Dashboard link's flag count              |
 | `look-later.spec.ts`       | `@flags`, `@look-later`: the hand-set "Look at this later" mark in the Edit form; its flag in the card and under the line               |
 | `dashboard.spec.ts`        | the verdict, tiles, balance chart and its table, Add a charge, the member's view                                                        |
+| `dashboard-edit.spec.ts`   | `@dash-five`: Hide on every card, Hidden cards, five/three/one columns by width, the months Last few months shows                       |
 | `recent-and-moves.spec.ts` | Recently added, Undo (and who may), Move money and its refusals                                                                         |
 | `help.spec.ts`             | Help and Emergency, the Text link and "If it breaks" card                                                                               |
 | `reconcile.spec.ts`        | Reconcile: the lists, the buttons, Drop this? asking first, the phone card, "for the admin"                                             |

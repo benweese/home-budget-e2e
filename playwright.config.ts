@@ -330,6 +330,28 @@ function reportProblemOn(): boolean {
 const reportProblemOff: RegExp[] = reportProblemOn() ? [] : [/@report-problem/];
 
 /**
+ * Tests tagged @dash-five need home-budget's dashboard with Hide on every card while editing (no card picked first), a
+ * "Hidden cards" list, five columns from 90rem of page, and the months setting on Last few months. Until it is on
+ * home-budget's `main` they are left out of runs against an app without it. Decided from whether the app's
+ * `use-match-media.ts` has `DASHBOARD_FIVE_FROM_REM`; DASH_FIVE=1|0 overrides. Delete this and the tag once the change is on
+ * home-budget's main.
+ */
+function dashFiveOn(): boolean {
+	if (process.env.DASH_FIVE === "1") return true;
+	if (process.env.DASH_FIVE === "0") return false;
+	let source: string;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		source = readFileSync(path.join(APP_DIR, "apps/web/src/use-match-media.ts"), "utf8");
+	} catch {
+		return true;
+	}
+	return source.includes("DASHBOARD_FIVE_FROM_REM");
+}
+const dashFiveOff: RegExp[] = dashFiveOn() ? [] : [/@dash-five/];
+
+/**
  * Tests tagged @tab-bar need home-budget's bottom tab bar on a phone: five icon-only tabs in a "Pages" navigation (four links
  * and the "Menu" button) fixed to the bottom of the screen, and no Menu button in the header. Decided from whether the app has
  * `TabBar.tsx`; TAB_BAR=1|0 overrides. Delete the tag (and keep the tests) once the tab bar is on home-budget's main.
@@ -461,6 +483,7 @@ const off = [
 	...priceUpOff,
 	...askAdminOff,
 	...reportProblemOff,
+	...dashFiveOff,
 	...weekAheadOff,
 	...spendFoldedOff,
 	...subscriptionAuditOff,
