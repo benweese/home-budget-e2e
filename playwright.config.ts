@@ -187,6 +187,21 @@ function salesTaxOn(): boolean {
 const salesTaxOff: RegExp[] = salesTaxOn() ? [] : [/@sales-tax/];
 
 /**
+ * Tests tagged @ledger-place need home-budget's "Move to a day" form and the handle that drags a line to another day and a
+ * place (`PlaceForm.tsx` in the Ledger's folder). Until that is on home-budget's `main` they are left out of runs against an
+ * app without it (home-budget's own pull-request check runs this repo's main, so this is the one place that decides).
+ * LEDGER_PLACE=1 forces them on, LEDGER_PLACE=0 off. Delete this and the tag once the change is on home-budget's main.
+ */
+function ledgerPlaceOn(): boolean {
+	if (process.env.LEDGER_PLACE === "1") return true;
+	if (process.env.LEDGER_PLACE === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/ledger/PlaceForm.tsx"));
+}
+const ledgerPlaceOff: RegExp[] = ledgerPlaceOn() ? [] : [/@ledger-place/];
+
+/**
  * Tests tagged @flag-actions need home-budget's two answers on a warning flag ("It's fine" and "Remind me in a week") and the
  * count of open flags on the sidebar's Dashboard link; the ones tagged @no-flag-actions are the single "Dismiss" button they
  * replace. Decided from whether the app's `FlagsCard.tsx` has the words "Remind me in a week" (a missing or unreadable file
@@ -489,6 +504,7 @@ const off = [
 	...moneyOff,
 	...contrast7Off,
 	...salesTaxOff,
+	...ledgerPlaceOff,
 	...flagActionsOff,
 	...lookLaterOff,
 	...lineNoteOff,

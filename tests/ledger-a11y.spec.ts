@@ -1,6 +1,15 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test } from "@playwright/test";
-import { addButton, addTransaction, entry, openLedger, showDay } from "./support/ledger";
+import {
+	addButton,
+	addTransaction,
+	entry,
+	moveForm,
+	moveToDayButton,
+	openLedger,
+	reorderOn,
+	showDay,
+} from "./support/ledger";
 import { out } from "./support/money";
 
 /**
@@ -26,6 +35,19 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 			await expectNoA11yViolations(page);
 		});
 	}
+
+	test(
+		"#0350 no automated violations with reordering on and the Move to a day form open",
+		{ tag: "@ledger-place" },
+		async ({ page }) => {
+			await openLedger(page, "admin");
+			await reorderOn(page);
+			await expectNoA11yViolations(page);
+			await moveToDayButton(page, "Gloom Coffee", "2 of 2").click();
+			await expect(moveForm(page, "Gloom Coffee")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
 
 	test("#0126 no automated violations after a Danger zone jump", async ({ page }) => {
 		await openLedger(page, "admin");
