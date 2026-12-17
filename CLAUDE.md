@@ -21,7 +21,7 @@ Playwright end-to-end and accessibility tests for [home-budget](https://github.c
 - `playwright.config.ts`: projects desktop and phone (both Chromium), api (Chromium, the real Worker) and iphone /
   ipad (WebKit: all of it only in pull requests that change the tests or the web app, and by hand; `iphone` runs the `@spend` tests in every pull request); `webServer` starts home-budget's `wrangler dev` from `APP_DIR` (default
   `../home-budget`, built first) for the demo tests. Device-only tests use the `@iphone-only` / `@desktop-only` tags
-  (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second). Number new tests after the highest `#NNNN`.
+  (no `test.skip`; `phone` and `iphone` take the first, `desktop` the second; `@chromium-only` leaves a slow test out of `iphone` and `ipad`). Number new tests after the highest `#NNNN`.
 - Spend answers (README "Spend answers: blockers and warnings"): check "Can I spend this?" with `expectAnswer` from
   `tests/support/answers.ts`, never a bare heading assertion. A wrong Yes is a `@blocker` (fails CI); a wrong Ask or No where
   Yes is right, or No and Ask mixed up, is a warning (passes, listed in the run summary). A test that expects Yes carries

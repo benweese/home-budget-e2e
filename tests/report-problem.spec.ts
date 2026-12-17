@@ -40,17 +40,23 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 		await expect(adminLists.getByRole("link").filter({ hasNotText: /^Household setup$/ })).toHaveText([
 			"Reconcile",
 			"Aliases",
+			"Merchant cleanup",
 			"Cards",
 			"Tags",
 			"Recurring",
 			"Money movements",
 			"Settings",
+			"Year in review",
 			"Report a problem",
 			"Help and emergency",
 		]);
 		await openAs(page, "member", "/spend");
 		const memberLists = await openAccountPage(page);
-		await expect(memberLists.getByRole("link")).toHaveText(["Report a problem", "Help and emergency"]);
+		await expect(memberLists.getByRole("link")).toHaveText([
+			"Year in review",
+			"Report a problem",
+			"Help and emergency",
+		]);
 		await expect(
 			memberLists.getByRole("link", { name: "Report a problem", exact: true }),
 		).toHaveAccessibleDescription(/sent to be fixed/);

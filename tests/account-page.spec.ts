@@ -26,6 +26,8 @@ const SIX = [
 	"Savings plans",
 	"Ask Bob",
 ] as const;
+// The What if page sits between Savings plans and Ask Bob once the app has it; the list holds with or without it.
+const WITH_WHAT_IF = [...SIX.slice(0, 5), "What if", SIX[5]] as const;
 
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
@@ -37,7 +39,10 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			await expect(nav.getByRole("link")).toHaveText([...SIX]);
+			// The Bill calendar link sits among them once the app has the page; it is checked in bill-calendar.spec.ts.
+			const links = nav.getByRole("link").filter({ hasNotText: /^Bill calendar$/ });
+			const expected = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
+			await expect(links).toHaveText([...expected]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
 				"aria-current",
 				"page",
@@ -74,16 +79,18 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await openAs(page, "admin", "/account");
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const manage = page.getByRole("main").getByRole("region", { name: "Manage", exact: true });
-		// The Household setup row (its own spec) is left out of this list so the test holds with or without it.
-		await expect(manage.getByRole("link").filter({ hasNotText: /^Household setup$/ })).toHaveText([
-			...MANAGE,
-		]);
+		await expect(manage).toBeVisible();
+		// The Merchant cleanup row (its own spec, merchant-cleanup.spec.ts) comes after Aliases once the app has it, and the Household setup
+		// row (its own spec) too; here they are set aside so the test holds with or without them.
+		const rows = (await manage.getByRole("link").allTextContents()).filter(
+			(name) => name !== "Merchant cleanup" && name !== "Household setup",
+		);
+		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
-		// The Report a problem row (everyone's, its own spec) is left out of this list so the test holds with or without it.
-		await expect(more.getByRole("link").filter({ hasNotText: "Report a problem" })).toHaveText([
-			"Settings",
-			"Help and emergency",
-		]);
+		// The Report a problem and Year in review rows (everyone's, each its own spec) are left out of this list so the test holds with or without them.
+		await expect(more.getByRole("link").filter({ hasNotText: /Report a problem|Year in review/ })).toHaveText(
+			["Settings", "Help and emergency"],
+		);
 		await manage.getByRole("link", { name: "Aliases", exact: true }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Aliases" })).toBeVisible();
 		// On an editor the foot link says "current section" and is not the current page.
@@ -97,10 +104,12 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const main = page.getByRole("main");
 		await expect(
-			accountPageLists(page).getByRole("link").filter({ hasNotText: "Report a problem" }),
+			accountPageLists(page)
+				.getByRole("link")
+				.filter({ hasNotText: /Report a problem|Year in review/ }),
 		).toHaveText(["Help and emergency"]);
 		await expect(main.getByRole("region", { name: "Manage", exact: true })).toHaveCount(0);
-		for (const name of ["Settings", ...MANAGE])
+		for (const name of ["Settings", ...MANAGE, "Merchant cleanup"])
 			await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
 	});
 

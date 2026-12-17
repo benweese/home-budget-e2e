@@ -34,6 +34,10 @@ export function flagTitles(card: Locator): Locator {
 export function fineButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^It's fine: / });
 }
+/** A price that went up asks the admin a question, so its "It's fine" reads "No, just this time" (home-budget MR-256). */
+export function noJustThisTimeButtons(scope: Page | Locator): Locator {
+	return scope.getByRole("button", { name: /^No, just this time: / });
+}
 export function remindButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^Remind me in a week: / });
 }
@@ -99,4 +103,30 @@ export function remindedLine(scope: Page | Locator, title: string): Locator {
 		.getByText(/^Reminded in a week: .+\. It comes back on [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}\.$/)
 		.filter({ hasText: title })
 		.first();
+}
+
+/**
+ * "Look at this later" (home-budget's hand-set mark on a Lynx Ledger line, in the Edit transaction form): the labelled group, its
+ * one button ("Mark to look at later" or "Take the mark off", named with the line after a colon) and its own status line.
+ * The specs tagged @look-later need it (see `playwright.config.ts`).
+ */
+export function lookLaterGroup(page: Page): Locator {
+	return page.getByRole("group", { name: "Look at this later" });
+}
+
+/** The group's one button; `line` is the transaction's name ("Lurch Hardware"). */
+export function markButton(page: Page, line: string): Locator {
+	return lookLaterGroup(page).getByRole("button", { name: `Mark to look at later: ${line}` });
+}
+export function unmarkButton(page: Page, line: string): Locator {
+	return lookLaterGroup(page).getByRole("button", { name: `Take the mark off: ${line}` });
+}
+
+/** The flag's words in the card and under a line. */
+export const LOOK_LATER_TITLE = "Marked to look at later";
+export const LOOK_LATER_CHIP = "Flag: look at this later";
+
+/** The Flags card's list item that says this ("Gomez marked Lurch Hardware to look at later."), which holds its title and its buttons. */
+export function flagItem(card: Locator, reason: string): Locator {
+	return card.getByRole("listitem").filter({ hasText: reason });
 }

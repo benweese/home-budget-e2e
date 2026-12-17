@@ -20,7 +20,7 @@ const step = (page: import("@playwright/test").Page, name: string) =>
 	page.getByRole("heading", { level: 2, name, exact: true });
 
 test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
-	test("#0360 a new household goes through every step to a summary that says the steps are done but settings are still missing", async ({
+	test("#0728 a new household goes through every step to a summary that says the steps are done but settings are still missing", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/setup", EMPTY);
@@ -75,7 +75,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
 	});
 
-	test("#0361 every step can be skipped and entered again, and Back goes to the step before", async ({
+	test("#0729 every step can be skipped and entered again, and Back goes to the step before", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/setup", EMPTY);
@@ -100,7 +100,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByText("No paycheck is set up yet.")).toBeVisible();
 	});
 
-	test("#0362 a mistake is said on its field, with focus there and what was typed kept", async ({ page }) => {
+	test("#0730 a mistake is said on its field, with focus there and what was typed kept", async ({ page }) => {
 		await openAs(page, "admin", "/setup", EMPTY);
 		for (let i = 0; i < 2; i += 1) await page.getByRole("button", { name: "Skip for now" }).click();
 		await expect(step(page, "Paydays")).toBeVisible();
@@ -114,7 +114,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByText("No paycheck is set up yet.")).toBeVisible();
 	});
 
-	test("#0363 the admin's phone number is saved but never shown back", async ({ page }) => {
+	test("#0731 the admin's phone number is saved but never shown back", async ({ page }) => {
 		await openAs(page, "admin", "/setup", EMPTY);
 		await page.getByLabel("Admin's phone number").fill(PHONE);
 		await page.getByRole("button", { name: "Save and next" }).click();
@@ -125,7 +125,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.locator("body")).not.toContainText(PHONE);
 	});
 
-	test("#0364 a household that is already set up shows every step done, and the last step says everything is set up", async ({
+	test("#0732 a household that is already set up shows every step done, and the last step says everything is set up", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/setup", DONE);
@@ -144,7 +144,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByText(/still need a value/)).toHaveCount(0);
 	});
 
-	test("#0365 the Member is told the page is for the admin and sees none of the household", async ({
+	test("#0733 the Member is told the page is for the admin and sees none of the household", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/setup", EMPTY);
@@ -154,7 +154,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByLabel("Admin's phone number")).toHaveCount(0);
 	});
 
-	test("#0366 the Account page lists Household setup for the admin only, and its row opens the wizard", async ({
+	test("#0734 the Account page lists Household setup for the admin only, and its row opens the wizard", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend", EMPTY);
@@ -164,7 +164,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expectAdminPages(page, { has: [], lacks: ["Household setup"] });
 	});
 
-	test("#0367 Can I spend this? offers the admin of a new household the steps, and the Member and a set-up household nothing", async ({
+	test("#0735 Can I spend this? offers the admin of a new household the steps, and the Member and a set-up household nothing", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend", EMPTY);
@@ -182,7 +182,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByText("Finish setting up")).toHaveCount(0);
 	});
 
-	test("#0369 Not now puts the Finish setting up note away for the tab, on the dashboard too", async ({
+	test("#0737 Not now puts the Finish setting up note away for the tab, on the dashboard too", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend", EMPTY);

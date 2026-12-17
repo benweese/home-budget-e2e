@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expectNoA11yViolations, WCAG_AA_TAGS } from "@benweese/playwright-test-commons";
 import { expect, test, type Page } from "@playwright/test";
+import { tinyPng } from "./support/avatar";
 
 /**
  * Scans the component gallery with axe in pieces. The page holds more than a hundred thousand nodes (every state of every
@@ -93,6 +94,30 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		});
 	}
 
+	test("#0227 no automated violations on Merchant cleanup: a step, the end, nothing to do, names no alias can fix", async ({
+		page,
+	}) => {
+		const open = async (state: string): Promise<void> => {
+			await page.goto(`/cleanup?as=admin&cleanup=${state}`);
+			await expect(page.getByRole("heading", { level: 1, name: "Merchant cleanup" })).toBeVisible();
+			await expect(page.getByText("Loading…")).toHaveCount(0);
+		};
+		await open("list");
+		await expect(page.getByRole("heading", { level: 2, name: "Name 1 of 4" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Name 2 of 4" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await open("one");
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(page.getByRole("heading", { name: "All done" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		for (const state of ["empty", "elsewhere"]) {
+			await open(state);
+			await expectNoA11yViolations(page);
+		}
+	});
+
 	test(
 		"#0272 no automated violations on Report a problem: the form, a sent report and the resting page",
 		{ tag: "@report-problem" },
@@ -112,7 +137,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#0368 no automated violations on the Household setup wizard: a step, a mistake, the checklist and the summary",
+		"#0736 no automated violations on the Household setup wizard: a step, a mistake, the checklist and the summary",
 		{ tag: "@household-setup" },
 		async ({ page }) => {
 			await page.goto("/setup?as=admin&setup=empty");
@@ -136,6 +161,27 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
+	test(
+		"#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
+		{ tag: "@avatar-picker" },
+		async ({ page }) => {
+			await page.goto("/account?as=member");
+			await expect(page.getByRole("heading", { level: 2, name: "Your avatar" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			const upload = page.getByLabel("Or upload your own picture");
+			await upload.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: tinyPng() });
+			await expect(page.getByRole("status").filter({ hasText: "Your picture is ready" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await upload.setInputFiles({
+				name: "me.svg",
+				mimeType: "image/svg+xml",
+				buffer: Buffer.from("<svg/>"),
+			});
+			await expect(page.getByText("Use a JPEG, PNG or WebP picture.")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
 	test("#0071 no automated violations on Reconcile", { tag: "@desktop-only" }, async ({ page }) => {
 		await page.goto("/reconcile?as=admin");
 		await expect(page.getByText("3 items need you.")).toBeVisible();
@@ -154,6 +200,31 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			).toBeVisible();
 			await expectNoA11yViolations(page);
 			await page.locator("details.rec-history summary").click();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#0250 no automated violations on Reconcile while Undo asks, and with the Activity list",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await page.goto("/reconcile?as=admin");
+			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
+			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
+			await expect(page.getByText("Showing 25 of 32 changes.")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#0251 no automated violations on Reconcile on a phone, with Undo asking and the Activity list open",
+		{ tag: "@iphone-only" },
+		async ({ page }) => {
+			await page.goto("/reconcile?as=admin");
+			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
+			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
+			await page.locator("details.rec-activity-fold summary").click();
+			await expect(page.getByText("Showing 25 of 32 changes.")).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);
@@ -187,15 +258,28 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)", async ({ page }) => {
-		// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
-		// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
-		test.setTimeout(420_000);
-		await page.goto("/gallery");
-		await expect(page.getByRole("main")).toBeVisible();
-		expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
-		expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
+	test("#0496 no automated violations on the Bill calendar", { tag: "@bill-calendar" }, async ({ page }) => {
+		await page.goto("/bill-calendar?as=member");
+		await expect(page.getByRole("heading", { level: 1, name: "Bill calendar" })).toBeVisible();
+		await expect(page.getByRole("region", { name: "December 2026" })).toBeVisible();
+		await expectNoA11yViolations(page);
 	});
+
+	test(
+		"#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)",
+		{ tag: "@chromium-only" },
+		async ({ page }) => {
+			// Chromium only: the scan takes about seven minutes in WebKit on a CI runner, each for iPhone and iPad, and axe reads the DOM,
+			// so desktop and phone (Chromium) already cover it; WebKit still loads the gallery's components part in the smoke tests (#0004, #0011).
+			// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
+			// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
+			test.setTimeout(420_000);
+			await page.goto("/gallery");
+			await expect(page.getByRole("main")).toBeVisible();
+			expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
+			expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
+		},
+	);
 
 	test(
 		"#0007 forced colours on /: no violations besides colour contrast",
