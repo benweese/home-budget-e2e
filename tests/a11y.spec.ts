@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expectNoA11yViolations, WCAG_AA_TAGS } from "@benweese/playwright-test-commons";
 import { expect, test, type Page } from "@playwright/test";
+import { tinyPng } from "./support/avatar";
 
 /**
  * Scans the component gallery with axe in pieces. The page holds more than a hundred thousand nodes (every state of every
@@ -131,6 +132,27 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			await expectNoA11yViolations(page);
 			await page.goto("/report?as=member&bugreport=off");
 			await expect(page.getByText("Reporting isn't set up yet")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
+		{ tag: "@avatar-picker" },
+		async ({ page }) => {
+			await page.goto("/account?as=member");
+			await expect(page.getByRole("heading", { level: 2, name: "Your avatar" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			const upload = page.getByLabel("Or upload your own picture");
+			await upload.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: tinyPng() });
+			await expect(page.getByRole("status").filter({ hasText: "Your picture is ready" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await upload.setInputFiles({
+				name: "me.svg",
+				mimeType: "image/svg+xml",
+				buffer: Buffer.from("<svg/>"),
+			});
+			await expect(page.getByText("Use a JPEG, PNG or WebP picture.")).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);
