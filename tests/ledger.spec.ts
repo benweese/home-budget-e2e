@@ -201,8 +201,8 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		await openLedger(page, "admin");
 		const button = page.getByRole("button", { name: "Danger zone" });
 		await expect(page.getByText("1 day under the $500.00 cushion:")).toBeVisible();
-		const list = page.getByRole("listitem").filter({ hasText: "(under the cushion)" });
-		await expect(list).toHaveText(["Mon Dec 14: $364.95 (under the cushion)"]);
+		const list = page.getByRole("listitem").filter({ hasText: "under the cushion)" });
+		await expect(list).toHaveText(["Mon Dec 14: $364.95 ($135.05 under the cushion)"]);
 		await button.click();
 		await expect(dayHeading(page, "Mon Dec 14")).toBeFocused();
 		await expect(announcement(page, /^Danger zone 1 of 1/)).toHaveCount(1);
@@ -218,7 +218,9 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		await openLedger(page, "admin", "&mock=red");
 		const button = page.getByRole("button", { name: "Danger zone" });
 		await expect(page.getByText("at least one below zero:")).toBeVisible();
-		await expect(page.getByText(`Mon Dec 14: ${out("335.05")} (below zero)`)).toBeVisible();
+		await expect(
+			page.getByText(`Mon Dec 14: ${out("335.05")} (below zero, $835.05 under the cushion)`),
+		).toBeVisible();
 		await button.click();
 		await expect(dayHeading(page, "Fri Dec 11")).toBeFocused();
 		await expect(announcement(page, /^Danger zone 1 of \d+: Fri Dec 11\./)).toHaveCount(1);
@@ -233,7 +235,7 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		// Past the last of the listed days it starts again from the first.
 		const total = await page
 			.getByRole("listitem")
-			.filter({ hasText: /\((under the cushion|below zero)\)/ })
+			.filter({ hasText: /under the cushion\)/ })
 			.count();
 		expect(total).toBeGreaterThan(4);
 		for (let next = 5; next <= total; next++) {
