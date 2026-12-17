@@ -218,7 +218,7 @@ test.describe("the Lynx Ledger: Danger zone", { tag: "@ledger" }, () => {
 		await openLedger(page, "admin", "&mock=red");
 		const button = page.getByRole("button", { name: "Danger zone" });
 		await expect(page.getByText("at least one below zero:")).toBeVisible();
-		await expect(page.getByText(`Mon Dec 14: ${out("335.05")} (below zero)`)).toBeVisible();
+		await expect(page.getByText(`Mon Dec 14: ${out("335.05")} (below zero, $835.05 under the cushion)`)).toBeVisible();
 		await button.click();
 		await expect(dayHeading(page, "Fri Dec 11")).toBeFocused();
 		await expect(announcement(page, /^Danger zone 1 of \d+: Fri Dec 11\./)).toHaveCount(1);

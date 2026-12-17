@@ -23,7 +23,7 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 	const states: readonly (readonly [number, string, string, "admin" | "member", string])[] = [
 		[121, "the default day", "", "admin", "Above the cushion"],
 		[122, "the member's view", "", "member", "Above the cushion"],
-		[123, "a red Danger zone", "&mock=red", "admin", `Mon Dec 14: ${out("335.05")} (below zero)`],
+		[123, "a red Danger zone", "&mock=red", "admin", `Mon Dec 14: ${out("335.05")} (below zero, $835.05 under the cushion)`],
 		[124, "all clear", "&mock=clear", "admin", "No day in the next 90 days"],
 		[125, "numbers that may be out of date", "&mock=stale", "admin", "Numbers may be out of date"],
 	];
