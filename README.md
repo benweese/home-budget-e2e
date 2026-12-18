@@ -99,6 +99,11 @@ lowest day, Next and Previous, the 90-day forecast limit, 44px buttons, 320px at
 app without `apps/web/src/pages/bill-calendar/BillCalendarPage.tsx` (`BILL_CALENDAR=1|0` overrides). Remove the tag and that check once
 home-budget's `main` has the page.
 
+The tests tagged `@planned-costs` (`planned-costs.spec.ts` and the Planned costs check in `a11y.spec.ts`: needs and wants listed apart with their
+counts, a need's forecast line, each want's answer, who may change or remove a row, the add and change forms with their mistakes, Remove asking
+first) are left out by `playwright.config.ts` for an app without `apps/web/src/pages/planned/PlannedPage.tsx` (`PLANNED_COSTS=1|0` overrides).
+Remove the tag and that check once home-budget's `main` has the page.
+
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
 Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`
 for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals

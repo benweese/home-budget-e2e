@@ -297,6 +297,26 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	});
 
 	test(
+		"#0746 no automated violations on Planned costs: the list, the add form with its mistakes, and Remove asking first",
+		{
+			tag: "@planned-costs",
+		},
+		async ({ page }) => {
+			await page.goto("/planned-costs?as=admin&planned=list");
+			await expect(page.getByRole("heading", { level: 2, name: "Needs", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Remove: Chandelier", exact: true }).click();
+			await expect(page.getByText("Remove this planned cost?")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Keep it: Chandelier", exact: true }).click();
+			await page.getByRole("button", { name: "Add a planned cost", exact: true }).click();
+			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)",
 		{ tag: "@chromium-only" },
 		async ({ page }) => {
