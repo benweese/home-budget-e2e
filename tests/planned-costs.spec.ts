@@ -103,7 +103,7 @@ test.describe("Planned costs", { tag: "@planned-costs" }, () => {
 		}
 	});
 
-	test("#0742 adding with nothing typed puts a mistake on each field, then a good cost is saved and listed", async ({
+	test("#0742 adding with nothing typed puts mistakes on the name and kind fields, then a good cost is saved and listed", async ({
 		page,
 	}) => {
 		await openList(page, "admin");
