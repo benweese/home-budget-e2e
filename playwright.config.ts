@@ -514,6 +514,22 @@ function billCalendarOn(): boolean {
 const billCalendarOff: RegExp[] = billCalendarOn() ? [] : [/@bill-calendar/];
 
 /**
+ * Tests tagged @planned-costs need home-budget's Planned costs page (`/planned-costs`, a "Planned costs" link in the sidebar's list
+ * and the phone's Menu panel: needs that feed the forecast and wants with a "Can we afford it?" answer, and the demo's
+ * `?planned=list|empty` switch). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided from
+ * whether the app has `apps/web/src/pages/planned/PlannedPage.tsx`; PLANNED_COSTS=1|0 overrides. Delete this and the tag once the
+ * page is on home-budget's main.
+ */
+function plannedCostsOn(): boolean {
+	if (process.env.PLANNED_COSTS === "1") return true;
+	if (process.env.PLANNED_COSTS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/planned/PlannedPage.tsx"));
+}
+const plannedCostsOff: RegExp[] = plannedCostsOn() ? [] : [/@planned-costs/];
+
+/**
  * Tests tagged @avatar-picker need home-budget's avatar picker on the Account page (a colour and an icon, or an uploaded
  * picture the page crops and shrinks). Decided from whether the app has `pages/account/shrink-picture.ts`; AVATAR_PICKER=1|0
  * overrides. Delete the tag (and keep the tests) once the picker is on home-budget's main.
@@ -554,6 +570,7 @@ const off = [
 	...spendFoldedOff,
 	...subscriptionAuditOff,
 	...billCalendarOff,
+	...plannedCostsOff,
 	...fundGoalsOff,
 	...avatarPickerOff,
 ];
