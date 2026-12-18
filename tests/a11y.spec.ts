@@ -162,7 +162,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#0758 no automated violations on the Debts page: the list, a store deal reminder, the add form with its mistakes, Mark paid off asking first, a Member's read-only view and one that never pays off",
+		"#0930 no automated violations on the Debts page: the list, a store deal reminder, the add form with its mistakes, Mark paid off asking first, a Member's read-only view and one that never pays off",
 		{ tag: "@debts" },
 		async ({ page }) => {
 			await page.goto("/debts?as=admin");

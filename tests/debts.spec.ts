@@ -5,7 +5,7 @@ import { openAs, type Who } from "./support/people";
 // The Debts page (home-budget's Debts + payoff planner): the household's debts, the totals, the payoff plan with the extra money a
 // month, the store-deal reminders, and the admin's add, change and Mark paid off (kept in memory in the demo, so a page load starts
 // over). The Addams household's demo has a card, a car loan, a furniture deal that ends Jan 31, a payment plan, money owed to a
-// relative and one paid-off debt; today is Thu Dec 3. `?debts=empty|promo|never|kinds` picks another household. Numbers #0738
+// relative and one paid-off debt; today is Thu Dec 3. `?debts=empty|promo|never|kinds` picks another household. Numbers #0910
 // and up; tagged @debts (left out of runs against an app without the page). Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
@@ -16,7 +16,8 @@ const card = (page: Page, name: string): Locator =>
 		.getByRole("region", { name: /^(What you owe|Paid off)$/ })
 		.getByRole("listitem")
 		.filter({ has: page.getByRole("heading", { level: 3, name, exact: true }) });
-const headline = (page: Page): Locator => page.getByRole("status").filter({ hasText: /paid off|Debt-free/ });
+/** The plan's sentence (a plain paragraph, so it has no role; the screen reader is told it by a hidden status line when the extra field is left). */
+const headline = (page: Page): Locator => page.getByTestId("debts-headline");
 
 async function open(page: Page, who: Who, query = ""): Promise<void> {
 	await openAs(page, who, "/debts", query);
@@ -32,7 +33,7 @@ async function sideways(page: Page): Promise<number> {
 const addButton = (page: Page) => page.getByRole("button", { name: "Add a debt", exact: true });
 
 test.describe("the Debts page", { tag: ["@debts"] }, () => {
-	test("#0738 the page list has Debts, and it opens the page for both people", async ({ page }) => {
+	test("#0910 the page list has Debts, and it opens the page for both people", async ({ page }) => {
 		for (const who of ["admin", "member"] as const) {
 			await openAs(page, who, "/spend");
 			const nav = await openMenu(page);
@@ -42,7 +43,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		}
 	});
 
-	test("#0739 both people read the household's debts, each in its own card with its kind in words", async ({
+	test("#0911 both people read the household's debts, each in its own card with its kind in words", async ({
 		page,
 	}) => {
 		for (const who of ["admin", "member"] as const) {
@@ -62,7 +63,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		}
 	});
 
-	test("#0740 what is owed is money out: the totals and a card's balance are red with a minus", async ({
+	test("#0912 what is owed is money out: the totals and a card's balance are red with a minus", async ({
 		page,
 	}) => {
 		await open(page, "member");
@@ -75,7 +76,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Example Card")).toContainText("23.99% a year");
 	});
 
-	test("#0741 the plan says when everything is paid off, and sets the two ways to pay side by side", async ({
+	test("#0913 the plan says when everything is paid off, and sets the two ways to pay side by side", async ({
 		page,
 	}) => {
 		await open(page, "member");
@@ -88,7 +89,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(plan).toContainText("Uncle Fester has no monthly payment set");
 	});
 
-	test("#0742 typing extra money a month moves the plan, and clearing it puts the plan back", async ({
+	test("#0914 typing extra money a month moves the plan, and clearing it puts the plan back", async ({
 		page,
 	}) => {
 		await open(page, "member");
@@ -102,7 +103,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(headline(page)).toHaveText(before);
 	});
 
-	test("#0743 extra money that is not an amount is an error on its field, and the plan keeps the last good one", async ({
+	test("#0915 extra money that is not an amount is an error on its field, and the plan keeps the last good one", async ({
 		page,
 	}) => {
 		await open(page, "member");
@@ -115,7 +116,20 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(headline(page)).toContainText("with $250.00 extra a month");
 	});
 
-	test("#0744 a store deal that ends within 60 days has a reminder at the top, with what to set aside each paycheck", async ({
+	test("#0931 the plan's sentence is announced when the extra field is left, not at each key", async ({
+		page,
+	}) => {
+		await open(page, "member");
+		const said = page.getByRole("status").filter({ hasText: /paid off|Debt-free/ });
+		const extra = page.getByLabel("Extra each month", { exact: true });
+		await extra.fill("500");
+		await expect(headline(page)).toContainText("with $500.00 extra a month");
+		await expect(said).toHaveCount(0);
+		await extra.blur();
+		await expect(said).toContainText("with $500.00 extra a month");
+	});
+
+	test("#0916 a store deal that ends within 60 days has a reminder at the top, with what to set aside each paycheck", async ({
 		page,
 	}) => {
 		await open(page, "member");
@@ -131,7 +145,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		expect(order.indexOf("Store deals to watch")).toBeLessThan(order.indexOf("Totals"));
 	});
 
-	test("#0745 a deal at 30 days and one past its deadline have reminders, the late one first, each said in words", async ({
+	test("#0917 a deal at 30 days and one past its deadline have reminders, the late one first, each said in words", async ({
 		page,
 	}) => {
 		await open(page, "admin", "&debts=promo");
@@ -144,16 +158,16 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(items.last()).toContainText("Ends within 30 days");
 	});
 
-	test("#0746 a debt that never pays off says so in plain words and gives no date", async ({ page }) => {
+	test("#0918 a debt that never pays off says so in plain words and gives no date", async ({ page }) => {
 		await open(page, "member", "&debts=never");
-		await expect(page.getByRole("status").filter({ hasText: "not everything is paid off" })).toBeVisible();
+		await expect(headline(page)).toContainText("not everything is paid off");
 		await expect(page.getByRole("region", { name: "The payoff plan" })).toContainText(
 			"Does not pay off at these payments",
 		);
 		await expect(page.getByRole("region", { name: "Store deals to watch" })).toHaveCount(0);
 	});
 
-	test("#0747 no debts yet: the admin is told what to add, a Member just reads the words", async ({
+	test("#0919 no debts yet: the admin is told what to add, a Member just reads the words", async ({
 		page,
 	}) => {
 		await open(page, "admin", "&debts=empty");
@@ -165,13 +179,17 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(addButton(page)).toHaveCount(0);
 	});
 
-	test("#0748 a Member sees no Add, Change or Mark paid off button", async ({ page }) => {
+	test("#0920 a Member sees no Add, Change or Mark paid off button", async ({ page }) => {
 		await open(page, "member");
-		await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+		const debts = page.getByRole("region", { name: /^(What you owe|Paid off)$/ });
+		await expect(debts.getByRole("button")).toHaveCount(0);
+		for (const name of [/^Add a debt$/, /^Change /, /^Mark paid off/]) {
+			await expect(page.getByRole("button", { name })).toHaveCount(0);
+		}
 		await expect(page.getByText("Only the admin adds or changes a debt.")).toBeVisible();
 	});
 
-	test("#0749 the admin has Add, and Change and Mark paid off on each active debt, named for it", async ({
+	test("#0921 the admin has Add, and Change and Mark paid off on each active debt, named for it", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -181,7 +199,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Sample Appliance Plan").getByRole("button")).toHaveCount(0);
 	});
 
-	test("#0750 the add form shows only the fields the kind has, each with a visible label", async ({
+	test("#0922 the add form shows only the fields the kind has, each with a visible label", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -201,7 +219,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(page.getByLabel("Payment each month")).toBeVisible();
 	});
 
-	test("#0751 saving an empty form lists what to fix, writes nothing and puts focus on the first problem", async ({
+	test("#0923 saving an empty form lists what to fix, writes nothing and puts focus on the first problem", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -214,7 +232,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Test Card")).toHaveCount(0);
 	});
 
-	test("#0752 the admin adds a card, and it is on the list and in the plan", async ({ page }) => {
+	test("#0924 the admin adds a card, and it is on the list and in the plan", async ({ page }) => {
 		await open(page, "admin");
 		await addButton(page).click();
 		await page.getByLabel("Name", { exact: true }).fill("Test Card");
@@ -229,7 +247,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(page.getByRole("region", { name: "The payoff plan" })).toContainText("Test Card");
 	});
 
-	test("#0753 a store deal needs its deadline, and one with a deadline gets a reminder once it is added", async ({
+	test("#0925 a store deal needs its deadline, and one with a deadline gets a reminder once it is added", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -248,7 +266,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(reminders).toContainText("Test Deal");
 	});
 
-	test("#0754 the admin changes a debt: the form starts from what is saved, and the new words are on its card", async ({
+	test("#0926 the admin changes a debt: the form starts from what is saved, and the new words are on its card", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -265,25 +283,25 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Example Card")).toHaveCount(0);
 	});
 
-	test("#0755 Cancel on the change form puts focus back on that debt's Change button", async ({ page }) => {
+	test("#0927 Cancel on the change form puts focus back on that debt's Change button", async ({ page }) => {
 		await open(page, "admin");
 		await page.getByRole("button", { name: "Change Sample Roof Plan" }).click();
 		await page.getByRole("button", { name: "Cancel" }).click();
 		await expect(page.getByRole("button", { name: "Change Sample Roof Plan" })).toBeFocused();
 	});
 
-	test("#0756 Mark paid off asks first on the page; Keep it goes back and Yes moves the debt to Paid off", async ({
+	test("#0928 Mark paid off asks first on the page; Keep it goes back and Yes moves the debt to Paid off", async ({
 		page,
 	}) => {
 		await open(page, "admin");
 		await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
-		await expect(page.getByText("Mark this debt paid off?")).toBeVisible();
+		await expect(page.getByRole("group", { name: "Mark this debt paid off?" })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
 		await page.getByRole("button", { name: "Keep it" }).click();
 		await expect(page.getByText("Mark this debt paid off?")).toHaveCount(0);
 		await expect(page.getByRole("button", { name: "Mark paid off: Uncle Fester" })).toBeFocused();
 		await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
-		await page.getByRole("button", { name: "Yes, mark it paid off" }).click();
+		await page.getByRole("button", { name: "Yes, mark Uncle Fester paid off" }).click();
 		await expect(page.getByText("Marked paid off.")).toBeVisible();
 		const paid = page.getByRole("region", { name: "Paid off" });
 		await expect(paid.getByRole("heading", { level: 3, name: "Uncle Fester" })).toBeVisible();
@@ -295,7 +313,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		).toHaveCount(0);
 	});
 
-	test("#0757 on a phone and at 320px the list, the form and a reminder never scroll sideways", async ({
+	test("#0929 on a phone and at 320px the list, the form and a reminder never scroll sideways", async ({
 		page,
 	}) => {
 		for (const width of [402, 320]) {
