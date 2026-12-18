@@ -306,6 +306,22 @@ function priceUpOn(): boolean {
 const priceUpOff: RegExp[] = priceUpOn() ? [] : [/@price-up/];
 
 /**
+ * Tests tagged @backup-fund need home-budget's backup fund: the progress line on the admin's Savings card, the "Large deposit" flag
+ * and the reason box on a "Savings in" line. Decided from whether the app has `packages/core/src/backup-fund.ts` (a missing app
+ * folder counts as the new app); BACKUP_FUND=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function backupFundOn(): boolean {
+	if (process.env.BACKUP_FUND === "1") return true;
+	if (process.env.BACKUP_FUND === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/backup-fund.ts"));
+}
+const backupFundOff: RegExp[] = backupFundOn() ? [] : [/@backup-fund/];
+
+/**
  * Tests tagged @probably-ended need home-budget's "Probably ended?" flag (a Recurring bill unpaid three times running). Decided from
  * whether the app has `packages/core/src/flags/probably-ended.ts` (a missing app folder counts as the new app); PROBABLY_ENDED=1|0
  * overrides. Delete the tag and this once the change is on home-budget's main.
@@ -516,6 +532,22 @@ function billCalendarOn(): boolean {
 const billCalendarOff: RegExp[] = billCalendarOn() ? [] : [/@bill-calendar/];
 
 /**
+ * Tests tagged @planned-costs need home-budget's Planned costs page (`/planned-costs`, a "Planned costs" link in the sidebar's list
+ * and the phone's Menu panel: needs that feed the forecast and wants with a "Can we afford it?" answer, and the demo's
+ * `?planned=list|empty` switch). Until it is on home-budget's `main` they are left out of runs against an app without it. Decided from
+ * whether the app has `apps/web/src/pages/planned/PlannedPage.tsx`; PLANNED_COSTS=1|0 overrides. Delete this and the tag once the
+ * page is on home-budget's main.
+ */
+function plannedCostsOn(): boolean {
+	if (process.env.PLANNED_COSTS === "1") return true;
+	if (process.env.PLANNED_COSTS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/planned/PlannedPage.tsx"));
+}
+const plannedCostsOff: RegExp[] = plannedCostsOn() ? [] : [/@planned-costs/];
+
+/**
  * Tests tagged @avatar-picker need home-budget's avatar picker on the Account page (a colour and an icon, or an uploaded
  * picture the page crops and shrinks). Decided from whether the app has `pages/account/shrink-picture.ts`; AVATAR_PICKER=1|0
  * overrides. Delete the tag (and keep the tests) once the picker is on home-budget's main.
@@ -546,6 +578,7 @@ const off = [
 	...planBorrowOff,
 	...tagChipsOff,
 	...priceUpOff,
+	...backupFundOff,
 	...probablyEndedOff,
 	...askAdminOff,
 	...reportProblemOff,
@@ -555,6 +588,7 @@ const off = [
 	...spendFoldedOff,
 	...subscriptionAuditOff,
 	...billCalendarOff,
+	...plannedCostsOff,
 	...fundGoalsOff,
 	...saleEventsOff,
 	...avatarPickerOff,
