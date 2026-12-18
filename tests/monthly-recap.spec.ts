@@ -15,7 +15,7 @@ async function openRecap(page: Page, who: "admin" | "member"): Promise<void> {
 	await expect(page.getByRole("heading", { level: 1, name: "Monthly recap" })).toBeVisible();
 }
 
-test.describe("monthly recap", () => {
+test.describe("monthly recap", { tag: ["@account-page"] }, () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#0738 ${who} opens Monthly recap from the Account page and sees the sections`, async ({ page }) => {
 			await openRecap(page, who);
