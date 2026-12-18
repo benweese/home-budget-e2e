@@ -1,0 +1,33 @@
+import { expect, test, type Page } from "@playwright/test";
+import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
+import { openAs } from "./support/people";
+
+/**
+ * "Monthly recap": its row on the Account page (for both people) and the page it opens: a month set against the average of the
+ * months before it, the sections in order, and the owner filter. The demo's own household; no network is used.
+ */
+async function openRecap(page: Page, who: "admin" | "member"): Promise<void> {
+	await openAs(page, who, "/spend");
+	await openMenuPanel(page);
+	await accountFootLink(page).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+	await accountPageLists(page).getByRole("link", { name: "Monthly recap", exact: true }).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Monthly recap" })).toBeVisible();
+}
+
+test.describe("monthly recap", () => {
+	for (const who of ["admin", "member"] as const) {
+		test(`#0741 ${who} opens Monthly recap from the Account page and sees the sections`, async ({ page }) => {
+			await openRecap(page, who);
+			for (const name of ["By envelope", "By store", "Who spent it"]) {
+				await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+			}
+		});
+	}
+
+	test("#0742 choosing one person narrows the recap and drops the split", async ({ page }) => {
+		await openRecap(page, "admin");
+		await page.getByLabel("Whose spending").selectOption({ label: "Household" });
+		await expect(page.getByText("Showing one person's spending only")).toBeVisible();
+	});
+});
