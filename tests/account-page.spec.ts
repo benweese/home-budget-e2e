@@ -39,8 +39,9 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			// The Bill calendar link sits among them once the app has the page; it is checked in bill-calendar.spec.ts.
-			const links = nav.getByRole("link").filter({ hasNotText: /^Bill calendar$/ });
+			// The Bill calendar and Planned costs links sit among them once the app has those pages; they are checked in
+			// bill-calendar.spec.ts and planned-costs.spec.ts.
+			const links = nav.getByRole("link").filter({ hasNotText: /^(Bill calendar|Planned costs)$/ });
 			const expected = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
 			await expect(links).toHaveText([...expected]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
