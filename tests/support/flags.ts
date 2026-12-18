@@ -34,6 +34,10 @@ export function flagTitles(card: Locator): Locator {
 export function fineButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^It's fine: / });
 }
+/** A bill that probably ended asks the admin a question too: its "It's fine" reads "No, it's still going" (home-budget MR-390). */
+export function stillGoingButtons(scope: Page | Locator): Locator {
+	return scope.getByRole("button", { name: /^No, it's still going: / });
+}
 /** A price that went up asks the admin a question, so its "It's fine" reads "No, just this time" (home-budget MR-256). */
 export function noJustThisTimeButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^No, just this time: / });
