@@ -47,6 +47,7 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 			"Money movements",
 			"Settings",
 			"Year in review",
+			"Monthly recap",
 			"Report a problem",
 			"Help and emergency",
 		]);
@@ -54,6 +55,7 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 		const memberLists = await openAccountPage(page);
 		await expect(memberLists.getByRole("link")).toHaveText([
 			"Year in review",
+			"Monthly recap",
 			"Report a problem",
 			"Help and emergency",
 		]);
