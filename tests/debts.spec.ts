@@ -320,7 +320,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 	}
 
 	for (const who of ["admin", "member"] as const) {
-		test(`#0935 the ${who} sees "Balance as of" and the day on each active debt, and none on a paid-off one`, async ({
+		test(`#4414 the ${who} sees "Balance as of" and the day on each active debt, and none on a paid-off one`, async ({
 			page,
 		}) => {
 			await open(page, who);
