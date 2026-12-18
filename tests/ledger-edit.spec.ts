@@ -94,20 +94,19 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(page.getByLabel("Which day?")).toBeFocused();
 	});
 
-	test("#0114 the status is set by hand: Posted says Awaiting the bank, is not locked, and has no Remove", async ({
+	test("#0114 the status is set by hand to Pending but never to Posted, and a Pending line has no Remove", async ({
 		page,
 	}) => {
 		await openLedger(page, "admin");
 		await lurch(page).click();
 		await expect(removeButton(page)).toBeVisible();
-		await page.getByLabel("Status").selectOption("posted");
+		// Only the bank's check posts a line: the list has no Posted.
+		await expect(page.getByLabel("Status").locator("option")).toHaveText(["Planned", "Charged", "Pending"]);
+		await page.getByLabel("Status").selectOption("pending");
 		await save(page).click();
-		await expect(
-			page.getByText(`Saved. Lurch Hardware, ${out("32.10")}, Posted. It locks once the bank confirms it.`),
-		).toBeVisible();
-		await expect(lurchRow(page)).toContainText("Awaiting the bank");
+		await expect(page.getByText(`Saved. Lurch Hardware, ${out("32.10")}, Pending.`)).toBeVisible();
 		await expect(lurchRow(page)).not.toContainText("Locked.");
-		// Still open for changes, but it can't be removed while Posted.
+		// Still open for changes, but it can't be removed while Pending.
 		await lurch(page).click();
 		await expect(page.getByLabel("Amount")).not.toHaveAttribute("readonly");
 		await expect(removeButton(page)).toHaveCount(0);
