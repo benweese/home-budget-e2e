@@ -306,6 +306,22 @@ function priceUpOn(): boolean {
 const priceUpOff: RegExp[] = priceUpOn() ? [] : [/@price-up/];
 
 /**
+ * Tests tagged @backup-fund need home-budget's backup fund: the progress line on the admin's Savings card, the "Large deposit" flag
+ * and the reason box on a "Savings in" line. Decided from whether the app has `packages/core/src/backup-fund.ts` (a missing app
+ * folder counts as the new app); BACKUP_FUND=1|0 overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function backupFundOn(): boolean {
+	if (process.env.BACKUP_FUND === "1") return true;
+	if (process.env.BACKUP_FUND === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/backup-fund.ts"));
+}
+const backupFundOff: RegExp[] = backupFundOn() ? [] : [/@backup-fund/];
+
+/**
  * Tests tagged @ask-admin need home-budget's "Ask the admin to update it" (a Member's request on a price that went up, and the
  * admin's "Morticia asked you" line). Decided from whether the app's flags wire has the ask (`flagAskBodySchema` in
  * `packages/core/src/flags/wire.ts`; a missing app folder counts as the new app); ASK_ADMIN=1|0 overrides. Delete the tag and
@@ -512,6 +528,7 @@ const off = [
 	...planBorrowOff,
 	...tagChipsOff,
 	...priceUpOff,
+	...backupFundOff,
 	...askAdminOff,
 	...reportProblemOff,
 	...householdSetupOff,
