@@ -162,7 +162,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#0930 no automated violations on the Debts page: the list, a store deal reminder, the add form with its mistakes, Mark paid off asking first, a Member's read-only view and one that never pays off",
+		"#0930 no automated violations on the Debts page: the list with a store deal reminder, and the extra-money field with its mistake",
 		{ tag: "@debts" },
 		async ({ page }) => {
 			await page.goto("/debts?as=admin");
@@ -171,14 +171,40 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			await page.getByLabel("Extra each month", { exact: true }).fill("lots");
 			await expect(page.getByText("Enter an amount in dollars and cents, like 12.50.")).toBeVisible();
 			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#0932 no automated violations on the Debts add form: as it opens and with its mistakes listed",
+		{ tag: "@debts" },
+		async ({ page }) => {
+			await page.goto("/debts?as=admin");
+			await page.getByRole("button", { name: "Add a debt", exact: true }).click();
+			await page.getByLabel("What kind of debt is it?").selectOption({ label: "Store deal" });
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Save the debt" }).click();
+			await expect(page.getByText("Type a name for this debt.").first()).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#0933 no automated violations on the Debts page with Mark paid off asking first",
+		{ tag: "@debts" },
+		async ({ page }) => {
+			await page.goto("/debts?as=admin");
 			await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
 			await expect(page.getByText("Mark this debt paid off?")).toBeVisible();
 			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Keep it" }).click();
-			await page.getByRole("button", { name: "Add a debt", exact: true }).click();
-			await page.getByLabel("What kind of debt is it?").selectOption({ label: "Store deal" });
-			await page.getByRole("button", { name: "Save the debt" }).click();
-			await expect(page.getByText("Type a name for this debt.").first()).toBeVisible();
+		},
+	);
+
+	test(
+		"#0934 no automated violations on the Debts page as a Member sees it, with a debt that never pays off, store deals past and near their deadline, and no debts",
+		{ tag: "@debts" },
+		async ({ page }) => {
+			await page.goto("/debts?as=member");
+			await expect(page.getByRole("heading", { level: 2, name: "Store deals to watch" })).toBeVisible();
 			await expectNoA11yViolations(page);
 			await page.goto("/debts?as=member&debts=never");
 			await expect(page.getByText("Does not pay off at these payments").first()).toBeVisible();

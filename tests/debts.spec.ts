@@ -5,7 +5,7 @@ import { openAs, type Who } from "./support/people";
 // The Debts page (home-budget's Debts + payoff planner): the household's debts, the totals, the payoff plan with the extra money a
 // month, the store-deal reminders, and the admin's add, change and Mark paid off (kept in memory in the demo, so a page load starts
 // over). The Addams household's demo has a card, a car loan, a furniture deal that ends Jan 31, a payment plan, money owed to a
-// relative and one paid-off debt; today is Thu Dec 3. `?debts=empty|promo|never|kinds` picks another household. Numbers #0910
+// relative and one paid-off debt; today is Thu Dec 3 (the demo's clock is fixed there; #0912 and #0916 rely on it for their amounts and day counts). `?debts=empty|promo|never|kinds` picks another household. Numbers #0910
 // and up; tagged @debts (left out of runs against an app without the page). Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
@@ -17,6 +17,7 @@ const card = (page: Page, name: string): Locator =>
 		.getByRole("listitem")
 		.filter({ has: page.getByRole("heading", { level: 3, name, exact: true }) });
 /** The plan's sentence (a plain paragraph, so it has no role; the screen reader is told it by a hidden status line when the extra field is left). */
+// A test id on purpose: the sentence is a plain paragraph with no role or label, and its words change with the plan.
 const headline = (page: Page): Locator => page.getByTestId("debts-headline");
 
 async function open(page: Page, who: Who, query = ""): Promise<void> {
@@ -33,20 +34,20 @@ async function sideways(page: Page): Promise<number> {
 const addButton = (page: Page) => page.getByRole("button", { name: "Add a debt", exact: true });
 
 test.describe("the Debts page", { tag: ["@debts"] }, () => {
-	test("#0910 the page list has Debts, and it opens the page for both people", async ({ page }) => {
-		for (const who of ["admin", "member"] as const) {
+	for (const who of ["admin", "member"] as const) {
+		test(`#0910 the page list has Debts, and it opens the page for the ${who}`, async ({ page }) => {
 			await openAs(page, who, "/spend");
 			const nav = await openMenu(page);
 			await pageLink(nav, "Debts").click();
 			await expect(page).toHaveURL(/\/debts/);
 			await expect(heading(page, "Debts", 1)).toBeVisible();
-		}
-	});
+		});
+	}
 
-	test("#0911 both people read the household's debts, each in its own card with its kind in words", async ({
-		page,
-	}) => {
-		for (const who of ["admin", "member"] as const) {
+	for (const who of ["admin", "member"] as const) {
+		test(`#0911 the ${who} reads the household's debts, each in its own card with its kind in words`, async ({
+			page,
+		}) => {
 			await open(page, who);
 			for (const [name, kind] of [
 				["Example Card", "Credit card"],
@@ -60,8 +61,8 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 			}
 			await expect(heading(page, "Paid off")).toBeVisible();
 			await expect(card(page, "Sample Appliance Plan")).toBeVisible();
-		}
-	});
+		});
+	}
 
 	test("#0912 what is owed is money out: the totals and a card's balance are red with a minus", async ({
 		page,
@@ -114,19 +115,6 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(page.getByText("Enter an amount in dollars and cents, like 12.50.")).toBeVisible();
 		await expect(extra).toHaveAttribute("aria-invalid", "true");
 		await expect(headline(page)).toContainText("with $250.00 extra a month");
-	});
-
-	test("#0931 the plan's sentence is announced when the extra field is left, not at each key", async ({
-		page,
-	}) => {
-		await open(page, "member");
-		const said = page.getByRole("status").filter({ hasText: /paid off|Debt-free/ });
-		const extra = page.getByLabel("Extra each month", { exact: true });
-		await extra.fill("500");
-		await expect(headline(page)).toContainText("with $500.00 extra a month");
-		await expect(said).toHaveCount(0);
-		await extra.blur();
-		await expect(said).toContainText("with $500.00 extra a month");
 	});
 
 	test("#0916 a store deal that ends within 60 days has a reminder at the top, with what to set aside each paycheck", async ({
@@ -313,13 +301,13 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		).toHaveCount(0);
 	});
 
-	test("#0929 on a phone and at 320px the list, the form and a reminder never scroll sideways", async ({
-		page,
-	}) => {
-		for (const width of [402, 320]) {
+	for (const width of [402, 320]) {
+		test(`#0929 at ${String(width)}px the list, the form and a reminder never scroll sideways`, async ({
+			page,
+		}) => {
 			await page.setViewportSize({ width, height: 800 });
 			await open(page, "admin", "&debts=promo");
-			expect(await sideways(page), `${String(width)}px list`).toBeLessThanOrEqual(0);
+			expect(await sideways(page), "list").toBeLessThanOrEqual(0);
 			await addButton(page).click();
 			await page
 				.getByLabel("Name", { exact: true })
@@ -327,7 +315,20 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 			await page.getByLabel("What kind of debt is it?").selectOption({ label: "Store deal" });
 			await page.getByRole("button", { name: "Save the debt" }).click();
 			await expect(page.getByText("Pick the day the deal ends.").first()).toBeVisible();
-			expect(await sideways(page), `${String(width)}px form`).toBeLessThanOrEqual(0);
-		}
+			expect(await sideways(page), "form").toBeLessThanOrEqual(0);
+		});
+	}
+
+	test("#0931 the plan's sentence is announced when the extra field is left, not at each key", async ({
+		page,
+	}) => {
+		await open(page, "member");
+		const said = page.getByRole("status").filter({ hasText: /paid off|Debt-free/ });
+		const extra = page.getByLabel("Extra each month", { exact: true });
+		await extra.fill("500");
+		await expect(headline(page)).toContainText("with $500.00 extra a month");
+		await expect(said).toHaveCount(0);
+		await extra.blur();
+		await expect(said).toContainText("with $500.00 extra a month");
 	});
 });
