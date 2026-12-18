@@ -319,6 +319,24 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		});
 	}
 
+	for (const who of ["admin", "member"] as const) {
+		test(`#0935 the ${who} sees "Balance as of" and the day on each active debt, and none on a paid-off one`, async ({
+			page,
+		}) => {
+			await open(page, who);
+			for (const [name, day] of [
+				["Example Card", "Dec 1, 2026"],
+				["Sample Auto Loan", "Nov 20, 2026"],
+				["Sample Furniture Deal", "Dec 3, 2026"],
+				["Sample Roof Plan", "Oct 28, 2026"],
+				["Uncle Fester", "Nov 9, 2026"],
+			] as const) {
+				await expect(card(page, name)).toContainText(`Balance as of ${day}`);
+			}
+			await expect(card(page, "Sample Appliance Plan")).not.toContainText("Balance as of");
+		});
+	}
+
 	test("#0931 the plan's sentence is announced when the extra field is left, not at each key", async ({
 		page,
 	}) => {
