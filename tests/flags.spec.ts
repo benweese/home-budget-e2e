@@ -5,6 +5,7 @@ import {
 	dismissButtons,
 	fineButtons,
 	noJustThisTimeButtons,
+	stillGoingButtons,
 	flagTitles,
 	flagsCard,
 	expectOpenFlags,
@@ -78,7 +79,9 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 			// A flag the admin is asked about (the price went up) names its "It's fine" "No, just this time".
 			const fine = await fineButtons(card).count();
 			const asked = await noJustThisTimeButtons(card).count();
-			expect(fine + asked).toBe(before);
+			// A bill that probably ended asks too: its "It's fine" reads "No, it's still going".
+			const going = await stillGoingButtons(card).count();
+			expect(fine + asked + going).toBe(before);
 			await expect(remindButtons(card)).toHaveCount(before);
 			for (const button of [fineButtons(card).first(), remindButtons(card).first()]) {
 				const box = await button.boundingBox();
