@@ -274,6 +274,22 @@ function tagChipsOn(): boolean {
 const tagChipsOff: RegExp[] = tagChipsOn() ? [] : [/@tag-chips/];
 
 /**
+ * Tests tagged @debts need home-budget's Debts page (`apps/web/src/pages/debts/DebtsPage.tsx`, the Debts link in the page list and
+ * the debts the demo starts with). Decided from whether the app has that file (a missing app folder counts as the new app);
+ * DEBTS=1|0 overrides. Delete the tag and this once the page is on home-budget's main.
+ */
+function debtsOn(): boolean {
+	if (process.env.DEBTS === "1") return true;
+	if (process.env.DEBTS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/debts/DebtsPage.tsx"));
+}
+const debtsOff: RegExp[] = debtsOn() ? [] : [/@debts/];
+
+/**
  * Tests tagged @plan-borrow need home-budget's "Plan a borrow" form on the Money movements page. Decided from whether the app has
  * `apps/web/src/pages/money-movements/BorrowPlanner.tsx` (a missing app folder counts as the new app); PLAN_BORROW=1|0 overrides.
  * Delete the tag and this once the change is on home-budget's main.
@@ -576,6 +592,7 @@ const off = [
 	...lookLaterOff,
 	...lineNoteOff,
 	...planBorrowOff,
+	...debtsOff,
 	...tagChipsOff,
 	...priceUpOff,
 	...backupFundOff,
