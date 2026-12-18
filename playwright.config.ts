@@ -306,6 +306,22 @@ function priceUpOn(): boolean {
 const priceUpOff: RegExp[] = priceUpOn() ? [] : [/@price-up/];
 
 /**
+ * Tests tagged @probably-ended need home-budget's "Probably ended?" flag (a Recurring bill unpaid three times running). Decided from
+ * whether the app has `packages/core/src/flags/probably-ended.ts` (a missing app folder counts as the new app); PROBABLY_ENDED=1|0
+ * overrides. Delete the tag and this once the change is on home-budget's main.
+ */
+function probablyEndedOn(): boolean {
+	if (process.env.PROBABLY_ENDED === "1") return true;
+	if (process.env.PROBABLY_ENDED === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "packages/core/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/flags/probably-ended.ts"));
+}
+const probablyEndedOff: RegExp[] = probablyEndedOn() ? [] : [/@probably-ended/];
+
+/**
  * Tests tagged @ask-admin need home-budget's "Ask the admin to update it" (a Member's request on a price that went up, and the
  * admin's "Morticia asked you" line). Decided from whether the app's flags wire has the ask (`flagAskBodySchema` in
  * `packages/core/src/flags/wire.ts`; a missing app folder counts as the new app); ASK_ADMIN=1|0 overrides. Delete the tag and
@@ -528,6 +544,7 @@ const off = [
 	...planBorrowOff,
 	...tagChipsOff,
 	...priceUpOff,
+	...probablyEndedOff,
 	...askAdminOff,
 	...reportProblemOff,
 	...householdSetupOff,
