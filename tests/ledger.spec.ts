@@ -451,4 +451,11 @@ test.describe("the Lynx Ledger: money out and money in", { tag: ["@ledger", "@mo
 		expect(spent.red).toBeGreaterThan(spent.green);
 		expect(earned.green).toBeGreaterThan(earned.red);
 	});
+
+	test("#4413 today's day says what the envelopes hold beside In and Out", async ({ page }) => {
+		await openLedger(page, "admin");
+		// Today (Thu Dec 3) has the custom envelope's reserve in its balance: money held, not a line.
+		const today = page.getByRole("region", { name: "Thu Dec 3", exact: true });
+		await expect(today.getByText(/Out .*\$[\d,.]+ · Held for envelopes /)).toBeVisible();
+	});
 });
