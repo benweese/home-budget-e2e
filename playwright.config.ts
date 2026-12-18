@@ -417,6 +417,24 @@ function fundGoalsOn(): boolean {
 const fundGoalsOff: RegExp[] = fundGoalsOn() ? [] : [/@fund-goals/];
 
 /**
+ * Tests tagged @sale-events need home-budget's sale events: a "Sale events" section at the foot of the Envelopes page. Decided from
+ * whether the app has `apps/web/src/pages/envelopes/sale-events-words.ts`; fails open (runs them) when it can't tell. SALE_EVENTS=1|0
+ * overrides. Delete the tag (and keep the tests) once sale events are on home-budget's main.
+ */
+function saleEventsOn(): boolean {
+	if (process.env.SALE_EVENTS === "1") return true;
+	if (process.env.SALE_EVENTS === "0") return false;
+	try {
+		// APP_DIR is this machine's own setting, never test input.
+		// eslint-disable-next-line security/detect-non-literal-fs-filename
+		return existsSync(path.join(APP_DIR, "apps/web/src/pages/envelopes/sale-events-words.ts"));
+	} catch {
+		return true;
+	}
+}
+const saleEventsOff: RegExp[] = saleEventsOn() ? [] : [/@sale-events/];
+
+/**
  * Tests tagged @week-ahead need home-budget's "What's coming up this week?" question on Ask Bob (the week's bills and lowest
  * balance, answered from the forecast with no model). Decided from whether the app has `packages/core/src/week-ahead.ts`;
  * WEEK_AHEAD=1|0 overrides. Delete the tag (and keep the tests) once it is on home-budget's main.
@@ -521,6 +539,7 @@ const off = [
 	...subscriptionAuditOff,
 	...billCalendarOff,
 	...fundGoalsOff,
+	...saleEventsOff,
 	...avatarPickerOff,
 ];
 
