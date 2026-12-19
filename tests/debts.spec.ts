@@ -333,6 +333,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 			] as const) {
 				await expect(card(page, name)).toContainText(`Balance as of ${day}`);
 			}
+			await expect(card(page, "Sample Appliance Plan")).toBeVisible();
 			await expect(card(page, "Sample Appliance Plan")).not.toContainText("Balance as of");
 		});
 	}
