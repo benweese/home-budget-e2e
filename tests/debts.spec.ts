@@ -70,7 +70,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await open(page, "member");
 		const totals = page.getByRole("region", { name: "Totals" });
 		await expect(totals).toContainText("Owed in all");
-		await expect(totals).toContainText(/−.*\$21,610\.00/);
+		await expect(totals).toContainText(/−.*\$34,110\.00/);
 		await expect(totals).toContainText("Payments each month");
 		await expect(totals).toContainText(/−.*\$820\.00/);
 		await expect(card(page, "Example Card")).toContainText(/−.*\$2,450\.00/);
@@ -205,6 +205,29 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await kind.selectOption({ label: "Owed to a person" });
 		await expect(page.getByLabel("Yearly rate (%)")).toHaveCount(0);
 		await expect(page.getByLabel("Payment each month")).toBeVisible();
+		// Only money owed to a person can be the family loan.
+		await expect(page.getByRole("checkbox", { name: "This is the family loan" })).toBeVisible();
+		await kind.selectOption({ label: "Credit card" });
+		await expect(page.getByRole("checkbox", { name: "This is the family loan" })).toHaveCount(0);
+	});
+
+	test("#4415 the family loan is a debt: Uncle Fester is marked, and a second one is refused in words", async ({
+		page,
+	}) => {
+		await open(page, "member");
+		await expect(card(page, "Uncle Fester")).toContainText("the family loan");
+		await expect(card(page, "Example Card")).not.toContainText("the family loan");
+		await open(page, "admin");
+		await addButton(page).click();
+		await page.getByLabel("Name", { exact: true }).fill("Test Aunt");
+		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Owed to a person" });
+		await page.getByLabel("What is owed now").fill("100");
+		await page.getByRole("checkbox", { name: "This is the family loan" }).check();
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(
+			page.getByText("Another debt is already the family loan. Only one debt can be.").first(),
+		).toBeVisible();
+		await expect(card(page, "Test Aunt")).toHaveCount(0);
 	});
 
 	test("#0923 saving an empty form lists what to fix, writes nothing and puts focus on the first problem", async ({
@@ -329,7 +352,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 				["Sample Auto Loan", "Nov 20, 2026"],
 				["Sample Furniture Deal", "Dec 3, 2026"],
 				["Sample Roof Plan", "Oct 28, 2026"],
-				["Uncle Fester", "Nov 9, 2026"],
+				["Uncle Fester", "Dec 1, 2026"],
 			] as const) {
 				await expect(card(page, name)).toContainText(`Balance as of ${day}`);
 			}
