@@ -9,11 +9,14 @@ import { tinyPng } from "./support/avatar";
  * browser's scan can hold. So the `section.gallery-section`s are scanned in batches of at most `BATCH_NODES` nodes (a scan
  * has a fixed cost of seconds on this page whatever it covers, so one scan per section would take minutes), then the page
  * once more with every section's contents left out, so the heading, the landmarks and anything outside a section still meet
- * the page-level rules. Legacy mode: the demo has no frames. Rules that compare nodes across batches are not run by axe over
+ * the page-level rules. The batches are dealt out to `GALLERY_PARTS` tests, each with its own time, so one slow runner or one
+ * hung scan costs a part, not the whole scan, and the parts run side by side. Legacy mode: the demo has no frames. Rules that compare nodes across batches are not run by axe over
  * the pieces, so the one the WCAG tags carry (duplicate ids) is checked on the whole page in `duplicateIds`.
  */
 const GALLERY_SECTION = "section.gallery-section";
 const BATCH_NODES = 20_000;
+/** How many tests share the gallery scan. A part with no batch left (the gallery shrank) just passes. */
+const GALLERY_PARTS = 4;
 
 /** The sections' label ids, in page order, split into batches that each hold about `BATCH_NODES` nodes (a big one alone). */
 async function galleryBatches(page: Page): Promise<string[][]> {
@@ -45,7 +48,11 @@ async function galleryBatches(page: Page): Promise<string[][]> {
 }
 
 /** The violations on the gallery as one line each, naming the piece they were found in. `build` sets the rules. */
-async function scanGallery(page: Page, build: (builder: AxeBuilder) => AxeBuilder): Promise<string[]> {
+async function scanGallery(
+	page: Page,
+	build: (builder: AxeBuilder) => AxeBuilder,
+	part: { index: number; of: number },
+): Promise<string[]> {
 	const found: string[] = [];
 	const run = async (label: string, scan: AxeBuilder): Promise<void> => {
 		const { violations } = await build(scan).setLegacyMode().analyze();
@@ -54,9 +61,10 @@ async function scanGallery(page: Page, build: (builder: AxeBuilder) => AxeBuilde
 			found.push(`${label}: ${v.id} on ${String(v.nodes.length)} element(s), the first ${first}`);
 		}
 	};
-	// Everything but the sections' contents: the page-level rules.
-	await run("page", new AxeBuilder({ page }).exclude(GALLERY_SECTION));
-	for (const ids of await galleryBatches(page)) {
+	// Everything but the sections' contents: the page-level rules (in the first part only).
+	if (part.index === 0) await run("page", new AxeBuilder({ page }).exclude(GALLERY_SECTION));
+	for (const [at, ids] of (await galleryBatches(page)).entries()) {
+		if (at % part.of !== part.index) continue;
 		let scan = new AxeBuilder({ page });
 		for (const id of ids) scan = scan.include(`${GALLERY_SECTION}[aria-labelledby="${id}"]`);
 		await run(`sections ${ids.at(0) ?? ""} to ${ids.at(-1) ?? ""}`, scan);
@@ -342,21 +350,33 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
-	test(
-		"#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA)",
-		{ tag: "@chromium-only" },
-		async ({ page }) => {
-			// Chromium only: the scan takes about seven minutes in WebKit on a CI runner, each for iPhone and iPad, and axe reads the DOM,
-			// so desktop and phone (Chromium) already cover it; WebKit still loads the gallery's components part in the smoke tests (#0004, #0011).
-			// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
-			// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery).
-			test.setTimeout(420_000);
-			await page.goto("/gallery");
-			await expect(page.getByRole("main")).toBeVisible();
-			expect(await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]))).toEqual([]);
-			expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
-		},
-	);
+	for (let index = 0; index < GALLERY_PARTS; index++) {
+		test(
+			`#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA), part ${String(index + 1)} of ${String(GALLERY_PARTS)}`,
+			{ tag: "@chromium-only" },
+			async ({ page }) => {
+				// Chromium only: the scan takes about seven minutes in WebKit on a CI runner, each for iPhone and iPad, and axe reads the DOM,
+				// so desktop and phone (Chromium) already cover it; WebKit still loads the gallery's components part in the smoke tests (#0004, #0011).
+				// The gallery holds over a hundred thousand nodes (every state of every page). Loading it can take longer than
+				// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery),
+				// each part in its own test.
+				test.setTimeout(420_000);
+				await page.goto("/gallery");
+				await expect(page.getByRole("main")).toBeVisible();
+				expect(
+					await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]), { index, of: GALLERY_PARTS }),
+				).toEqual([]);
+			},
+		);
+	}
+
+	test("#0006 no id is used twice on /gallery", { tag: "@chromium-only" }, async ({ page }) => {
+		// axe's duplicate-id rules only see one piece at a time, so the whole page is checked here.
+		test.setTimeout(420_000);
+		await page.goto("/gallery");
+		await expect(page.getByRole("main")).toBeVisible();
+		expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
+	});
 
 	test(
 		"#0007 forced colours on /: no violations besides colour contrast",
@@ -374,15 +394,19 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
-	test(
-		"#0007 forced colours on /gallery: no violations besides colour contrast",
-		{ tag: "@desktop-only" },
-		async ({ page }) => {
-			// The gallery holds over a hundred thousand nodes: axe needs a long timeout there, and the page is scanned in pieces.
-			test.setTimeout(420_000);
-			await page.emulateMedia({ forcedColors: "active" });
-			await page.goto("/gallery");
-			expect(await scanGallery(page, (b) => b.disableRules(["color-contrast"]))).toEqual([]);
-		},
-	);
+	for (let index = 0; index < GALLERY_PARTS; index++) {
+		test(
+			`#0007 forced colours on /gallery: no violations besides colour contrast, part ${String(index + 1)} of ${String(GALLERY_PARTS)}`,
+			{ tag: "@desktop-only" },
+			async ({ page }) => {
+				// The gallery holds over a hundred thousand nodes: axe needs a long timeout there, and the page is scanned in pieces.
+				test.setTimeout(420_000);
+				await page.emulateMedia({ forcedColors: "active" });
+				await page.goto("/gallery");
+				expect(
+					await scanGallery(page, (b) => b.disableRules(["color-contrast"]), { index, of: GALLERY_PARTS }),
+				).toEqual([]);
+			},
+		);
+	}
 });
