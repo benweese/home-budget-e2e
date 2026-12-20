@@ -350,6 +350,30 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
+	test(
+		"#4425 no automated violations on Reminders: the list, the add form with its mistakes, and Remove asking first",
+		{
+			tag: "@reminders",
+		},
+		async ({ page }) => {
+			await page.goto("/reminders?as=admin&reminders=list");
+			await expect(page.getByRole("heading", { level: 2, name: "To do", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page
+				.getByRole("button", { name: "Remove: Renew the hearse parking permit", exact: true })
+				.click();
+			await expect(page.getByText("Remove this reminder?")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page
+				.getByRole("button", { name: "Keep it: Renew the hearse parking permit", exact: true })
+				.click();
+			await page.getByRole("button", { name: "Add a reminder", exact: true }).click();
+			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
 	for (let index = 0; index < GALLERY_PARTS; index++) {
 		test(
 			`#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA), part ${String(index + 1)} of ${String(GALLERY_PARTS)}`,
