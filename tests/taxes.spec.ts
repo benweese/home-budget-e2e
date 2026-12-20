@@ -2,11 +2,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openMenu, pageLink } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
-// The Taxes page (home-budget's Taxes: the year's forms, reminders, the numbers copied off each form and the worksheet for the tax
-// program). A wide-screen page: a phone shows the "This screen is desktop only" card. The demo keeps changes in memory, so a page load
+// The Taxes page (home-budget's Taxes: the year's forms, reminders, the numbers copied off each form and the worksheet for H&R Block). A wide-screen page: a phone shows the "This screen is desktop only" card. The demo keeps changes in memory, so a page load
 // starts over. The Addams household's 2025 year has a W-2 each for Gomez (entered) and Morticia (received, no numbers), a 1099-INT, a
 // 1098 and a NEST 529 entered, a 1099-R and the county notice expected, an IRA statement received with its numbers saved, and a
-// daycare statement new this year; the demo's today is Thu Dec 3. `?taxes=none|empty|done` picks another household. Numbers #4450
+// daycare statement new this year; the demo's today is Thu Dec 3. `?taxes=none|empty|done|owed|aside|old` picks another household. Numbers #4450
 // and up; tagged @taxes (left out of runs against an app without the page). Fictional names and amounts only; a Social Security
 // number shape is built from parts so none sits in this file.
 
@@ -121,7 +120,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			]) {
 				await expect(page.getByRole("button", { name })).toHaveCount(0);
 			}
-			await expect(heading(page, "Worksheet for the tax program")).toHaveCount(0);
+			await expect(heading(page, "Worksheet for H&R Block")).toHaveCount(0);
 			await expect(page.getByText("Box 1: Wages, tips, other compensation")).toHaveCount(0);
 			await expect(page.getByText("$84,500.00")).toHaveCount(0);
 			await expect(card(page, "Example Works")).toContainText("Entered");
@@ -199,7 +198,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 	);
 
 	test(
-		"#4459 typing a W-2's numbers, saving and marking it entered puts it on the worksheet, with the keyboard alone",
+		"#4459 typing a W-2's numbers, saving and marking it entered works with the keyboard alone, and a photo form is not a worksheet row",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await open(page, "admin");
@@ -214,11 +213,8 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			await expect(card(page, "Sample Bakery")).toContainText("Received, numbers saved");
 			await button(page, "Mark entered: Sample Bakery").click();
 			await expect(card(page, "Sample Bakery")).toContainText("Entered");
-			const worksheet = page.getByRole("region", { name: "Wages (W-2)" });
-			await expect(worksheet).toContainText("W-2: Sample Bakery (Morticia)");
-			await expect(worksheet).toContainText("$19,000.00");
-			await expect(worksheet).toContainText("D $500.00");
-			await expect(worksheet).toContainText("(total of 2 forms)");
+			await expect(page.getByRole("region", { name: "Wages (W-2)" })).toHaveCount(0);
+			await expect(page.getByText("W-2: Sample Bakery (Morticia)")).toHaveCount(0);
 		},
 	);
 
@@ -380,38 +376,32 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 	});
 
 	test(
-		"#4469 the worksheet follows the tax program's order, says the order is unchecked, and lists what isn't entered",
+		"#4469 the worksheet holds only what a photo can't carry, says the order is unverified, and lists what isn't entered",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await open(page, "admin");
 			const sections = page
-				.getByRole("region", { name: "Worksheet for the tax program" })
-				.getByRole("heading", {
-					level: 3,
-				});
+				.getByRole("region", { name: "Worksheet for H&R Block" })
+				.getByRole("heading", { level: 3 });
 			await expect(sections).toHaveText([
-				"Wages (W-2)",
-				"Interest (1099-INT)",
-				"Retirement distributions (1099-R) and IRA contributions (5498)",
-				"Mortgage interest (1098)",
-				"Childcare",
-				"Nebraska: 529 (NEST) and motor vehicle tax",
+				"Child and dependent care",
+				"Taxes paid: Nebraska motor vehicle tax",
+				"Nebraska: 529 (NEST) contributions",
 			]);
-			await expect(page.getByText("It hasn't been checked against the program yet.")).toBeVisible();
-			await expect(page.getByText("W-2: Sample Bakery (Morticia): not entered yet")).toBeVisible();
+			await expect(page.getByText(/The order of these sections is unverified/)).toBeVisible();
 			await expect(page.getByText("Childcare: Sample Daycare (Household): not entered yet")).toBeVisible();
+			await expect(page.getByText("W-2: Sample Bakery (Morticia): not entered yet")).toHaveCount(0);
 		},
 	);
 
 	test(
-		"#4470 each worksheet row is the program's label and the value as printed, and a total names its forms",
+		"#4470 each worksheet row is the program's label and the value as printed",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await open(page, "admin", "&taxes=done");
-			const wages = page.getByRole("region", { name: "Wages (W-2)" });
-			await expect(wages.getByText("Box 1: Wages, tips, other compensation").first()).toBeVisible();
-			await expect(wages).toContainText("$82,000.00");
-			await expect(wages).toContainText("(total of 2 forms)");
+			const nest = page.getByRole("region", { name: "Nebraska: 529 (NEST) contributions" });
+			await expect(nest.getByText("Contributions").first()).toBeVisible();
+			await expect(nest).toContainText("$");
 			await expect(page.getByText(/^All \d+ forms are entered\.$/)).toBeVisible();
 		},
 	);
@@ -422,11 +412,9 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 		async ({ page, context }) => {
 			await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 			await open(page, "admin");
-			await page
-				.getByRole("button", { name: /^Copy Box 1: Wages, tips, other compensation, W-2: Example Works/ })
-				.click();
-			await expect(notice(page, "Copied Box 1: Wages, tips, other compensation")).toBeVisible();
-			expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("84500.00");
+			await page.getByRole("button", { name: /^Copy Contributions, NEST 529: NEST 529 Wednesday/ }).click();
+			await expect(notice(page, "Copied Contributions, NEST 529: NEST 529 Wednesday")).toBeVisible();
+			expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("2750.00");
 		},
 	);
 
@@ -453,7 +441,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			await expect(page.getByRole("button", { name: /result of the return/i })).toHaveCount(0);
 			await open(page, "member", "&taxes=done");
 			await expect(page.getByRole("region", { name: "Taxes 2025" })).toContainText("Refund: $1,425.00");
-			await expect(heading(page, "Worksheet for the tax program")).toHaveCount(0);
+			await expect(heading(page, "Worksheet for H&R Block")).toHaveCount(0);
 			await open(page, "member");
 			await expect(page.getByText("Result of the return: not known yet.")).toBeVisible();
 		},
@@ -502,7 +490,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 		"#4480 a childcare form with no provider tax ID warns, saves anyway, and can be marked entered",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
-			const warning = "No provider tax ID is saved. The filing program will ask for it.";
+			const warning = "No provider tax ID is saved. H&R Block will ask for it.";
 			await open(page, "admin");
 			await button(page, "Enter the numbers: Sample Daycare").click();
 			await expect(page.getByText(warning)).toBeVisible();
@@ -522,6 +510,62 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			await expect(card(page, "Sample Daycare")).toContainText("Entered");
 			const childcare = page.getByRole("region", { name: "Childcare" });
 			await expect(childcare).toContainText(warning);
+		},
+	);
+
+	test(
+		"#4481 the admin sets a year aside and brings it back, and it is read only in between",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "admin", "&taxes=aside");
+			await button(page, "Read tax year 2024").click();
+			await expect(
+				page.getByText("Tax year 2024 is set aside. It can only be read until it is brought back."),
+			).toBeVisible();
+			await expect(button(page, "Add a form")).toHaveCount(0);
+			await button(page, "Bring it back").click();
+			await expect(button(page, "Set this year aside")).toBeVisible();
+			await expect(button(page, "Read tax year 2024")).toHaveCount(0);
+			await button(page, "Set this year aside").click();
+			await expect(button(page, "Read tax year 2024")).toBeVisible();
+		},
+	);
+
+	test(
+		"#4482 a Member reads a set-aside year and gets no year buttons",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "member", "&taxes=aside");
+			await button(page, "Read tax year 2024").click();
+			await expect(button(page, "Bring it back")).toHaveCount(0);
+			await expect(button(page, /^Delete this year/)).toHaveCount(0);
+			await expect(button(page, "Set this year aside")).toHaveCount(0);
+		},
+	);
+
+	test(
+		"#4483 a year that is more than 4 tax years old is deleted only after the page asks, in words",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "admin", "&taxes=old");
+			await button(page, "Read tax year 2019").click();
+			await button(page, "Delete this year for good").click();
+			await expect(page.getByText("Delete this tax year for good?")).toBeVisible();
+			await button(page, "Keep it set aside").click();
+			await expect(button(page, "Delete this year for good")).toBeFocused();
+			await button(page, "Delete this year for good").click();
+			await button(page, "Yes, delete tax year 2019 for good").click();
+			await expect(button(page, "Read tax year 2019")).toHaveCount(0);
+		},
+	);
+
+	test(
+		"#4484 a set-aside year that is too young to delete says when it can be",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "admin", "&taxes=aside");
+			await button(page, "Read tax year 2024").click();
+			await expect(page.getByText(/more than 4 tax years old/).first()).toBeVisible();
 		},
 	);
 });
