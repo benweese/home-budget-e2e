@@ -182,7 +182,7 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await expect(page.getByText("Finish setting up")).toHaveCount(0);
 	});
 
-	test("#0737 Not now puts the Finish setting up note away for the tab, on the dashboard too", async ({
+	test("#0737 Not now puts the Finish setting up note away on this device, on the dashboard too", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend", EMPTY);
@@ -194,9 +194,10 @@ test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
 		await openAs(page, "admin", "/dashboard", EMPTY);
 		await expect(page.getByRole("main")).toBeVisible();
 		await expect(page.getByText("Finish setting up")).toHaveCount(0);
-		// A new tab starts again.
+		// A new tab on the same device: it stays away (it is kept per device, until something different is missing).
 		const fresh = await page.context().newPage();
 		await openAs(fresh, "admin", "/spend", EMPTY);
-		await expect(fresh.getByText("Finish setting up")).toBeVisible();
+		await expect(fresh.getByRole("main")).toBeVisible();
+		await expect(fresh.getByText("Finish setting up")).toHaveCount(0);
 	});
 });
