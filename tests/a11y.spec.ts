@@ -170,6 +170,55 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
+		"#4474 no automated violations on the Taxes page: the admin's list with its reminders and worksheet, and as a Member sees it",
+		{ tag: ["@taxes", "@desktop-only"] },
+		async ({ page }) => {
+			await page.goto("/taxes?as=admin");
+			await expect(page.getByRole("heading", { level: 2, name: "Forms to collect" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/taxes?as=member");
+			await expect(page.getByText("Only the admin adds or changes a form.")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#4475 no automated violations on the Taxes forms: a W-2 with its box 12 and its mistakes listed, and the form's details",
+		{ tag: ["@taxes", "@desktop-only"] },
+		async ({ page }) => {
+			await page.goto("/taxes?as=admin");
+			await page.getByRole("button", { name: "Enter the numbers: Sample Bakery" }).click();
+			await page.getByRole("button", { name: "Add a code" }).click();
+			await expectNoA11yViolations(page);
+			await page.getByLabel("Box 1: Wages, tips, other compensation", { exact: true }).fill("lots");
+			await page.getByLabel("Box 2: Federal income tax withheld", { exact: true }).fill("x");
+			await page.getByRole("button", { name: "Save the numbers" }).click();
+			await expect(page.getByRole("heading", { level: 3, name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Cancel" }).click();
+			await page.getByRole("button", { name: "Change details: Sample Bakery" }).click();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#4476 no automated violations on the Taxes page with Remove asking first, a year with no forms and no year yet",
+		{ tag: ["@taxes", "@desktop-only"] },
+		async ({ page }) => {
+			await page.goto("/taxes?as=admin");
+			await page.getByRole("button", { name: "Remove: Sample Daycare" }).click();
+			await expect(page.getByText("Remove this form from the list?")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/taxes?as=admin&taxes=empty");
+			await expect(page.getByRole("heading", { level: 3, name: "No forms yet" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/taxes?as=admin&taxes=none");
+			await expect(page.getByRole("heading", { level: 2, name: "No tax year yet" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#0930 no automated violations on the Debts page: the list with a store deal reminder, and the extra-money field with its mistake",
 		{ tag: "@debts" },
 		async ({ page }) => {
