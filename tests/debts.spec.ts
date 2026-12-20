@@ -211,12 +211,13 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await expect(page.getByRole("checkbox", { name: "This is the family loan" })).toHaveCount(0);
 	});
 
-	test("#4415 the family loan is a debt: Uncle Fester is marked, and a second one is refused in words", async ({
-		page,
-	}) => {
+	test("#4415 the family loan is a debt: Uncle Fester is marked and no other card is", async ({ page }) => {
 		await open(page, "member");
 		await expect(card(page, "Uncle Fester")).toContainText("the family loan");
 		await expect(card(page, "Example Card")).not.toContainText("the family loan");
+	});
+
+	test("#4416 a second family loan is refused in words, and nothing is added", async ({ page }) => {
 		await open(page, "admin");
 		await addButton(page).click();
 		await page.getByLabel("Name", { exact: true }).fill("Test Aunt");
