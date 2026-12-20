@@ -205,10 +205,17 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await kind.selectOption({ label: "Owed to a person" });
 		await expect(page.getByLabel("Yearly rate (%)")).toHaveCount(0);
 		await expect(page.getByLabel("Payment each month")).toBeVisible();
-		// Only money owed to a person can be the family loan.
-		await expect(page.getByRole("checkbox", { name: "This is the family loan" })).toBeVisible();
+	});
+
+	test("#4417 the family-loan box shows only for money owed to a person", async ({ page }) => {
+		await open(page, "admin");
+		await addButton(page).click();
+		const kind = page.getByLabel("What kind of debt is it?");
+		const box = page.getByRole("checkbox", { name: "This is the family loan" });
+		await kind.selectOption({ label: "Owed to a person" });
+		await expect(box).toBeVisible();
 		await kind.selectOption({ label: "Credit card" });
-		await expect(page.getByRole("checkbox", { name: "This is the family loan" })).toHaveCount(0);
+		await expect(box).toHaveCount(0);
 	});
 
 	test("#4415 the family loan is a debt: Uncle Fester is marked and no other card is", async ({ page }) => {
@@ -226,7 +233,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 		await page.getByRole("checkbox", { name: "This is the family loan" }).check();
 		await page.getByRole("button", { name: "Save the debt" }).click();
 		await expect(
-			page.getByText("Another debt is already the family loan. Only one debt can be.").first(),
+			page.getByText("Another debt is already the family loan. Only one debt can be."),
 		).toBeVisible();
 		await expect(card(page, "Test Aunt")).toHaveCount(0);
 	});
