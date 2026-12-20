@@ -100,17 +100,31 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 	);
 
 	test(
-		"#4454 a Member sees every form and the worksheet, and no button but Copy",
+		"#4454 a Member sees every form and the result but no numbers, no worksheet and no button",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
-			await open(page, "member");
-			await expect(page.getByText("Only the admin adds or changes a form.")).toBeVisible();
+			await open(page, "member", "&taxes=owed");
+			await expect(
+				page.getByText(
+					"Only the admin adds or changes a form, and only the admin sees the numbers copied off them.",
+				),
+			).toBeVisible();
 			const list = page.getByRole("region", { name: "Forms to collect" });
 			await expect(list.getByRole("button")).toHaveCount(0);
-			for (const name of [/^Add a form$/, /^Enter the numbers/, /^Mark /, /^Remove/, /^Change /]) {
+			for (const name of [
+				/^Add a form$/,
+				/^Enter the numbers/,
+				/^Change the numbers/,
+				/^Mark /,
+				/^Remove/,
+				/^Change /,
+			]) {
 				await expect(page.getByRole("button", { name })).toHaveCount(0);
 			}
-			await expect(heading(page, "Worksheet for the tax program")).toBeVisible();
+			await expect(heading(page, "Worksheet for the tax program")).toHaveCount(0);
+			await expect(page.getByText("Box 1: Wages, tips, other compensation")).toHaveCount(0);
+			await expect(page.getByText("$84,500.00")).toHaveCount(0);
+			await expect(card(page, "Example Works")).toContainText("Entered");
 		},
 	);
 
@@ -369,7 +383,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 		"#4469 the worksheet follows the tax program's order, says the order is unchecked, and lists what isn't entered",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
-			await open(page, "member");
+			await open(page, "admin");
 			const sections = page
 				.getByRole("region", { name: "Worksheet for the tax program" })
 				.getByRole("heading", {
@@ -393,7 +407,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 		"#4470 each worksheet row is the program's label and the value as printed, and a total names its forms",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
-			await open(page, "member", "&taxes=done");
+			await open(page, "admin", "&taxes=done");
 			const wages = page.getByRole("region", { name: "Wages (W-2)" });
 			await expect(wages.getByText("Box 1: Wages, tips, other compensation").first()).toBeVisible();
 			await expect(wages).toContainText("$82,000.00");
@@ -407,7 +421,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 		{ tag: "@desktop-only" },
 		async ({ page, context }) => {
 			await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-			await open(page, "member");
+			await open(page, "admin");
 			await page
 				.getByRole("button", { name: /^Copy Box 1: Wages, tips, other compensation, W-2: Example Works/ })
 				.click();
@@ -425,6 +439,89 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			await button(page, "Change the numbers: Example Works").click();
 			await button(page, "Add a code").click();
 			expect(await sideways(page)).toBeLessThanOrEqual(0);
+		},
+	);
+
+	test(
+		"#4477 a Member reads the year's result in words and money, and still no numbers",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "member", "&taxes=owed");
+			const header = page.getByRole("region", { name: "Taxes 2025" });
+			await expect(header).toContainText("Owed:");
+			await expect(header).toContainText("$380.00");
+			await expect(page.getByRole("button", { name: /result of the return/i })).toHaveCount(0);
+			await open(page, "member", "&taxes=done");
+			await expect(page.getByRole("region", { name: "Taxes 2025" })).toContainText("Refund: $1,425.00");
+			await expect(heading(page, "Worksheet for the tax program")).toHaveCount(0);
+			await open(page, "member");
+			await expect(page.getByText("Result of the return: not known yet.")).toBeVisible();
+		},
+	);
+
+	test(
+		"#4478 the admin types the result of the return, changes it and clears it, with the keyboard alone",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "admin");
+			const header = page.getByRole("region", { name: "Taxes 2025" });
+			await expect(header).toContainText("Result of the return: not typed yet.");
+			await button(page, "Type the result of the return").click();
+			await expect(heading(page, "Result of the return")).toBeFocused();
+			await page.getByLabel("What did the return come to?").selectOption("owed");
+			await page.getByLabel("Amount, in dollars").fill("380");
+			await page.keyboard.press("Enter");
+			await expect(notice(page, "Saved.")).toBeVisible();
+			await expect(header).toContainText("Owed:");
+			await expect(header).toContainText("$380.00");
+			await button(page, "Change the result of the return").click();
+			await page.getByLabel("What did the return come to?").selectOption("refund");
+			await page.getByLabel("Amount, in dollars").fill("12.50");
+			await button(page, "Save the result").click();
+			await expect(header).toContainText("Refund: $12.50");
+			await button(page, "Change the result of the return").click();
+			await button(page, "Clear the result").click();
+			await expect(header).toContainText("Result of the return: not typed yet.");
+		},
+	);
+
+	test(
+		"#4479 a result with no kind or a bad amount is said on its own box",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			await open(page, "admin");
+			await button(page, "Type the result of the return").click();
+			await page.getByLabel("Amount, in dollars").fill("lots");
+			await button(page, "Save the result").click();
+			await expect(page.getByText("Say whether it is a refund or an amount owed.").first()).toBeVisible();
+			await expect(page.getByText("Enter an amount in dollars and cents, like 12.50.").first()).toBeVisible();
+		},
+	);
+
+	test(
+		"#4480 a childcare form with no provider tax ID warns, saves anyway, and can be marked entered",
+		{ tag: "@desktop-only" },
+		async ({ page }) => {
+			const warning = "No provider tax ID is saved. The filing program will ask for it.";
+			await open(page, "admin");
+			await button(page, "Enter the numbers: Sample Daycare").click();
+			await expect(page.getByText(warning)).toBeVisible();
+			await page.getByLabel("Provider name", { exact: true }).fill("Sample Daycare");
+			await page.getByLabel("Amount paid", { exact: true }).fill("2400");
+			await page.getByLabel("Child", { exact: true }).fill("Wednesday");
+			await page.getByLabel("Provider tax ID", { exact: true }).fill(["12", "3456789"].join("-"));
+			await expect(page.getByText(warning)).toHaveCount(0);
+			await page.getByLabel("Provider tax ID", { exact: true }).fill("");
+			await expect(page.getByText(warning)).toBeVisible();
+			await page.keyboard.press("Enter");
+			await expect(notice(page, "Saved.")).toBeVisible();
+			await expect(card(page, "Sample Daycare")).toContainText(warning);
+			await button(page, "Mark received: Sample Daycare").click();
+			await expect(card(page, "Sample Daycare")).toContainText("Received");
+			await button(page, "Mark entered: Sample Daycare").click();
+			await expect(card(page, "Sample Daycare")).toContainText("Entered");
+			const childcare = page.getByRole("region", { name: "Childcare" });
+			await expect(childcare).toContainText(warning);
 		},
 	);
 });

@@ -170,14 +170,18 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#4474 no automated violations on the Taxes page: the admin's list with its reminders and worksheet, and as a Member sees it",
+		"#4474 no automated violations on the Taxes page: the admin's list with its reminders and worksheet, and as a Member sees it (the result, no numbers)",
 		{ tag: ["@taxes", "@desktop-only"] },
 		async ({ page }) => {
 			await page.goto("/taxes?as=admin");
 			await expect(page.getByRole("heading", { level: 2, name: "Forms to collect" })).toBeVisible();
 			await expectNoA11yViolations(page);
-			await page.goto("/taxes?as=member");
-			await expect(page.getByText("Only the admin adds or changes a form.")).toBeVisible();
+			await page.goto("/taxes?as=member&taxes=owed");
+			await expect(
+				page.getByText(
+					"Only the admin adds or changes a form, and only the admin sees the numbers copied off them.",
+				),
+			).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);
@@ -197,6 +201,16 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			await expectNoA11yViolations(page);
 			await page.getByRole("button", { name: "Cancel" }).click();
 			await page.getByRole("button", { name: "Change details: Sample Bakery" }).click();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Cancel" }).click();
+			await page.getByRole("button", { name: "Type the result of the return" }).click();
+			await page.getByLabel("Amount, in dollars").fill("lots");
+			await page.getByRole("button", { name: "Save the result" }).click();
+			await expect(page.getByRole("heading", { level: 3, name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Cancel" }).click();
+			await page.getByRole("button", { name: "Enter the numbers: Sample Daycare" }).click();
+			await expect(page.getByText("No provider tax ID is saved.")).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);
