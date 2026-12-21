@@ -290,6 +290,71 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
+		"#4436 no automated violations on the Debts page with a debt management plan: as the admin and a Member see it, and with no plan",
+		{ tag: "@debts" },
+		async ({ page }) => {
+			await page.goto("/debts?as=admin&debts=plan");
+			await expect(page.getByRole("heading", { level: 3, name: "Debts in the plan" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/debts?as=member&debts=plan");
+			await expect(page.getByRole("heading", { level: 3, name: "Debts in the plan" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/debts?as=admin&debts=list");
+			await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#4437 no automated violations on the plan's forms: set up with its mistake, change, and ending it asking first",
+		{ tag: "@debts" },
+		async ({ page }) => {
+			await page.goto("/debts?as=admin&debts=list");
+			await page.getByRole("button", { name: "Set up a debt management plan" }).click();
+			await expect(
+				page.getByRole("heading", { level: 2, name: "Set up a debt management plan" }),
+			).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Save the plan" }).click();
+			await expect(page.getByText("Type a name for this plan.")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/debts?as=admin&debts=plan");
+			await page.getByRole("button", { name: "Change plan", exact: true }).click();
+			await expect(page.getByRole("heading", { level: 2, name: "Change the plan" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/debts?as=admin&debts=plan");
+			for (const name of ["Sample Medical Card", "Sample Store Card", "Sample Personal Loan"]) {
+				await page.getByRole("button", { name: `Mark paid off: ${name}` }).click();
+				await page.getByRole("button", { name: `Yes, mark ${name} paid off` }).click();
+				await expect(page.getByText("Marked paid off.")).toBeVisible();
+			}
+			await page.getByRole("button", { name: "End plan", exact: true }).click();
+			await expect(page.getByRole("group", { name: "End this plan?" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#4438 no automated violations on the debt form with the plan's box ticked and a tag refused",
+		{ tag: "@debts" },
+		async ({ page }) => {
+			await page.goto("/debts?as=admin&debts=plan");
+			await page.getByRole("button", { name: "Add a debt", exact: true }).click();
+			await page.getByRole("checkbox", { name: "In the Example Credit Counseling plan" }).check();
+			await expect(page.getByLabel("Rate in the plan (%)")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByLabel("Name", { exact: true }).fill("Test Tag Card");
+			await page.getByLabel("What is owed now").fill("500");
+			await page.getByLabel("Rate in the plan (%)").fill("0");
+			await page.getByLabel("Monthly amount in the plan").fill("25");
+			await page.getByRole("textbox", { name: "Tag (optional)" }).fill("groceries");
+			await page.getByRole("button", { name: "Save the debt" }).click();
+			await expect(page.getByText(/#groceries is already an envelope's tag/)).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
 		{ tag: "@avatar-picker" },
 		async ({ page }) => {
