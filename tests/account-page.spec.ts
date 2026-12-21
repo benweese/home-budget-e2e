@@ -39,11 +39,11 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			// The Bill calendar, Planned costs, Reminders and Debts links sit among them once the app has those pages; they are checked in
-			// bill-calendar.spec.ts, planned-costs.spec.ts, reminders.spec.ts and debts.spec.ts.
+			// The Bill calendar, Planned costs, Reminders, Taxes and Debts links sit among them once the app has those pages; they are checked in
+			// bill-calendar.spec.ts, planned-costs.spec.ts, reminders.spec.ts, taxes.spec.ts and debts.spec.ts.
 			const links = nav
 				.getByRole("link")
-				.filter({ hasNotText: /^(Bill calendar|Planned costs|Debts)$|^Reminders/ });
+				.filter({ hasNotText: /^(Bill calendar|Planned costs|Debts|Taxes)$|^Reminders/ });
 			const expected = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
 			await expect(links).toHaveText([...expected]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
