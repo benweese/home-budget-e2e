@@ -140,12 +140,13 @@ export async function expectMenu(
 
 /**
  * One page's link in the menu, by its words. The Dashboard link carries the number of open flags once the app has them
- * (its name reads "Dashboard, 3 flags"; "1 flag" for one), so the words match exactly, or followed by that count.
+ * (its name reads "Dashboard, 3 flags"; "1 flag" for one), and Reminders the number due or overdue ("Reminders, 2 due"), so the
+ * words match exactly, or followed by that count.
  */
 export function pageLink(nav: Locator, name: string): Locator {
 	// `name` is fixed text from the tests, never user input.
 	// eslint-disable-next-line security/detect-non-literal-regexp
-	return nav.getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}( ?, \\d+ flags?)?$`) });
+	return nav.getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}( ?, \\d+ (flags?|due))?$`) });
 }
 
 function escapeRegExp(text: string): string {
