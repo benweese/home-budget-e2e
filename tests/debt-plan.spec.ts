@@ -1,0 +1,361 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { addTransaction, openLedger } from "./support/ledger";
+import { openMenu, pageLink } from "./support/menu";
+import { openAs, type Who } from "./support/people";
+
+// The debt management plan and the debts' tags on the Debts page (home-budget's Debts page, the `plan` household): the plan section with
+// what it pays and when it ends, the debts in it, the debts outside it, the plan's set-up, change and end flow, the plan's checkbox on a
+// debt's form, and a debt's Ledger tag. The demo keeps writes in memory, so a page load starts over. `?debts=plan` is the household with
+// the plan (an agency "Example Credit Counseling", three enrolled debts); `?debts=list` is the one without. Numbers #4418 and up; tagged
+// @debts (left out of runs against an app without the page). Fictional lenders and amounts only.
+
+const heading = (page: Page, name: string, level = 2) =>
+	page.getByRole("heading", { level, name, exact: true });
+/** A debt's card in the list of what is owed. */
+const card = (page: Page, name: string): Locator =>
+	page
+		.getByRole("region", { name: /^(What you owe|Paid off)$/ })
+		.getByRole("listitem")
+		.filter({ has: page.getByRole("heading", { level: 3, name, exact: true }) });
+/** The plan's section (a region named by its heading). */
+const planSection = (page: Page): Locator => page.getByRole("region", { name: "Debt management plan" });
+// A test id on purpose: the sentence is a plain paragraph with no role or label, and its words change with the plan.
+const planHeadline = (page: Page): Locator => page.getByTestId("debts-plan-headline");
+
+const PLAN = "Example Credit Counseling";
+const ENROLLED = ["Sample Medical Card", "Sample Store Card", "Sample Personal Loan"] as const;
+
+async function open(page: Page, who: Who, query = "&debts=plan"): Promise<void> {
+	await openAs(page, who, "/debts", query);
+	await expect(heading(page, "Debts", 1)).toBeVisible();
+	await expect(heading(page, "What you owe")).toBeVisible();
+}
+
+/** How far the page scrolls sideways (0 when it does not). */
+async function sideways(page: Page): Promise<number> {
+	return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+const addButton = (page: Page) => page.getByRole("button", { name: "Add a debt", exact: true });
+const endButton = (page: Page) => page.getByRole("button", { name: "End plan", exact: true });
+
+test.describe("the debt management plan on the Debts page", { tag: ["@debts"] }, () => {
+	for (const who of ["admin", "member"] as const) {
+		test(`#4418 the ${who} reads the plan: what it is, its one payment and when the household is debt free`, async ({
+			page,
+		}) => {
+			await open(page, who);
+			const plan = planSection(page);
+			await expect(heading(page, "Debt management plan")).toBeVisible();
+			for (const term of [
+				"Plan",
+				"One monthly payment",
+				"Bill",
+				"Debt free by",
+				"Time left",
+				"Interest inside the plan",
+			]) {
+				await expect(plan.getByText(term, { exact: true })).toBeVisible();
+			}
+			await expect(plan).toContainText(PLAN);
+			await expect(planHeadline(page)).toContainText(/^The plan is paid off in .+ months?, by /);
+		});
+
+		test(`#4419 the ${who} sees each debt in the plan, with its rate, monthly amount and payoff day`, async ({
+			page,
+		}) => {
+			await open(page, who);
+			const group = page.getByRole("group", { name: "Debts in the plan" });
+			await expect(heading(page, "Debts in the plan", 3)).toBeVisible();
+			for (const name of ENROLLED) {
+				const item = group.getByRole("listitem").filter({ has: heading(page, name, 4) });
+				await expect(heading(page, name, 4)).toBeVisible();
+				for (const term of ["Rate in the plan", "Monthly amount", "Paid off"]) {
+					await expect(item.getByText(term, { exact: true })).toBeVisible();
+				}
+			}
+			await expect(
+				planSection(page).getByText(
+					"Debts outside the plan are listed separately and still get the extra money.",
+				),
+			).toBeVisible();
+		});
+
+		test(`#4420 the ${who} still sees the debts outside the plan, unchanged, and the plan's debts say they are in it`, async ({
+			page,
+		}) => {
+			await open(page, who);
+			for (const [name, kind] of [
+				["Example Card", "Credit card"],
+				["Sample Auto Loan", "Loan with an end day"],
+				["Uncle Fester", "Owed to a person"],
+			] as const) {
+				await expect(card(page, name)).toBeVisible();
+				await expect(card(page, name)).toContainText(kind);
+				await expect(card(page, name)).not.toContainText(`In the ${PLAN} plan`);
+			}
+			await expect(card(page, "Example Card")).toContainText("23.99% a year");
+			await expect(card(page, "Uncle Fester")).toContainText("the family loan");
+			await expect(card(page, "Sample Appliance Plan")).toBeVisible();
+			for (const name of ENROLLED) {
+				await expect(card(page, name)).toContainText(`In the ${PLAN} plan`);
+				await expect(card(page, name).getByText("Monthly amount in the plan")).toBeVisible();
+				await expect(card(page, name).getByText("Rate in the plan")).toBeVisible();
+			}
+		});
+	}
+
+	test("#4421 a Member has no button to set up, change or end the plan, and none to add or change a debt", async ({
+		page,
+	}) => {
+		await open(page, "member");
+		await expect(planSection(page).getByRole("button")).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Change plan", exact: true })).toHaveCount(0);
+		await expect(endButton(page)).toHaveCount(0);
+		await expect(addButton(page)).toHaveCount(0);
+		await expect(page.getByRole("button", { name: /^(Change|Mark paid off)/ })).toHaveCount(0);
+		await open(page, "member", "&debts=list");
+		await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toHaveCount(0);
+	});
+
+	test("#4422 a household with no plan has only an offer to set one up (a Member sees none), and no plan words", async ({
+		page,
+	}) => {
+		await open(page, "admin", "&debts=list");
+		// The section is only an offer: no payment, no debts in it, no date.
+		await expect(
+			planSection(page).getByRole("button", { name: "Set up a debt management plan" }),
+		).toBeVisible();
+		await expect(planSection(page).getByRole("term")).toHaveCount(0);
+		await expect(page.getByRole("group", { name: "Debts in the plan" })).toHaveCount(0);
+		await expect(planHeadline(page)).toHaveCount(0);
+	});
+
+	test("#4423 the admin sets up a plan: the form, a name that is needed, and the plan on the page after", async ({
+		page,
+	}) => {
+		await open(page, "admin", "&debts=list");
+		await page.getByRole("button", { name: "Set up a debt management plan" }).click();
+		await expect(heading(page, "Set up a debt management plan")).toBeVisible();
+		const name = page.getByRole("textbox", { name: "Plan name" });
+		const bill = page.getByLabel("Bill that pays the plan");
+		await expect(name).toBeVisible();
+		await expect(bill.getByRole("option", { name: "None" })).toHaveCount(1);
+		await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+		await page.getByRole("button", { name: "Save the plan" }).click();
+		await expect(page.getByText("Type a name for this plan.")).toBeVisible();
+		await expect(name).toBeFocused();
+		await expect(name).toHaveAttribute("aria-invalid", "true");
+		await name.fill("Sample Counseling Group");
+		await page.getByRole("button", { name: "Save the plan" }).click();
+		await expect(heading(page, "Debt management plan")).toBeVisible();
+		await expect(planSection(page)).toContainText("Sample Counseling Group");
+		await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toHaveCount(0);
+	});
+
+	test("#4424 Cancel on the set-up form goes back to the offer to set one up", async ({ page }) => {
+		await open(page, "admin", "&debts=list");
+		await page.getByRole("button", { name: "Set up a debt management plan" }).click();
+		await page.getByRole("button", { name: "Cancel" }).click();
+		await expect(heading(page, "Set up a debt management plan")).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toBeVisible();
+	});
+
+	test("#4425 the admin changes the plan: the form starts from its name, and the new name is on the page", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		await expect(heading(page, "Change the plan")).toBeVisible();
+		const name = page.getByRole("textbox", { name: "Plan name" });
+		await expect(name).toHaveValue(PLAN);
+		await expect(
+			page.getByLabel("Bill that pays the plan").getByRole("option", { name: "None" }),
+		).toHaveCount(1);
+		await name.fill("");
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(page.getByText("Type a name for this plan.")).toBeVisible();
+		await name.fill("Renamed Counseling Group");
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(planSection(page)).toContainText("Renamed Counseling Group");
+		await expect(card(page, "Sample Store Card")).toContainText("In the Renamed Counseling Group plan");
+	});
+
+	test("#4426 the debt form has the plan's checkbox only while a plan is active", async ({ page }) => {
+		await open(page, "admin", "&debts=list");
+		await addButton(page).click();
+		await expect(page.getByRole("checkbox", { name: `In the ${PLAN} plan` })).toHaveCount(0);
+		await open(page, "admin");
+		await addButton(page).click();
+		await expect(page.getByRole("checkbox", { name: `In the ${PLAN} plan` })).toBeVisible();
+	});
+
+	test("#4427 ticking the plan's box relabels the rate and amount, hides the bill link and limits the kind", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await addButton(page).click();
+		await expect(page.getByLabel("Yearly rate (%)")).toBeVisible();
+		await expect(page.getByLabel("Payment each month")).toBeVisible();
+		await expect(page.getByLabel("Payment on the Recurring items list")).toBeVisible();
+		await page.getByRole("checkbox", { name: `In the ${PLAN} plan` }).check();
+		await expect(page.getByLabel("Rate in the plan (%)")).toBeVisible();
+		await expect(page.getByLabel("Monthly amount in the plan")).toBeVisible();
+		await expect(page.getByLabel("Yearly rate (%)")).toHaveCount(0);
+		await expect(page.getByLabel("Payment each month")).toHaveCount(0);
+		await expect(page.getByLabel("Payment on the Recurring items list")).toHaveCount(0);
+		const kinds = page.getByLabel("What kind of debt is it?").getByRole("option");
+		await expect(kinds).toHaveCount(2);
+		await expect(kinds.filter({ hasText: /^Credit card$/ })).toHaveCount(1);
+		await expect(kinds.filter({ hasText: /^Loan with an end day$/ })).toHaveCount(1);
+	});
+
+	test("#4428 the admin adds a card to the plan at a rate of 0, and it is in the plan with no interest", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await addButton(page).click();
+		await page.getByLabel("Name", { exact: true }).fill("Test Plan Card");
+		await page.getByLabel("What is owed now").fill("800");
+		await page.getByRole("checkbox", { name: `In the ${PLAN} plan` }).check();
+		await page.getByLabel("Rate in the plan (%)").fill("0");
+		await page.getByLabel("Monthly amount in the plan").fill("40");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(page.getByText("Saved.")).toBeVisible();
+		await expect(card(page, "Test Plan Card")).toContainText(`In the ${PLAN} plan`);
+		await expect(card(page, "Test Plan Card")).toContainText("No interest");
+		await expect(heading(page, "Test Plan Card", 4)).toBeVisible();
+	});
+
+	test("#4429 End plan waits until every debt in it is paid off, then asks first, and the plan is gone after", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		const end = endButton(page);
+		await expect(end).toHaveAttribute("aria-disabled", "true");
+		await expect(page.getByText("To end the plan, mark every debt in it paid off first.")).toBeVisible();
+		for (const name of ENROLLED) {
+			await page.getByRole("button", { name: `Mark paid off: ${name}` }).click();
+			await page.getByRole("button", { name: `Yes, mark ${name} paid off` }).click();
+			await expect(page.getByText("Marked paid off.")).toBeVisible();
+		}
+		await expect(end).not.toHaveAttribute("aria-disabled", "true");
+		await expect(page.getByText("To end the plan, mark every debt in it paid off first.")).toHaveCount(0);
+		await end.click();
+		const ask = page.getByRole("group", { name: "End this plan?" });
+		await expect(ask).toBeVisible();
+		await expect(ask.getByRole("button", { name: "Keep the plan" })).toBeVisible();
+		await ask.getByRole("button", { name: "Keep the plan" }).click();
+		await expect(page.getByRole("group", { name: "End this plan?" })).toHaveCount(0);
+		await expect(heading(page, "Debt management plan")).toBeVisible();
+		await end.click();
+		await page.getByRole("button", { name: `Yes, end the ${PLAN} plan` }).click();
+		await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toBeVisible();
+		await expect(planSection(page).getByRole("term")).toHaveCount(0);
+		await expect(page.getByRole("group", { name: "Debts in the plan" })).toHaveCount(0);
+		await expect(planHeadline(page)).toHaveCount(0);
+	});
+
+	for (const width of [402, 320]) {
+		test(`#4430 at ${String(width)}px the plan, its form and the debt form never scroll sideways`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 800 });
+			await open(page, "admin");
+			expect(await sideways(page), "plan").toBeLessThanOrEqual(0);
+			await page.getByRole("button", { name: "Change plan", exact: true }).click();
+			await page
+				.getByRole("textbox", { name: "Plan name" })
+				.fill("A very long name for a plan that should wrap rather than push the page sideways");
+			expect(await sideways(page), "plan form").toBeLessThanOrEqual(0);
+			await page.getByRole("button", { name: "Cancel" }).click();
+			await addButton(page).click();
+			await page.getByRole("checkbox", { name: `In the ${PLAN} plan` }).check();
+			expect(await sideways(page), "debt form").toBeLessThanOrEqual(0);
+		});
+	}
+});
+
+test.describe("a debt's tag", { tag: ["@debts"] }, () => {
+	for (const who of ["admin", "member"] as const) {
+		test(`#4431 the ${who} sees a tagged debt's tag, and that its balance counts the Ledger lines`, async ({
+			page,
+		}) => {
+			await open(page, who);
+			const store = card(page, "Sample Store Card");
+			await expect(store).toContainText("Tag: #storecard");
+			await expect(store).toContainText(/Balance as of .* plus tagged Ledger lines/);
+			await expect(store).toContainText(
+				"A Ledger note with this tag lowers the balance when money goes out and raises it when money comes in.",
+			);
+			await expect(card(page, "Example Card")).not.toContainText("Tag:");
+		});
+	}
+
+	test("#4432 the add form has an optional tag with its hint, for a card and a loan", async ({ page }) => {
+		await open(page, "admin");
+		await addButton(page).click();
+		const tag = page.getByRole("textbox", { name: "Tag (optional)" });
+		await expect(tag).toBeVisible();
+		await expect(
+			page.getByText(
+				"A word to type after # in a Ledger note, like examplecard. A note with it lowers this balance when money goes out and raises it when money comes in.",
+			),
+		).toBeVisible();
+		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Loan with an end day" });
+		await expect(tag).toBeVisible();
+	});
+
+	test("#4433 a tag that is an envelope's word is refused under the Tag field, and nothing is added", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await addButton(page).click();
+		await page.getByLabel("Name", { exact: true }).fill("Test Tag Card");
+		await page.getByLabel("What is owed now").fill("500");
+		await page.getByLabel("Yearly rate (%)").fill("12");
+		await page.getByLabel("Payment each month").fill("25");
+		const tag = page.getByRole("textbox", { name: "Tag (optional)" });
+		await tag.fill("groceries");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(
+			page.getByText("#groceries is already an envelope's tag, and that meaning stays. Pick another word."),
+		).toBeVisible();
+		await expect(tag).toHaveAttribute("aria-invalid", "true");
+		await expect(tag).toBeFocused();
+		await page.getByRole("button", { name: "Cancel" }).click();
+		await expect(card(page, "Test Tag Card")).toHaveCount(0);
+	});
+
+	test("#4434 the family loan with a tag is refused in words, and nothing is added", async ({ page }) => {
+		await open(page, "admin", "&debts=list");
+		await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
+		await page.getByRole("button", { name: "Yes, mark Uncle Fester paid off" }).click();
+		await expect(page.getByText("Marked paid off.")).toBeVisible();
+		await addButton(page).click();
+		await page.getByLabel("Name", { exact: true }).fill("Test Aunt");
+		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Owed to a person" });
+		await page.getByLabel("What is owed now").fill("100");
+		await page.getByRole("checkbox", { name: "This is the family loan" }).check();
+		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("auntloan");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(
+			page.getByText(
+				"The family loan moves by the Money movements words, so it takes no tag. Leave this blank, or untick the family loan.",
+			),
+		).toBeVisible();
+		await expect(card(page, "Test Aunt")).toHaveCount(0);
+	});
+
+	test("#4435 a Ledger line noted #storecard lowers that card's balance on the Debts page", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin", "&debts=plan");
+		await addTransaction(page, { amount: "1700", note: "Sample payment #storecard:1200 #medicalcard" });
+		const nav = await openMenu(page);
+		await pageLink(nav, "Debts").click();
+		await expect(heading(page, "Debts", 1)).toBeVisible();
+		await expect(card(page, "Sample Store Card")).toContainText(/−.*\$2,000\.00/);
+		await expect(card(page, "Sample Medical Card")).toContainText(/−.*\$1,000\.00/);
+	});
+});
