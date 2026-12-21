@@ -286,7 +286,7 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 			await expect(store).toContainText("Tag: #storecard");
 			await expect(store).toContainText(/Balance as of .* plus tagged Ledger lines/);
 			await expect(store).toContainText(
-				"A Ledger note with this tag lowers the balance when money goes out and raises it when money comes in.",
+				"A Ledger note with this tag lowers the balance when money goes out. Money coming in is ignored, because the accounts in the plan are closed.",
 			);
 			await expect(card(page, "Example Card")).not.toContainText("Tag:");
 		});
