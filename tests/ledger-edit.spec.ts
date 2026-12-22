@@ -94,7 +94,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(page.getByLabel("Which day?")).toBeFocused();
 	});
 
-	test("#0114 the status is set by hand to Pending but never to Posted, and a Pending line has no Remove", async ({
+	test("#0114 the status is set by hand to Pending but never to Posted, and a Pending line can still be removed", async ({
 		page,
 	}) => {
 		await openLedger(page, "admin");
@@ -106,15 +106,10 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await save(page).click();
 		await expect(page.getByText(`Saved. Lurch Hardware, ${out("32.10")}, Pending.`)).toBeVisible();
 		await expect(lurchRow(page)).not.toContainText("Locked.");
-		// Still open for changes, but it can't be removed while Pending.
+		// Still open for changes, Remove included: nothing has posted.
 		await lurch(page).click();
 		await expect(page.getByLabel("Amount")).not.toHaveAttribute("readonly");
-		await expect(removeButton(page)).toHaveCount(0);
-		await expect(
-			page.getByText(
-				"Pending and Posted transactions can't be removed. To remove one, set it back to Charged first.",
-			),
-		).toBeVisible();
+		await expect(removeButton(page)).toBeVisible();
 	});
 
 	test("#0115 Remove asks first: Keep it changes nothing; Yes deletes it for good, with Undo to bring it back", async ({
@@ -146,7 +141,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(page.getByText(inOutTotals("0.00", "51.60"))).toBeVisible();
 	});
 
-	test("#0116 a Pending charge from the bank keeps the bank's amount and has no Remove, and says why", async ({
+	test("#0116 a Pending charge from the bank takes a new amount and can be removed, with Undo", async ({
 		page,
 	}) => {
 		await openLedger(page, "admin");
@@ -154,21 +149,30 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(entryRow(page, "The Raven's Roost")).toContainText("Pending");
 		await entry(page, "The Raven's Roost").click();
 		const amount = page.getByLabel("Amount");
-		await expect(amount).toHaveAttribute("readonly");
-		await expect(amount).toHaveAttribute("aria-readonly", "true");
-		await expect(page.getByText("The bank sets this amount.")).toBeVisible();
-		await expect(removeButton(page)).toHaveCount(0);
+		await expect(amount).not.toHaveAttribute("readonly");
 		await expect(
 			page.getByText(
-				"Pending and Posted transactions can't be removed. To remove one, set it back to Charged first.",
+				"The bank sent this amount. You can change it until it posts, and then the bank's amount wins.",
 			),
 		).toBeVisible();
-		// Set back to Charged by hand, and it can be removed.
-		await page.getByLabel("Status").selectOption("charged");
+		await amount.fill("31.80");
 		await save(page).click();
-		await expect(page.getByText(/^Saved\. The Raven's Roost, [-\u2212]\$26\.50, Charged\./)).toBeVisible();
+		await expect(page.getByText(`Saved. The Raven's Roost, ${out("31.80")}, Pending.`)).toBeVisible();
+		await expect(entryRow(page, "The Raven's Roost")).toContainText(out("31.80"));
+
 		await entry(page, "The Raven's Roost").click();
-		await expect(removeButton(page)).toBeVisible();
+		await removeButton(page).click();
+		await expect(
+			page.getByRole("group", { name: `Remove The Raven's Roost, ${out("31.80")}?` }),
+		).toContainText("The bank's pending line isn't added again. If the bank posts it, it shows up then.");
+		await page.getByRole("button", { name: "Yes, remove it" }).click();
+		await expect(
+			page.getByText("Removed. The Raven's Roost is out of the balance. It is deleted for good."),
+		).toBeVisible();
+		await expect(entryRow(page, "The Raven's Roost")).toHaveCount(0);
+		await page.getByRole("button", { name: "Undo removing The Raven's Roost" }).click();
+		await expect(page.getByText("Undone. The Raven's Roost is back.")).toBeVisible();
+		await expect(entryRow(page, "The Raven's Roost")).toContainText(out("31.80"));
 	});
 
 	test("#0117 a locked entry is read-only for a member: only Private is open, with its own Save and Undo", async ({
