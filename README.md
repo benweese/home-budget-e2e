@@ -113,7 +113,7 @@ app without `apps/web/src/pages/christmas/ChristmasPage.tsx` (`CHRISTMAS=1|0` ov
 `main` has the page.
 
 The Christmas tests also cover the dashboard, links, people and Shop and wrap. Those tagged `@christmas-extras` too (`christmas-extras.spec.ts`
-and one check in `a11y.spec.ts`: the card list, receipts and December plans) also need `apps/web/src/pages/christmas/Extras.tsx`
+and one check in `a11y.spec.ts`: the card list and December plans) also need `apps/web/src/pages/christmas/Extras.tsx`
 (`CHRISTMAS_EXTRAS=1|0` overrides).
 
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and

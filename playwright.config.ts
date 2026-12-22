@@ -596,7 +596,7 @@ function christmasOn(): boolean {
 const christmasOff: RegExp[] = christmasOn() ? [] : [/@christmas/];
 
 /**
- * Tests tagged @christmas-extras need Christmas's card list, receipts and December plans, which come after the page itself. Decided from
+ * Tests tagged @christmas-extras need Christmas's card list and December plans, which come after the page itself. Decided from
  * whether the app has `apps/web/src/pages/christmas/Extras.tsx`; CHRISTMAS_EXTRAS=1|0 overrides. Delete this and the tag once they are on
  * home-budget's main.
  */
