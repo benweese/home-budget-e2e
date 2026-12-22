@@ -479,6 +479,29 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
+		"#4498 no automated violations on Christmas: the list, the add form with its mistakes, Remove asking first, and a closed year",
+		{
+			tag: "@christmas",
+		},
+		async ({ page }) => {
+			await page.goto("/christmas?as=admin&christmas=list");
+			await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Remove: Dynamite plunger for Pugsley", exact: true }).click();
+			await expect(page.getByText("Remove this gift?")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Keep it: Dynamite plunger for Pugsley", exact: true }).click();
+			await page.getByRole("button", { name: "Add a gift", exact: true }).click();
+			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/christmas?as=member&christmas=closed");
+			await expect(page.getByText(/This year is read-only\./)).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#4425 no automated violations on Reminders: the list, the add form with its mistakes, and Remove asking first",
 		{
 			tag: "@reminders",
