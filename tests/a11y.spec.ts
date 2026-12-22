@@ -487,6 +487,11 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			await page.goto("/christmas?as=admin&christmas=list");
 			await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
 			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Shop and wrap", exact: true }).click();
+			await expect(page.getByRole("heading", { level: 2, name: "Shop and wrap" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Wishlist", exact: true }).click();
+			await expectNoA11yViolations(page);
 			await page.getByRole("button", { name: "Remove: Dynamite plunger for Pugsley", exact: true }).click();
 			await expect(page.getByText("Remove this gift?")).toBeVisible();
 			await expectNoA11yViolations(page);
@@ -497,6 +502,22 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 			await expectNoA11yViolations(page);
 			await page.goto("/christmas?as=member&christmas=closed");
 			await expect(page.getByText(/This year is read-only\./)).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#4507 no automated violations on Christmas's cards, receipts and plans, or on a card form with a mistake",
+		{ tag: ["@christmas", "@christmas-extras"] },
+		async ({ page }) => {
+			await page.goto("/christmas?as=admin&christmas=list");
+			for (const name of ["Receipts", "Plans", "Cards"]) {
+				await page.getByRole("button", { name, exact: true }).click();
+				await expectNoA11yViolations(page);
+			}
+			await page.getByRole("button", { name: "Add a card", exact: true }).click();
+			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByText("Enter a name.").first()).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);

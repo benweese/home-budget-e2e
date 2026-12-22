@@ -112,6 +112,10 @@ first, a Member's view with no Close the year, the admin closing a year and the 
 app without `apps/web/src/pages/christmas/ChristmasPage.tsx` (`CHRISTMAS=1|0` overrides). Remove the tag and that check once home-budget's
 `main` has the page.
 
+The Christmas tests also cover the dashboard, links, people and Shop and wrap. Those tagged `@christmas-extras` too (`christmas-extras.spec.ts`
+and one check in `a11y.spec.ts`: the card list, receipts and December plans) also need `apps/web/src/pages/christmas/Extras.tsx`
+(`CHRISTMAS_EXTRAS=1|0` overrides).
+
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
 Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`
 for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals
