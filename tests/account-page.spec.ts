@@ -90,9 +90,11 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		);
 		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
-		// The Report a problem, Year in review and Monthly recap rows (everyone's, each its own spec) are left out of this list so the test holds with or without them.
+		// The Report a problem, Spending breakdown, Year in review and Monthly recap rows (everyone's, each its own spec) are left out of this list so the test holds with or without them.
 		await expect(
-			more.getByRole("link").filter({ hasNotText: /Report a problem|Year in review|Monthly recap/ }),
+			more
+				.getByRole("link")
+				.filter({ hasNotText: /Report a problem|Spending breakdown|Year in review|Monthly recap/ }),
 		).toHaveText(["Settings", "Help and emergency"]);
 		await manage.getByRole("link", { name: "Aliases", exact: true }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Aliases" })).toBeVisible();
@@ -109,7 +111,7 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await expect(
 			accountPageLists(page)
 				.getByRole("link")
-				.filter({ hasNotText: /Report a problem|Year in review|Monthly recap/ }),
+				.filter({ hasNotText: /Report a problem|Spending breakdown|Year in review|Monthly recap/ }),
 		).toHaveText(["Help and emergency"]);
 		await expect(main.getByRole("region", { name: "Manage", exact: true })).toHaveCount(0);
 		for (const name of ["Settings", ...MANAGE, "Merchant cleanup"])
