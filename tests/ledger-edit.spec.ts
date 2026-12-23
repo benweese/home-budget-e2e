@@ -141,9 +141,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(page.getByText(inOutTotals("0.00", "51.60"))).toBeVisible();
 	});
 
-	test("#0116 a Pending charge from the bank takes a new amount and can be removed, with Undo", async ({
-		page,
-	}) => {
+	test("#0116 a Pending charge from the bank takes a new amount", async ({ page }) => {
 		await openLedger(page, "admin");
 		await showDay(page, "2026-12-02", "Wed Dec 2");
 		await expect(entryRow(page, "The Raven's Roost")).toContainText("Pending");
@@ -159,11 +157,17 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await save(page).click();
 		await expect(page.getByText(`Saved. The Raven's Roost, ${out("31.80")}, Pending.`)).toBeVisible();
 		await expect(entryRow(page, "The Raven's Roost")).toContainText(out("31.80"));
+	});
 
+	test("#4522 a Pending charge from the bank can be removed, with Undo to bring it back", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await showDay(page, "2026-12-02", "Wed Dec 2");
 		await entry(page, "The Raven's Roost").click();
 		await removeButton(page).click();
 		await expect(
-			page.getByRole("group", { name: `Remove The Raven's Roost, ${out("31.80")}?` }),
+			page.getByRole("group", { name: `Remove The Raven's Roost, ${out("26.50")}?` }),
 		).toContainText("The bank's pending line isn't added again. If the bank posts it, it shows up then.");
 		await page.getByRole("button", { name: "Yes, remove it" }).click();
 		await expect(
@@ -172,7 +176,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
 		await expect(entryRow(page, "The Raven's Roost")).toHaveCount(0);
 		await page.getByRole("button", { name: "Undo removing The Raven's Roost" }).click();
 		await expect(page.getByText("Undone. The Raven's Roost is back.")).toBeVisible();
-		await expect(entryRow(page, "The Raven's Roost")).toContainText(out("31.80"));
+		await expect(entryRow(page, "The Raven's Roost")).toContainText(out("26.50"));
 	});
 
 	test("#0117 a locked entry is read-only for a member: only Private is open, with its own Save and Undo", async ({
