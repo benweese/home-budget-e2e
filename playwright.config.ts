@@ -595,6 +595,20 @@ function remindersOn(): boolean {
 const remindersOff: RegExp[] = remindersOn() ? [] : [/@reminders/];
 
 /**
+ * Tests tagged @receipts need home-budget's Receipts page (`/receipts`, a "Receipts" link in the sidebar's list and the phone's Menu
+ * panel, and the demo's `?receipts=list|empty` switch). Decided from whether the app has
+ * `apps/web/src/pages/receipts/ReceiptsPage.tsx`; RECEIPTS=1|0 overrides. Delete this and the tag once the page is on home-budget's main.
+ */
+function receiptsOn(): boolean {
+	if (process.env.RECEIPTS === "1") return true;
+	if (process.env.RECEIPTS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/receipts/ReceiptsPage.tsx"));
+}
+const receiptsOff: RegExp[] = receiptsOn() ? [] : [/@receipts/];
+
+/**
  * Tests tagged @breakdown need home-budget's Spending breakdown page (`/breakdown`, a row on the Account page). Decided from whether
  * the app has `apps/web/src/pages/breakdown/BreakdownPage.tsx`; BREAKDOWN=1|0 overrides. Delete this and the tag once the page is on
  * home-budget's main.
@@ -653,6 +667,7 @@ const off = [
 	...billCalendarOff,
 	...plannedCostsOff,
 	...remindersOff,
+	...receiptsOff,
 	...breakdownOff,
 	...fundGoalsOff,
 	...saleEventsOff,

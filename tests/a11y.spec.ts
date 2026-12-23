@@ -502,6 +502,26 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
+	test(
+		"#4527 no automated violations on Receipts: the list, checking one, and the form with its mistakes",
+		{
+			tag: "@receipts",
+		},
+		async ({ page }) => {
+			await page.goto("/receipts?as=member&receipts=list");
+			await expect(page.getByRole("heading", { level: 2, name: "To check", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: /^Check it: Crypt Hardware/ }).click();
+			await expect(page.getByRole("img", { name: "The receipt you added" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Cancel", exact: true }).click();
+			await page.getByRole("button", { name: "Type one in", exact: true }).click();
+			await page.getByRole("button", { name: "Save the receipt", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
 	for (let index = 0; index < GALLERY_PARTS; index++) {
 		test(
 			`#0006 no automated violations on /gallery (WCAG 2.0–2.2 A + AA), part ${String(index + 1)} of ${String(GALLERY_PARTS)}`,
