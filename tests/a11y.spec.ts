@@ -503,7 +503,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#4490 no automated violations on Receipts: the list, checking one, and the form with its mistakes",
+		"#4527 no automated violations on Receipts: the list, checking one, and the form with its mistakes",
 		{
 			tag: "@receipts",
 		},

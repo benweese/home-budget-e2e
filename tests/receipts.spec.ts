@@ -26,7 +26,7 @@ async function openList(page: Page, who: Who, extra = LIST): Promise<void> {
 }
 
 test.describe("Receipts", { tag: "@receipts" }, () => {
-	test("#4485 it is a page in the menu for both people", async ({ page }) => {
+	test("#4522 it is a page in the menu for both people", async ({ page }) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend", LIST);
 			const nav = await openMenu(page);
@@ -36,7 +36,7 @@ test.describe("Receipts", { tag: "@receipts" }, () => {
 		}
 	});
 
-	test("#4486 the ones to check and the saved ones are listed, with what doesn't add up said in words", async ({
+	test("#4523 the ones to check and the saved ones are listed, with what doesn't add up said in words", async ({
 		page,
 	}) => {
 		await openList(page, "member");
@@ -48,7 +48,7 @@ test.describe("Receipts", { tag: "@receipts" }, () => {
 		);
 	});
 
-	test("#4487 a file that is added is read, checked by a person, and only then saved", async ({ page }) => {
+	test("#4524 a file that is added is read, checked by a person, and only then saved", async ({ page }) => {
 		await openList(page, "member", "&receipts=empty");
 		await page.getByLabel("Photo or PDF of the receipt").setInputFiles(PDF);
 		await expect(page.getByRole("heading", { level: 2, name: "Check this receipt" })).toBeVisible();
@@ -60,7 +60,7 @@ test.describe("Receipts", { tag: "@receipts" }, () => {
 		await expect(card(page, "Crypt Hardware")).toBeVisible();
 	});
 
-	test("#4488 typing one in puts each mistake on its field, and items that don't add up need the box ticked", async ({
+	test("#4525 typing one in puts each mistake on its field, and items that don't add up need the box ticked", async ({
 		page,
 	}) => {
 		await openList(page, "admin", "&receipts=empty");
@@ -80,7 +80,7 @@ test.describe("Receipts", { tag: "@receipts" }, () => {
 		await expect(card(page, "Night Market")).toContainText("less than the total");
 	});
 
-	test("#4489 removing asks first", async ({ page }) => {
+	test("#4526 removing asks first", async ({ page }) => {
 		await openList(page, "admin");
 		await page.getByRole("button", { name: /^Remove: Spooky Toys/ }).click();
 		await expect(page.getByText("Remove this receipt?")).toBeVisible();
