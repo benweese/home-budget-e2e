@@ -479,7 +479,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#4498 no automated violations on Christmas: the list, the add form with its mistakes, Remove asking first, and a closed year",
+		"#4541 no automated violations on Christmas: the list, the add form with its mistakes, Remove asking first, and a closed year",
 		{
 			tag: "@christmas",
 		},
@@ -507,7 +507,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#4507 no automated violations on Christmas's cards, receipts and plans, or on a card form with a mistake",
+		"#4550 no automated violations on Christmas's cards, receipts and plans, or on a card form with a mistake",
 		{ tag: ["@christmas", "@christmas-extras"] },
 		async ({ page }) => {
 			await page.goto("/christmas?as=admin&christmas=list");
@@ -541,6 +541,26 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 				.click();
 			await page.getByRole("button", { name: "Add a reminder", exact: true }).click();
 			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#4527 no automated violations on Receipts: the list, checking one, and the form with its mistakes",
+		{
+			tag: "@receipts",
+		},
+		async ({ page }) => {
+			await page.goto("/receipts?as=member&receipts=list");
+			await expect(page.getByRole("heading", { level: 2, name: "To check", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: /^Check it: Crypt Hardware/ }).click();
+			await expect(page.getByRole("img", { name: "The receipt you added" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Cancel", exact: true }).click();
+			await page.getByRole("button", { name: "Type one in", exact: true }).click();
+			await page.getByRole("button", { name: "Save the receipt", exact: true }).click();
 			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
 			await expectNoA11yViolations(page);
 		},

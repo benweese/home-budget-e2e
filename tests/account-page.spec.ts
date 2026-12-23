@@ -39,11 +39,12 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			// The Bill calendar, Planned costs, Christmas, Reminders, Taxes and Debts links sit among them once the app has those pages; they are checked in
-			// bill-calendar.spec.ts, planned-costs.spec.ts, christmas.spec.ts, reminders.spec.ts, taxes.spec.ts and debts.spec.ts.
+			// The Bill calendar, Planned costs, Christmas, Reminders, Receipts, Taxes and Debts links sit among them once the app has those
+			// pages; they are checked in bill-calendar.spec.ts, planned-costs.spec.ts, christmas.spec.ts, reminders.spec.ts,
+			// receipts.spec.ts, taxes.spec.ts and debts.spec.ts.
 			const links = nav
 				.getByRole("link")
-				.filter({ hasNotText: /^(Bill calendar|Planned costs|Christmas|Debts|Taxes)$|^Reminders/ });
+				.filter({ hasNotText: /^(Bill calendar|Planned costs|Christmas|Receipts|Debts|Taxes)$|^Reminders/ });
 			const expected = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
 			await expect(links).toHaveText([...expected]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
@@ -90,9 +91,11 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		);
 		expect(rows).toEqual([...MANAGE]);
 		const more = page.getByRole("main").getByRole("region", { name: "Settings and help", exact: true });
-		// The Report a problem, Year in review and Monthly recap rows (everyone's, each its own spec) are left out of this list so the test holds with or without them.
+		// The Report a problem, Spending breakdown, Year in review and Monthly recap rows (everyone's, each its own spec) are left out of this list so the test holds with or without them.
 		await expect(
-			more.getByRole("link").filter({ hasNotText: /Report a problem|Year in review|Monthly recap/ }),
+			more
+				.getByRole("link")
+				.filter({ hasNotText: /Report a problem|Spending breakdown|Year in review|Monthly recap/ }),
 		).toHaveText(["Settings", "Help and emergency"]);
 		await manage.getByRole("link", { name: "Aliases", exact: true }).click();
 		await expect(page.getByRole("heading", { level: 1, name: "Aliases" })).toBeVisible();
@@ -109,7 +112,7 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await expect(
 			accountPageLists(page)
 				.getByRole("link")
-				.filter({ hasNotText: /Report a problem|Year in review|Monthly recap/ }),
+				.filter({ hasNotText: /Report a problem|Spending breakdown|Year in review|Monthly recap/ }),
 		).toHaveText(["Help and emergency"]);
 		await expect(main.getByRole("region", { name: "Manage", exact: true })).toHaveCount(0);
 		for (const name of ["Settings", ...MANAGE, "Merchant cleanup"])

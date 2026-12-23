@@ -18,7 +18,7 @@ async function openSection(page: Page, who: Who, name: "Cards" | "Receipts" | "P
 }
 
 test.describe("Christmas lists", { tag: ["@christmas", "@christmas-extras"] }, () => {
-	test("#4503 the card list counts what is sent, and a card can be added, ticked and removed", async ({
+	test("#4546 the card list counts what is sent, and a card can be added, ticked and removed", async ({
 		page,
 	}) => {
 		await openSection(page, "member", "Cards");
@@ -37,7 +37,7 @@ test.describe("Christmas lists", { tag: ["@christmas", "@christmas-extras"] }, (
 		await expect(page.getByText("3 cards · 1 sent · 2 to send")).toBeVisible();
 	});
 
-	test("#4504 receipts add up, and a new one needs a total", async ({ page }) => {
+	test("#4547 receipts add up, and a new one needs a total", async ({ page }) => {
 		await openSection(page, "admin", "Receipts");
 		await expect(page.getByText("All receipts: $87.50")).toBeVisible();
 		await button(page, "Add a receipt").click();
@@ -49,7 +49,7 @@ test.describe("Christmas lists", { tag: ["@christmas", "@christmas-extras"] }, (
 		await expect(page.getByText("All receipts: $100.00")).toBeVisible();
 	});
 
-	test("#4505 a plan is added under its day with its time, and ticked done", async ({ page }) => {
+	test("#4548 a plan is added under its day with its time, and ticked done", async ({ page }) => {
 		await openSection(page, "member", "Plans");
 		await button(page, "Add a plan").click();
 		await page.getByLabel("Day").selectOption("20");
@@ -63,7 +63,7 @@ test.describe("Christmas lists", { tag: ["@christmas", "@christmas-extras"] }, (
 		await expect(done).toBeChecked();
 	});
 
-	test("#4506 a closed year's receipts and plans are read-only, the card list is not", async ({ page }) => {
+	test("#4549 a closed year's receipts and plans are read-only, the card list is not", async ({ page }) => {
 		await openSection(page, "admin", "Receipts", "closed");
 		await expect(button(page, "Add a receipt")).toHaveCount(0);
 		await button(page, "Plans").click();
