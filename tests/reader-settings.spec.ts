@@ -1,7 +1,22 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 const token = (name: string) =>
 	`getComputedStyle(document.documentElement).getPropertyValue("${name}").trim()`;
+
+/** The names in home-budget's `GALLERY_PARTS` (`/gallery?part=<name>`). */
+function galleryParts(): string[] {
+	const file = path.resolve(process.env.APP_DIR ?? "../home-budget", "apps/web/src/gallery-parts.ts");
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	const names = [...readFileSync(file, "utf8").matchAll(/^\t"?([\w-]+)"?: \{/gm)].map(
+		(match) => match[1] ?? "",
+	);
+	// No names would quietly check nothing but the home page.
+	if (names.length === 0) throw new Error(`no gallery parts found in ${file}`);
+	return names;
+}
 
 test.describe("reader settings", { tag: "@a11y" }, () => {
 	test(
@@ -19,28 +34,21 @@ test.describe("reader settings", { tag: "@a11y" }, () => {
 		},
 	);
 
-	test(
-		"#0009 the largest text size (310%) never scrolls sideways",
-		{ tag: "@iphone-only" },
-		async ({ page }) => {
-			// The gallery in its parts (`?part=`), as the app's own accessibility check reads it: the whole page is
-			// tens of thousands of nodes and times out on a busy runner. A build without parts shows all of it.
-			const parts = [
-				"components",
-				"spend",
-				"reconcile",
-				"dashboard",
-				"ledger",
-				"settings",
-				"values",
-				"aliases",
-				"cards",
-				"recurring",
-				"envelopes",
-				"movements",
-			];
-			for (const path of ["/", ...parts.map((part) => `/gallery?part=${part}`)]) {
+	// One test for each part of the gallery, as the app's own accessibility check reads it: the whole page is tens of
+	// thousands of nodes and times out on a busy runner, and so did all the parts in one test. The list is read from the app,
+	// so a new part is checked without touching this file.
+	for (const path of ["/", ...galleryParts().map((part) => `/gallery?part=${part}`)]) {
+		const heading = path === "/" ? "Can I spend this?" : /^Component gallery: /;
+
+		test(
+			`#0009 ${path} never scrolls sideways at the largest text size (310%)`,
+			{ tag: "@iphone-only" },
+			async ({ page }) => {
+				// The biggest parts are slow to lay out again at this text size.
+				test.slow();
 				await page.goto(path);
+				// The right page: an unknown route or part name would still draw a heading, and measuring it proves nothing.
+				await expect(page.getByRole("heading", { level: 1, name: heading }).first()).toBeVisible();
 				// Through the CSSOM: the app's CSP blocks injected <style> tags.
 				await page.evaluate(() => {
 					document.documentElement.style.setProperty("font-size", "310%", "important");
@@ -49,7 +57,7 @@ test.describe("reader settings", { tag: "@a11y" }, () => {
 					() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 				);
 				expect(overflow, `${path} scrolls sideways at 310% text`).toBeLessThanOrEqual(1);
-			}
-		},
-	);
+			},
+		);
+	}
 });
