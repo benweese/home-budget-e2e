@@ -352,7 +352,9 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Test Tag Card")).toHaveCount(0);
 	});
 
-	test("#4434 the family loan takes a tag, and a Ledger line with it lowers what is owed", async ({ page }) => {
+	test("#4434 the family loan takes a tag, and a Ledger line with it lowers what is owed", async ({
+		page,
+	}) => {
 		await open(page, "admin", "&debts=list");
 		await page.getByRole("button", { name: "Change Uncle Fester", exact: true }).click();
 		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("fester-loan");
