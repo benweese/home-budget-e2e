@@ -181,6 +181,31 @@ test.describe("the debt management plan on the Debts page", { tag: ["@debts"] },
 		await expect(card(page, "Sample Store Card")).toContainText("In the Renamed Counseling Group plan");
 	});
 
+	test("#4485 the plan's rollover order is a labelled choice, smallest balance first until the admin picks another, and both people read it", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await expect(
+			planSection(page).getByText("Where a paid-off debt's payment goes", { exact: true }),
+		).toBeVisible();
+		await expect(planSection(page)).toContainText("Smallest balance first");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		const order = page.getByLabel("Where a paid-off debt's payment goes");
+		await expect(order).toHaveValue("smallest_balance");
+		await expect(order.getByRole("option")).toHaveText(["Smallest balance first", "Highest rate first"]);
+		await order.selectOption("highest_rate");
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(planSection(page)).toContainText("Highest rate first");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		await expect(page.getByLabel("Where a paid-off debt's payment goes")).toHaveValue("highest_rate");
+	});
+
+	test("#4486 a Member reads the rollover order and has no way to change it", async ({ page }) => {
+		await open(page, "member");
+		await expect(planSection(page)).toContainText("Smallest balance first");
+		await expect(page.getByRole("button", { name: "Change plan", exact: true })).toHaveCount(0);
+	});
+
 	test("#4426 the debt form has the plan's checkbox only while a plan is active", async ({ page }) => {
 		await open(page, "admin", "&debts=list");
 		await addButton(page).click();
