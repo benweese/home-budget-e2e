@@ -352,24 +352,19 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Test Tag Card")).toHaveCount(0);
 	});
 
-	test("#4434 the family loan with a tag is refused in words, and nothing is added", async ({ page }) => {
+	test("#4434 the family loan takes a tag, and a Ledger line with it lowers what is owed", async ({ page }) => {
 		await open(page, "admin", "&debts=list");
-		await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
-		await page.getByRole("button", { name: "Yes, mark Uncle Fester paid off" }).click();
-		await expect(page.getByText("Marked paid off.")).toBeVisible();
-		await addButton(page).click();
-		await page.getByLabel("Name", { exact: true }).fill("Test Aunt");
-		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Owed to a person" });
-		await page.getByLabel("What is owed now").fill("100");
-		await page.getByRole("checkbox", { name: "This is the family loan" }).check();
-		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("auntloan");
-		await page.getByRole("button", { name: "Save the debt" }).click();
-		await expect(
-			page.getByText(
-				"The family loan moves by the Money movements words, so it takes no tag. Leave this blank, or untick the family loan.",
-			),
-		).toBeVisible();
-		await expect(card(page, "Test Aunt")).toHaveCount(0);
+		await page.getByRole("button", { name: "Change Uncle Fester", exact: true }).click();
+		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("fester-loan");
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(card(page, "Uncle Fester")).toContainText("#fester-loan");
+		await expect(card(page, "Uncle Fester")).toContainText("the family loan");
+		const nav = await openMenu(page);
+		await pageLink(nav, "The Lynx Ledger").click();
+		await addTransaction(page, { amount: "100", note: "Sample payment #fester-loan" });
+		const back = await openMenu(page);
+		await pageLink(back, "Debts").click();
+		await expect(card(page, "Uncle Fester")).toContainText(/−.*\$12,900\.00/);
 	});
 
 	test("#4435 a Ledger line noted #storecard lowers that card's balance on the Debts page", async ({
