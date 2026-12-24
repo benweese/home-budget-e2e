@@ -610,6 +610,20 @@ function christmasExtrasOn(): boolean {
 const christmasExtrasOff: RegExp[] = christmasExtrasOn() ? [] : [/@christmas-extras/];
 
 /**
+ * Tests tagged @christmas-tags need the Fund buyer's name and the buyers' Ledger tags (Settings' Christmas section and the demo's
+ * `?christmas=tagged`). Decided from whether the app has `packages/core/src/christmas-tags.ts`; CHRISTMAS_TAGS=1|0 overrides. Delete
+ * this and the tag once it is on home-budget's main.
+ */
+function christmasTagsOn(): boolean {
+	if (process.env.CHRISTMAS_TAGS === "1") return true;
+	if (process.env.CHRISTMAS_TAGS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "packages/core/src/christmas-tags.ts"));
+}
+const christmasTagsOff: RegExp[] = christmasTagsOn() ? [] : [/@christmas-tags/];
+
+/**
  * Tests tagged @reminders need home-budget's free-form Reminders page (`/reminders`, a "Reminders" link in the sidebar's list and the
  * phone's Menu panel with a count of what is due, and the demo's `?reminders=list|empty` switch). Until it is on home-budget's `main`
  * they are left out of runs against an app without it. Decided from whether the app has `apps/web/src/pages/reminders/RemindersPage.tsx`;
@@ -701,6 +715,7 @@ const off = [
 	...breakdownOff,
 	...christmasOff,
 	...christmasExtrasOff,
+	...christmasTagsOff,
 	...fundGoalsOff,
 	...saleEventsOff,
 	...avatarPickerOff,

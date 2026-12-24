@@ -507,6 +507,20 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
+		"#4553 no automated violations on Christmas with a named buyer and Ledger tags, or on its Settings section",
+		{ tag: ["@christmas", "@christmas-tags"] },
+		async ({ page }) => {
+			await page.goto("/christmas?as=admin&christmas=tagged");
+			await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/settings?as=admin&christmas=tagged");
+			await page.getByRole("button", { name: /^Christmas/ }).click();
+			await expect(page.getByRole("heading", { level: 3, name: "Christmas", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#4550 no automated violations on Christmas's cards and plans, or on a card form with a mistake",
 		{ tag: ["@christmas", "@christmas-extras"] },
 		async ({ page }) => {
