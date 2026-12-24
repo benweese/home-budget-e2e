@@ -182,12 +182,16 @@ summary and never changes a run's result. `npm test -- --grep @blocker` runs the
 
 - **Here** (`.github/workflows/e2e.yml`): every pull request to main and every push to main runs lint, then the
   Chromium-only projects (desktop, phone, api) against home-budget's `main`. A pull request that changes `tests/`,
-  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad), each in its own job
-  beside the Chromium one. A WebKit failure fails the required `e2e` check like a Chromium one. **Every** pull request also
+  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad), in jobs beside the
+  Chromium ones. A WebKit failure fails the required `e2e` check like a Chromium one. **Every** pull request also
   runs the spend tests (`--project=iphone --grep @spend`) in WebKit, a blocking step, since the household uses the page on
   an iPhone; when the full WebKit run happens too, those tests simply run twice (a few seconds). The lint job runs the unit tests. Chromium and WebKit
   are cached under one key; only pushes to main and manual runs write the cache. There is no nightly run: code only
   changes in pull requests, and home-budget's own pull requests run this suite against their own code.
+- **Sharding** (both repos' workflows): Chromium runs the whole-gallery accessibility scans (titles with "on /gallery",
+  most of the test time) in three jobs and every other test in two; iPhone and iPad are two jobs each. To run one
+  job's tests locally: `npm test -- --project=desktop --project=phone --project=api --grep "on /gallery" --shard=1/3`
+  (the other group is `--grep-invert` with `--shard=1/2`). Every job in a run gets the same commit of the other repo.
 - **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium projects
   against its own code, with this repo's `main` as the tests, plus WebKit when the pull request changes the web app
   or what it is built from (`apps/web`, `packages`, the package files). A WebKit failure fails its `e2e` check.
