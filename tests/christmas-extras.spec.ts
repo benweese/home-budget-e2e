@@ -53,6 +53,7 @@ test.describe("Christmas lists", { tag: ["@christmas", "@christmas-extras"] }, (
 
 	test("#4549 a closed year's plans are read-only, the card list is not", async ({ page }) => {
 		await openSection(page, "admin", "Plans", "closed");
+		await expect(page.getByRole("heading", { level: 2, name: "December plans" })).toBeVisible();
 		await expect(button(page, "Add a plan")).toHaveCount(0);
 		await button(page, "Cards").click();
 		await expect(button(page, "Add a card")).toBeVisible();
