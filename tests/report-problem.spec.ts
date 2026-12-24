@@ -36,11 +36,12 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 	}) => {
 		await openAs(page, "admin", "/spend");
 		const adminLists = await openAccountPage(page);
-		// The Household setup, Monthly recap and Spending breakdown rows (each its own spec) are left out of these lists so the test holds with or without them.
+		// The Household setup, Monthly recap, Spending breakdown and Retirement rows (each its own spec) are left out of these lists so the test
+		// holds with or without them.
 		await expect(
 			adminLists
 				.getByRole("link")
-				.filter({ hasNotText: /^(Household setup|Monthly recap|Spending breakdown)$/ }),
+				.filter({ hasNotText: /^(Household setup|Monthly recap|Spending breakdown|Retirement)$/ }),
 		).toHaveText([
 			"Reconcile",
 			"Aliases",
