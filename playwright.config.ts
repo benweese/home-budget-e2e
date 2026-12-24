@@ -580,6 +580,36 @@ function plannedCostsOn(): boolean {
 const plannedCostsOff: RegExp[] = plannedCostsOn() ? [] : [/@planned-costs/];
 
 /**
+ * Tests tagged @christmas need home-budget's Christmas page (`/christmas`, a "Christmas" link after Savings plans in the sidebar's list
+ * and the phone's Menu panel: a gift list for each Christmas year with a budget per buyer, and the demo's
+ * `?christmas=list|empty|over|closed` switch). Until it is on home-budget's `main` they are left out of runs against an app without it.
+ * Decided from whether the app has `apps/web/src/pages/christmas/ChristmasPage.tsx`; CHRISTMAS=1|0 overrides. Delete this and the tag
+ * once the page is on home-budget's main.
+ */
+function christmasOn(): boolean {
+	if (process.env.CHRISTMAS === "1") return true;
+	if (process.env.CHRISTMAS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/christmas/ChristmasPage.tsx"));
+}
+const christmasOff: RegExp[] = christmasOn() ? [] : [/@christmas/];
+
+/**
+ * Tests tagged @christmas-extras need Christmas's card list, receipts and December plans, which come after the page itself. Decided from
+ * whether the app has `apps/web/src/pages/christmas/Extras.tsx`; CHRISTMAS_EXTRAS=1|0 overrides. Delete this and the tag once they are on
+ * home-budget's main.
+ */
+function christmasExtrasOn(): boolean {
+	if (process.env.CHRISTMAS_EXTRAS === "1") return true;
+	if (process.env.CHRISTMAS_EXTRAS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/christmas/Extras.tsx"));
+}
+const christmasExtrasOff: RegExp[] = christmasExtrasOn() ? [] : [/@christmas-extras/];
+
+/**
  * Tests tagged @reminders need home-budget's free-form Reminders page (`/reminders`, a "Reminders" link in the sidebar's list and the
  * phone's Menu panel with a count of what is due, and the demo's `?reminders=list|empty` switch). Until it is on home-budget's `main`
  * they are left out of runs against an app without it. Decided from whether the app has `apps/web/src/pages/reminders/RemindersPage.tsx`;
@@ -669,6 +699,8 @@ const off = [
 	...remindersOff,
 	...receiptsOff,
 	...breakdownOff,
+	...christmasOff,
+	...christmasExtrasOff,
 	...fundGoalsOff,
 	...saleEventsOff,
 	...avatarPickerOff,
