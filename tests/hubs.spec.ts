@@ -14,7 +14,7 @@ const HUB_PAGES = [
 		path: "/bills",
 		rows: ["Bill calendar", "Reminders", "Planned costs", "Receipts"],
 	},
-	{ hub: "Goals", path: "/goals", rows: ["Savings plans", "Christmas", "Debts", "Retirement"] },
+	{ hub: "Goals", path: "/goals", rows: ["Savings plans", "Christmas", "Debts", "Retirement", "College"] },
 	{ hub: "Reports", path: "/reports", rows: ["Monthly recap", "Year in review", "Spending breakdown"] },
 ] as const;
 
