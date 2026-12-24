@@ -306,6 +306,22 @@ function taxesOn(): boolean {
 const taxesOff: RegExp[] = taxesOn() ? [] : [/@taxes/];
 
 /**
+ * Tests tagged @retirement need home-budget's Retirement page (`apps/web/src/pages/retirement/RetirementPage.tsx`, its row on the
+ * admin's Account page and the retirement figures the demo starts with). Decided from whether the app has that file (a missing app
+ * folder counts as the new app); RETIREMENT=1|0 overrides. Delete the tag and this once the page is on home-budget's main.
+ */
+function retirementOn(): boolean {
+	if (process.env.RETIREMENT === "1") return true;
+	if (process.env.RETIREMENT === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/retirement/RetirementPage.tsx"));
+}
+const retirementOff: RegExp[] = retirementOn() ? [] : [/@retirement/];
+
+/**
  * Tests tagged @plan-borrow need home-budget's "Plan a borrow" form on the Money movements page. Decided from whether the app has
  * `apps/web/src/pages/money-movements/BorrowPlanner.tsx` (a missing app folder counts as the new app); PLAN_BORROW=1|0 overrides.
  * Delete the tag and this once the change is on home-budget's main.
@@ -683,6 +699,7 @@ const off = [
 	...planBorrowOff,
 	...debtsOff,
 	...taxesOff,
+	...retirementOff,
 	...tagChipsOff,
 	...priceUpOff,
 	...backupFundOff,
