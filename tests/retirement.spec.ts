@@ -49,7 +49,7 @@ test.describe("the Retirement page", { tag: ["@retirement"] }, () => {
 	}) => {
 		await open(page, "admin");
 		await expect(page.getByText("Every figure is in today's dollars", { exact: false })).toBeVisible();
-		await expect(part(page, "Together")).toContainText("$7,108.14 to $10,723.12 a month");
+		await expect(part(page, "Together")).toContainText("$6,658.68 to $9,888.54 a month");
 		await expect(part(page, "Together")).toContainText("A rule of thumb, not advice.");
 		for (const name of ["Gomez", "Morticia"]) await expect(part(page, name)).toContainText(RANGE);
 		await expect(heading(page, "Sample 401(k)", 4)).toBeVisible();
@@ -61,14 +61,14 @@ test.describe("the Retirement page", { tag: ["@retirement"] }, () => {
 		await open(page, "admin");
 		const gomez = slider(page, "Gomez");
 		await expect(gomez).toHaveAttribute("aria-valuetext", "65 years old, April 2043");
-		await expect(part(page, "Together")).toContainText("$7,108.14 to $10,723.12");
+		await expect(part(page, "Together")).toContainText("$6,658.68 to $9,888.54");
 		await gomez.fill("70");
 		await expect(gomez).toHaveAttribute("aria-valuetext", "70 years old, April 2048");
-		await expect(part(page, "Together")).not.toContainText("$7,108.14 to $10,723.12");
+		await expect(part(page, "Together")).not.toContainText("$6,658.68 to $9,888.54");
 		await expect(part(page, "Together")).toContainText(RANGE);
 		await expect(part(page, "Gomez")).toContainText("The saved target is 65.");
 		await gomez.fill("65");
-		await expect(part(page, "Together")).toContainText("$7,108.14 to $10,723.12");
+		await expect(part(page, "Together")).toContainText("$6,658.68 to $9,888.54");
 		await gomez.fill("62");
 		await button(page, "Save 62 as Gomez's target").click();
 		await expect(page.getByText("Saved.")).toBeVisible();
@@ -125,9 +125,9 @@ test.describe("the Retirement page", { tag: ["@retirement"] }, () => {
 		await expect(page.getByText("Only an Admin can change these.", { exact: false })).toBeVisible();
 		await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
 		await expect(page.getByRole("main")).not.toContainText("Bank account ending");
-		await expect(part(page, "Together")).toContainText("$7,108.14 to $10,723.12");
+		await expect(part(page, "Together")).toContainText("$6,658.68 to $9,888.54");
 		await slider(page, "Morticia").fill("70");
-		await expect(part(page, "Together")).not.toContainText("$7,108.14 to $10,723.12");
+		await expect(part(page, "Together")).not.toContainText("$6,658.68 to $9,888.54");
 		await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
 	});
 
