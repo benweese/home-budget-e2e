@@ -117,6 +117,12 @@ The Christmas tests also cover the dashboard, links, people and Shop and wrap. T
 and one check in `a11y.spec.ts`: the card list and December plans) also need `apps/web/src/pages/christmas/Extras.tsx`
 (`CHRISTMAS_EXTRAS=1|0` overrides).
 
+The tests tagged `@christmas-tags` (`christmas-tags.spec.ts` and one check in `a11y.spec.ts`: the Fund buyer's name, and bought beside
+tagged spending) also need `packages/core/src/christmas-tags.ts` (`CHRISTMAS_TAGS=1|0` overrides).
+
+The tests tagged `@christmas-buyers` (`christmas-buyers.spec.ts` and the same check in `a11y.spec.ts`: the admin adds, renames, removes and
+restores buyers, a Member reads the names) also need `apps/web/src/pages/christmas/Buyers.tsx` (`CHRISTMAS_BUYERS=1|0` overrides).
+
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
 Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`
 for an app without `packages/core/src/sales-tax.ts` (`SALES_TAX=1|0` overrides). The specs that read exact Can I spend this? totals
@@ -183,12 +189,16 @@ summary and never changes a run's result. `npm test -- --grep @blocker` runs the
 
 - **Here** (`.github/workflows/e2e.yml`): every pull request to main and every push to main runs lint, then the
   Chromium-only projects (desktop, phone, api) against home-budget's `main`. A pull request that changes `tests/`,
-  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad), each in its own job
-  beside the Chromium one. A WebKit failure fails the required `e2e` check like a Chromium one. **Every** pull request also
+  `playwright.config.ts` or the package files (and "Run workflow") also runs WebKit (iphone, ipad), in jobs beside the
+  Chromium ones. A WebKit failure fails the required `e2e` check like a Chromium one. **Every** pull request also
   runs the spend tests (`--project=iphone --grep @spend`) in WebKit, a blocking step, since the household uses the page on
   an iPhone; when the full WebKit run happens too, those tests simply run twice (a few seconds). The lint job runs the unit tests. Chromium and WebKit
   are cached under one key; only pushes to main and manual runs write the cache. There is no nightly run: code only
   changes in pull requests, and home-budget's own pull requests run this suite against their own code.
+- **Sharding** (both repos' workflows): Chromium runs the whole-gallery accessibility scans (titles with "on /gallery",
+  most of the test time) in three jobs and every other test in two; iPhone and iPad are two jobs each. To run one
+  job's tests locally: `npm test -- --project=desktop --project=phone --project=api --grep "on /gallery" --shard=1/3`
+  (the other group is `--grep-invert` with `--shard=1/2`). Every job in a run gets the same commit of the other repo.
 - **In home-budget** (`.github/workflows/e2e.yml`): every pull request there runs the same Chromium projects
   against its own code, with this repo's `main` as the tests, plus WebKit when the pull request changes the web app
   or what it is built from (`apps/web`, `packages`, the package files). A WebKit failure fails its `e2e` check.
