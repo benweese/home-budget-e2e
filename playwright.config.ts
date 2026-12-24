@@ -306,8 +306,8 @@ function taxesOn(): boolean {
 const taxesOff: RegExp[] = taxesOn() ? [] : [/@taxes/];
 
 /**
- * Tests tagged @retirement need home-budget's Retirement page (`apps/web/src/pages/retirement/RetirementPage.tsx`, its row on the
- * admin's Account page and the retirement figures the demo starts with). Decided from whether the app has that file (a missing app
+ * Tests tagged @retirement need home-budget's Retirement page (`apps/web/src/pages/retirement/RetirementPage.tsx`, its row in Goals
+ * (on the admin's Account page before the hubs) and the retirement figures the demo starts with). Decided from whether the app has that file (a missing app
  * folder counts as the new app); RETIREMENT=1|0 overrides. Delete the tag and this once the page is on home-budget's main.
  */
 function retirementOn(): boolean {
