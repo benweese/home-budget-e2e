@@ -46,7 +46,7 @@ async function openList(
 }
 
 test.describe("Christmas", { tag: "@christmas" }, () => {
-	test("#4485 it is a page in the menu for both people, opened from the sidebar or the Menu panel", async ({
+	test("#4528 it is a page in the menu for both people, opened from the sidebar or the Menu panel", async ({
 		page,
 	}) => {
 		for (const who of PEOPLE) {
@@ -58,7 +58,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		}
 	});
 
-	test("#4486 the page says how many days till Christmas and how many gifts are bought", async ({ page }) => {
+	test("#4529 the page says how many days till Christmas and how many gifts are bought", async ({ page }) => {
 		for (const who of PEOPLE) {
 			await test.step(`as ${who}`, async () => {
 				await openList(page, who);
@@ -68,7 +68,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		}
 	});
 
-	test("#4487 gifts are grouped by who they are for, each with its buyer and whether it is bought", async ({
+	test("#4530 gifts are grouped by who they are for, each with its buyer and whether it is bought", async ({
 		page,
 	}) => {
 		await openList(page, "admin", "list", "Wishlist");
@@ -82,7 +82,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(gift(page, "Organ sheet music")).toContainText("Ask Morticia about the key");
 	});
 
-	test("#4488 each buyer has a budget card that says what is left, and a buyer with no budget says so", async ({
+	test("#4531 each buyer has a budget card that says what is left, and a buyer with no budget says so", async ({
 		page,
 	}) => {
 		await openList(page, "member");
@@ -91,14 +91,14 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByText("A budget is only a heads-up.")).toBeVisible();
 	});
 
-	test("#4489 a buyer over budget is said in words, and nothing is stopped", async ({ page }) => {
+	test("#4532 a buyer over budget is said in words, and nothing is stopped", async ({ page }) => {
 		await openList(page, "admin", "over");
 		await expect(category(page, "Santa")).toContainText("Over budget by $15.00 ($165.00 of $150.00)");
 		await section(page, "Wishlist");
 		await expect(button(page, "Add a gift")).toBeEnabled();
 	});
 
-	test("#4490 adding with nothing typed puts mistakes on the fields, then a good gift is saved and listed", async ({
+	test("#4533 adding with nothing typed puts mistakes on the fields, then a good gift is saved and listed", async ({
 		page,
 	}) => {
 		await openList(page, "admin", "list", "Wishlist");
@@ -119,7 +119,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByText("3 of 8 gifts bought", { exact: true })).toBeVisible();
 	});
 
-	test("#4491 changing a gift opens the form filled in, and the new price shows after saving", async ({
+	test("#4534 changing a gift opens the form filled in, and the new price shows after saving", async ({
 		page,
 	}) => {
 		await openList(page, "member", "list", "Wishlist");
@@ -132,7 +132,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(gift(page, "Chess set")).toContainText("$45.00");
 	});
 
-	test("#4492 Mark bought moves the count, and Mark not bought takes it back", async ({ page }) => {
+	test("#4535 Mark bought moves the count, and Mark not bought takes it back", async ({ page }) => {
 		await openList(page, "admin", "list", "Wishlist");
 		await button(page, "Mark bought: Black velvet cloak for Wednesday").click();
 		await expect(page.getByText(/Marked as bought/).first()).toBeVisible();
@@ -145,7 +145,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByText("3 of 7 gifts bought", { exact: true })).toBeVisible();
 	});
 
-	test("#4493 Remove asks first: Keep it changes nothing, Yes removes the gift from the count", async ({
+	test("#4536 Remove asks first: Keep it changes nothing, Yes removes the gift from the count", async ({
 		page,
 	}) => {
 		await openList(page, "member", "list", "Wishlist");
@@ -163,14 +163,14 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByText("3 of 6 gifts bought", { exact: true })).toBeVisible();
 	});
 
-	test("#4494 only the admin is offered Close the year", async ({ page }) => {
+	test("#4537 only the admin is offered Close the year", async ({ page }) => {
 		await openList(page, "member");
 		await expect(button(page, "Close the year")).toHaveCount(0);
 		await openList(page, "admin");
 		await expect(button(page, "Close the year")).toBeVisible();
 	});
 
-	test("#4495 Close asks first, then the year keeps what was bought, archives the rest and is read-only", async ({
+	test("#4538 Close asks first, then the year keeps what was bought, archives the rest and is read-only", async ({
 		page,
 	}) => {
 		await openList(page, "admin");
@@ -189,7 +189,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByRole("heading", { level: 2, name: "Removed or archived" })).toBeVisible();
 	});
 
-	test("#4496 a year that was closed shows its gifts to read and no buttons", async ({ page }) => {
+	test("#4539 a year that was closed shows its gifts to read and no buttons", async ({ page }) => {
 		await openList(page, "member", "closed", "Wishlist");
 		await section(page, "Dashboard");
 		await expect(page.getByText(/This year is read-only\./)).toBeVisible();
@@ -199,13 +199,13 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(button(page, /^Mark bought/)).toHaveCount(0);
 	});
 
-	test("#4497 a household with no gifts says how to start", async ({ page }) => {
+	test("#4540 a household with no gifts says how to start", async ({ page }) => {
 		await openList(page, "admin", "empty", "Wishlist");
 		await expect(page.getByRole("heading", { name: "Nothing under the tree yet" })).toBeVisible();
 		await expect(button(page, "Add a gift")).toBeVisible();
 	});
 
-	test("#4499 the dashboard adds up the gifts and writes its charts out in words", async ({ page }) => {
+	test("#4542 the dashboard adds up the gifts and writes its charts out in words", async ({ page }) => {
 		await openList(page, "member");
 		await expect(tile(page, "Total budget")).toContainText("$283.00");
 		await expect(tile(page, "Total spent")).toContainText("$130.00");
@@ -215,7 +215,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByRole("heading", { name: "Spending by buyer" })).toBeVisible();
 	});
 
-	test("#4500 a gift takes web links that open in a new tab, and refuses a script address", async ({
+	test("#4543 a gift takes web links that open in a new tab, and refuses a script address", async ({
 		page,
 	}) => {
 		await openList(page, "admin", "list", "Wishlist");
@@ -232,7 +232,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(link).toHaveAttribute("target", "_blank");
 	});
 
-	test("#4501 a person can be listed before they have gifts, and removed again", async ({ page }) => {
+	test("#4544 a person can be listed before they have gifts, and removed again", async ({ page }) => {
 		await openList(page, "member", "list", "Wishlist");
 		await page.getByRole("textbox", { name: "Name", exact: true }).fill("Cousin Itt");
 		await button(page, "Add person").click();
@@ -242,7 +242,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 		await expect(page.getByRole("heading", { level: 3, name: "For Cousin Itt" })).toHaveCount(0);
 	});
 
-	test("#4502 Shop and wrap says the difference in words and ticks a gift wrapped", async ({ page }) => {
+	test("#4545 Shop and wrap says the difference in words and ticks a gift wrapped", async ({ page }) => {
 		await openList(page, "admin");
 		await section(page, "Shop and wrap");
 		await expect(gift(page, "Crossbow kit")).toContainText("Under by $5.00");

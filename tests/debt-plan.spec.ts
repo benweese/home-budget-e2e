@@ -181,6 +181,31 @@ test.describe("the debt management plan on the Debts page", { tag: ["@debts"] },
 		await expect(card(page, "Sample Store Card")).toContainText("In the Renamed Counseling Group plan");
 	});
 
+	test("#4485 the plan's rollover order is a labelled choice, smallest balance first until the admin picks another, and both people read it", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await expect(
+			planSection(page).getByText("Where a paid-off debt's payment goes", { exact: true }),
+		).toBeVisible();
+		await expect(planSection(page)).toContainText("Smallest balance first");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		const order = page.getByLabel("Where a paid-off debt's payment goes");
+		await expect(order).toHaveValue("smallest_balance");
+		await expect(order.getByRole("option")).toHaveText(["Smallest balance first", "Highest rate first"]);
+		await order.selectOption("highest_rate");
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(planSection(page)).toContainText("Highest rate first");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		await expect(page.getByLabel("Where a paid-off debt's payment goes")).toHaveValue("highest_rate");
+	});
+
+	test("#4486 a Member reads the rollover order and has no way to change it", async ({ page }) => {
+		await open(page, "member");
+		await expect(planSection(page)).toContainText("Smallest balance first");
+		await expect(page.getByRole("button", { name: "Change plan", exact: true })).toHaveCount(0);
+	});
+
 	test("#4426 the debt form has the plan's checkbox only while a plan is active", async ({ page }) => {
 		await open(page, "admin", "&debts=list");
 		await addButton(page).click();
@@ -327,24 +352,21 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Test Tag Card")).toHaveCount(0);
 	});
 
-	test("#4434 the family loan with a tag is refused in words, and nothing is added", async ({ page }) => {
+	test("#4434 the family loan takes a tag, and a Ledger line with it lowers what is owed", async ({
+		page,
+	}) => {
 		await open(page, "admin", "&debts=list");
-		await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
-		await page.getByRole("button", { name: "Yes, mark Uncle Fester paid off" }).click();
-		await expect(page.getByText("Marked paid off.")).toBeVisible();
-		await addButton(page).click();
-		await page.getByLabel("Name", { exact: true }).fill("Test Aunt");
-		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Owed to a person" });
-		await page.getByLabel("What is owed now").fill("100");
-		await page.getByRole("checkbox", { name: "This is the family loan" }).check();
-		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("auntloan");
-		await page.getByRole("button", { name: "Save the debt" }).click();
-		await expect(
-			page.getByText(
-				"The family loan moves by the Money movements words, so it takes no tag. Leave this blank, or untick the family loan.",
-			),
-		).toBeVisible();
-		await expect(card(page, "Test Aunt")).toHaveCount(0);
+		await page.getByRole("button", { name: "Change Uncle Fester", exact: true }).click();
+		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("fester-loan");
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(card(page, "Uncle Fester")).toContainText("#fester-loan");
+		await expect(card(page, "Uncle Fester")).toContainText("the family loan");
+		const nav = await openMenu(page);
+		await pageLink(nav, "The Lynx Ledger").click();
+		await addTransaction(page, { amount: "100", note: "Sample payment #fester-loan" });
+		const back = await openMenu(page);
+		await pageLink(back, "Debts").click();
+		await expect(card(page, "Uncle Fester")).toContainText(/−.*\$12,900\.00/);
 	});
 
 	test("#4435 a Ledger line noted #storecard lowers that card's balance on the Debts page", async ({

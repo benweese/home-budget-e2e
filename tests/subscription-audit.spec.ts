@@ -1,5 +1,6 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test } from "@playwright/test";
+import { outWithWord } from "./support/money";
 import { PEOPLE, openAs, type Who } from "./support/people";
 
 // The subscription audit in the demo (the Addams household, seed Thursday Dec 3, `?recurring=subscriptions` adds made-up
@@ -75,13 +76,14 @@ test.describe("Recurring items: subscriptions that went up", { tag: "@subscripti
 		await expect(page.getByText(COST, { exact: true })).toBeVisible();
 		await expect(page.getByRole("heading", { level: 3, name: "Subscriptions that went up" })).toBeVisible();
 		const rises = page.getByRole("list", { name: "Subscriptions that went up" });
-		await expect(rises.getByRole("listitem")).toHaveCount(1);
-		const text = (await rises.getByRole("listitem").innerText()).replace(/\s+/g, " ");
-		expect(text).toContain("Ghoulflix");
-		// Money out reads "−" and, for a screen reader, the word minus: "− minus $12.99".
-		expect(text).toMatch(/− (minus )?\$12\.99/);
-		expect(text).toMatch(/− (minus )?\$15\.99/);
-		expect(text).toContain("23% more, since Oct 1, 2026.");
+		const rise = rises.getByRole("listitem");
+		await expect(rise).toHaveCount(1);
+		await expect(rise).toContainText("Ghoulflix");
+		// Money out reads "−" and, for a screen reader, the word minus. `toContainText` reads the page's text as written:
+		// `innerText` is laid out, and WebKit drops the space after "minus" there.
+		await expect(rise).toContainText(outWithWord("12.99"));
+		await expect(rise).toContainText(outWithWord("15.99"));
+		await expect(rise).toContainText("23% more, since Oct 1, 2026.");
 	});
 
 	test("#0630 the list is read-only: no button on it changes a price", async ({ page }) => {
