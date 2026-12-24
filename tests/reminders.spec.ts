@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink as menuLink } from "./support/menu";
+import { openMenu, pageLink as menuLink, HUBS } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -34,8 +34,12 @@ test.describe("Reminders", { tag: "@reminders" }, () => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend", LIST);
 			const nav = await openMenu(page);
-			await expect(menuLink(nav, "Reminders")).toContainText("2 due");
-			await menuLink(nav, "Reminders").click();
+			const entry = menuLink(nav, HUBS ? "Bills and dates" : "Reminders");
+			await expect(entry).toContainText("2 due");
+			if (HUBS) await entry.click();
+			const row = menuLink(HUBS ? page.getByRole("main") : nav, "Reminders");
+			await expect(row).toContainText("2 due");
+			await row.click();
 			await expect(page).toHaveURL(/\/reminders/);
 			await expect(page.getByRole("heading", { level: 1, name: "Reminders" })).toBeVisible();
 		}

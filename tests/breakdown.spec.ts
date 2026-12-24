@@ -1,19 +1,16 @@
 import { readFile } from "node:fs/promises";
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test, type Page } from "@playwright/test";
-import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
+import { openReport } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * "Spending breakdown": its row on the Account page (under Settings and help, for both people) and the page it opens: one fund or
+ * "Spending breakdown": its row in the Reports hub (before the hubs, on the Account page; for both people) and the page it opens: one fund or
  * tag, what will be sent, and the PDF made in the browser. The demo's own household; no network is used.
  */
 async function openBreakdown(page: Page, who: "admin" | "member"): Promise<void> {
 	await openAs(page, who, "/spend");
-	await openMenuPanel(page);
-	await accountFootLink(page).click();
-	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-	await accountPageLists(page).getByRole("link", { name: "Spending breakdown", exact: true }).click();
+	await openReport(page, "Spending breakdown");
 	await expect(page.getByRole("heading", { level: 1, name: "Spending breakdown" })).toBeVisible();
 }
 
@@ -27,9 +24,7 @@ async function pickFirstFund(page: Page): Promise<void> {
 
 test.describe("spending breakdown", { tag: "@breakdown" }, () => {
 	for (const who of ["admin", "member"] as const) {
-		test(`#4520 ${who} opens it from the Account page, picks a fund and downloads the PDF`, async ({
-			page,
-		}) => {
+		test(`#4520 ${who} opens it from the menu, picks a fund and downloads the PDF`, async ({ page }) => {
 			await openBreakdown(page, who);
 			await pickFirstFund(page);
 			await page.getByRole("button", { name: "Make the PDF", exact: true }).click();

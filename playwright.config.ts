@@ -322,8 +322,8 @@ function collegeOn(): boolean {
 const collegeOff: RegExp[] = collegeOn() ? [] : [/@college/];
 
 /**
- * Tests tagged @retirement need home-budget's Retirement page (`apps/web/src/pages/retirement/RetirementPage.tsx`, its row on the
- * admin's Account page and the retirement figures the demo starts with). Decided from whether the app has that file (a missing app
+ * Tests tagged @retirement need home-budget's Retirement page (`apps/web/src/pages/retirement/RetirementPage.tsx`, its row in Goals
+ * (on the admin's Account page before the hubs) and the retirement figures the demo starts with). Decided from whether the app has that file (a missing app
  * folder counts as the new app); RETIREMENT=1|0 overrides. Delete the tag and this once the page is on home-budget's main.
  */
 function retirementOn(): boolean {
@@ -738,6 +738,25 @@ function avatarPickerOn(): boolean {
 }
 const avatarPickerOff: RegExp[] = avatarPickerOn() ? [] : [/@avatar-picker/];
 
+/**
+ * Tests tagged @hubs need home-budget's hub pages (Bills and dates, Goals and Reports in the menu, Goals in the phone's tab
+ * bar). The other specs that open a page from the menu work with both apps: they read the answer in E2E_HUBS through
+ * `tests/support/menu.ts`. Decided from whether the app has `apps/web/src/pages/hub/HubPage.tsx` (a missing app folder
+ * counts as the new app); HUBS=1|0 overrides. Delete the tag, this and the old branches once the hubs are on home-budget's main.
+ */
+function hubsOn(): boolean {
+	if (process.env.HUBS === "1") return true;
+	if (process.env.HUBS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/hub/HubPage.tsx"));
+}
+const hubs = hubsOn();
+process.env.E2E_HUBS = hubs ? "1" : "0";
+const hubsOff: RegExp[] = hubs ? [] : [/@hubs/];
+
 const off = [
 	...newMenuOff,
 	...avatarOff,
@@ -781,6 +800,7 @@ const off = [
 	...fundGoalsOff,
 	...saleEventsOff,
 	...avatarPickerOff,
+	...hubsOff,
 ];
 
 export default defineConfig({

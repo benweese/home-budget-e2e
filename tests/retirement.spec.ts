@@ -1,7 +1,7 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { flagsCard } from "./support/flags";
-import { accountPageLists, openAdminPage } from "./support/menu";
+import { accountPageLists, HUBS, openAdminPage, openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The Retirement page (home-budget's retirement accounts, contributions and Social Security estimates): both people read it, only the
@@ -29,19 +29,27 @@ async function open(page: Page, who: Who, query = ""): Promise<void> {
 }
 
 test.describe("the Retirement page", { tag: ["@retirement"] }, () => {
-	test("#5200 the admin opens it from the Account page", async ({ page }) => {
+	test("#5200 the admin opens it from the menu", async ({ page }) => {
 		await openAs(page, "admin", "/spend");
-		await openAdminPage(page, "Retirement");
+		// In the Goals hub, or before the hubs a row on the admin's Account page.
+		if (HUBS) await openPage(page, "Retirement", "Goals");
+		else await openAdminPage(page, "Retirement");
 		await expect(page).toHaveURL(/\/retirement/);
 		await expect(heading(page, "Retirement", 1)).toBeVisible();
 	});
 
-	test("#5201 a Member is not offered it", async ({ page }) => {
+	test("#5201 a Member's Account page does not list it; with the hubs, Goals offers it to read", async ({
+		page,
+	}) => {
 		await openAs(page, "member", "/account");
 		await expect(accountPageLists(page).getByRole("link", { name: "Help and emergency" })).toBeVisible();
 		await expect(accountPageLists(page).getByRole("link", { name: "Retirement", exact: true })).toHaveCount(
 			0,
 		);
+		if (HUBS) {
+			await openPage(page, "Retirement", "Goals");
+			await expect(heading(page, "Retirement", 1)).toBeVisible();
+		}
 	});
 
 	test("#5202 the admin sees a range for each person and for both together, in today's dollars", async ({

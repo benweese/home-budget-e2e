@@ -10,7 +10,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
  *    dialog named "Menu"; its contents are not in the page until it is open);
  *  - the bottom tab bar (home-budget's phone layout, ADR 0033): below the sidebar's width the header has no Menu button; five
  *    icon-only tabs sit in a `<nav aria-label="Pages">` fixed to the bottom of the screen, four links (Can I spend this?, The Lynx
- *    Ledger, Savings plans, Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
+ *    Ledger, Goals (Savings plans before the hubs), Ask Bob) and ONE button named "Menu" that opens the same panel. `menuButton` finds that button
  *    wherever the app puts it (the banner, or the tab bar), so `openMenu` and the helpers built on it work with both;
  *  - the flat sidebar and the Account page: ONE flat list of seven pages, no groups, and at its foot ONE plain link
  *    ("<name>, Account and settings") to the Account page, which lists the admin's editors (Manage), Settings and Help.
@@ -151,6 +151,44 @@ export function pageLink(nav: Locator, name: string): Locator {
 
 function escapeRegExp(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * True when the app under test groups its pages into three hubs (Bills and dates, Goals, Reports): the menu lists the hubs
+ * and each hub page lists its pages. playwright.config.ts decides from the app's source and passes it in E2E_HUBS.
+ */
+export const HUBS = process.env.E2E_HUBS !== "0";
+
+export type Hub = "Bills and dates" | "Goals" | "Reports";
+
+/**
+ * Opens a page that lives in a hub, the way a person does: the menu, the hub, then the page's row. Against an app without
+ * hubs the page is in the menu itself.
+ */
+export async function openPage(page: Page, name: string, hub: Hub): Promise<void> {
+	const nav = await openMenu(page);
+	if (!HUBS) {
+		await pageLink(nav, name).click();
+		return;
+	}
+	await pageLink(nav, hub).click();
+	await expect(page.getByRole("heading", { level: 1, name: hub, exact: true })).toBeVisible();
+	await pageLink(page.getByRole("main"), name).click();
+}
+
+/**
+ * Opens one of the report pages (Monthly recap, Year in review, Spending breakdown): in the Reports hub, or before the hubs
+ * a row on the Account page.
+ */
+export async function openReport(page: Page, name: string): Promise<void> {
+	if (HUBS) {
+		await openPage(page, name, "Reports");
+		return;
+	}
+	await openMenuPanel(page);
+	await accountFootLink(page).click();
+	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+	await accountPageLists(page).getByRole("link", { name, exact: true }).click();
 }
 
 /** Every demo login button in the header: the old "Log in as <name>" pair, or the new single "Logged in as <name>". */

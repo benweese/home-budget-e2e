@@ -1,15 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-import { menuButton, menuPanel, pageLink, switchPageNav, tabBar, tabLinks } from "./support/menu";
+import { menuButton, menuPanel, pageLink, switchPageNav, tabBar, tabLinks, HUBS } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
  * home-budget's phone layout: below the sidebar's width (74rem of the page's own text size) the header has no Menu button and
- * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Savings
- * plans, Ask Bob) and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar). Tagged `@tab-bar`: playwright.config.ts leaves them out
+ * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Goals
+ * (Savings plans before the hubs), Ask Bob) and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar). Tagged `@tab-bar`: playwright.config.ts leaves them out
  * against an app without `TabBar.tsx` (TAB_BAR=1 runs them). The phone and iPhone projects run the ones tagged `@iphone-only`;
  * the desktop project runs the one tagged `@desktop-only`. Locators go by role and name; the only class name used is the tab bar's.
  */
-const TABS = ["Can I spend this?", "The Lynx Ledger", "Savings plans", "Ask Bob"] as const;
+// The third tab is Goals (the hub that holds Savings plans) once the app has the hubs.
+const THIRD = HUBS ? "Goals" : "Savings plans";
+const THIRD_PATH = HUBS ? "/goals" : "/plans";
+const TABS = ["Can I spend this?", "The Lynx Ledger", THIRD, "Ask Bob"] as const;
 
 /** How far the page scrolls sideways (0 when it does not). */
 async function sideways(page: Page): Promise<number> {
@@ -42,7 +45,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 	}) => {
 		for (const [path, name] of [
 			["/ledger", "The Lynx Ledger"],
-			["/plans", "Savings plans"],
+			[THIRD_PATH, THIRD],
 		] as const) {
 			await openAs(page, "admin", path);
 			await expect(tabBar(page).getByRole("link", { name, exact: true })).toHaveAttribute(
@@ -50,6 +53,15 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 				"page",
 			);
 			await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
+			await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
+		}
+		if (HUBS) {
+			// A page inside the Goals hub marks Goals as the current section, not as the current page.
+			await openAs(page, "admin", "/plans");
+			await expect(tabBar(page).getByRole("link", { name: "Goals", exact: true })).toHaveAttribute(
+				"aria-current",
+				"true",
+			);
 			await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
 		}
 		for (const path of ["/dashboard", "/envelopes", "/envelopes/groceries", "/account"]) {
@@ -64,9 +76,9 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		page,
 	}) => {
 		await openAs(page, "member", "/spend");
-		await tabBar(page).getByRole("link", { name: "Savings plans", exact: true }).click();
-		await expect(page.getByRole("heading", { level: 1, name: "Savings plans" })).toBeVisible();
-		await expect(tabBar(page).getByRole("link", { name: "Savings plans", exact: true })).toHaveAttribute(
+		await tabBar(page).getByRole("link", { name: THIRD, exact: true }).click();
+		await expect(page.getByRole("heading", { level: 1, name: THIRD })).toBeVisible();
+		await expect(tabBar(page).getByRole("link", { name: THIRD, exact: true })).toHaveAttribute(
 			"aria-current",
 			"page",
 		);

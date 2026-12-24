@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink as menuLink } from "./support/menu";
+import { openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -51,8 +51,7 @@ test.describe("Christmas", { tag: "@christmas" }, () => {
 	}) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend");
-			const nav = await openMenu(page);
-			await menuLink(nav, "Christmas").click();
+			await openPage(page, "Christmas", "Goals");
 			await expect(page).toHaveURL(/\/christmas/);
 			await expect(page.getByRole("heading", { level: 1, name: "Christmas" })).toBeVisible();
 		}
