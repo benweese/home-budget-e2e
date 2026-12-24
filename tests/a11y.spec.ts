@@ -233,6 +233,45 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
+		"#5320 no automated violations on the College page as the admin and as a Member, with two kids in college at once, none yet, and one in college and one finished",
+		{ tag: "@college" },
+		async ({ page }) => {
+			await page.goto("/college?as=admin");
+			await expect(page.getByText("Two kids are in college at once", { exact: false })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/college?as=member");
+			await expect(page.getByRole("heading", { level: 2, name: "Kids", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/college?as=admin&college=empty");
+			await expect(page.getByRole("button", { name: "Add a kid", exact: true })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.goto("/college?as=member&college=edges");
+			await expect(page.getByText("College finished")).toBeVisible();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
+		"#5321 no automated violations on College's forms: add a kid with its mistakes listed, Remove asking first, and the assumptions",
+		{ tag: "@college" },
+		async ({ page }) => {
+			await page.goto("/college?as=admin");
+			await page.getByRole("button", { name: "Add a kid", exact: true }).click();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Cancel", exact: true }).click();
+			await page.getByRole("button", { name: "Remove Kid C", exact: true }).click();
+			await expect(page.getByText("Remove Kid C?")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Keep them", exact: true }).click();
+			await page.getByRole("button", { name: "Change assumptions" }).click();
+			await expectNoA11yViolations(page);
+		},
+	);
+
+	test(
 		"#0930 no automated violations on the Debts page: the list with a store deal reminder, and the extra-money field with its mistake",
 		{ tag: "@debts" },
 		async ({ page }) => {
