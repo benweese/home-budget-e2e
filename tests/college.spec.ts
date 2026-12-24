@@ -58,6 +58,7 @@ test.describe("the College page", { tag: ["@college"] }, () => {
 		await expect(a).toContainText("Four-year college (4 years)");
 		await expect(a).toContainText("Born March 2012. Starts fall 2030: 4 school years, 2030–31 to 2033–34.");
 		await expect(a).toContainText("Short, even at high growth");
+		await expect(a).toContainText("A school year costs $26,720.00 in 2026–27 prices.");
 		await expect(a).toContainText("a month covers it all at 5.00% growth.");
 		await expect(a).toContainText(/Saved when college starts\s*\$[\d,]+\.\d\d to \$[\d,]+\.\d\d/);
 		await expect(a).toContainText(/Still to pay\s*\$[\d,]+\.\d\d to \$[\d,]+\.\d\d/);
@@ -92,7 +93,7 @@ test.describe("the College page", { tag: ["@college"] }, () => {
 		await expect(box).toContainText("College Board 2026-27 national averages, before financial aid");
 		await expect(box).toContainText("You can change them.");
 		await expect(box).toContainText("$26,720.00");
-		await expect(box).toContainText("$15,470.00");
+		await expect(box).toContainText("$15,470.00 in 2026–27 prices");
 		await expect(box.getByRole("button", { name: "Change assumptions" })).toBeVisible();
 	});
 
@@ -141,8 +142,8 @@ test.describe("the College page", { tag: ["@college"] }, () => {
 		await open(page, "admin", "&college=empty");
 		await addButton(page).click();
 		await save(page).click();
-		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-		await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
+		// Two or more mistakes: focus goes to the summary that lists them.
+		await expect(page.getByRole("group", { name: /There is a problem/ })).toBeFocused();
 		await page.getByRole("link", { name: "Pick the birth month." }).click();
 		await expect(page.getByLabel("Birth month", { exact: true })).toBeFocused();
 		await page.getByLabel("Birth month", { exact: true }).selectOption({ label: "January" });
@@ -190,4 +191,15 @@ test.describe("the College page", { tag: ["@college"] }, () => {
 			expect(await sideways(page), "assumptions").toBeLessThanOrEqual(0);
 		});
 	}
+
+	test("#5322 changing only the 529 balance moves its day to today", async ({ page }) => {
+		await open(page, "admin");
+		await page.getByRole("button", { name: "Change Kid B", exact: true }).click();
+		const day = page.getByLabel("Balance as of", { exact: true });
+		await expect(day).toHaveValue("2026-11-15");
+		await page.getByLabel("529 balance", { exact: true }).fill("22000");
+		await expect(day).toHaveValue("2026-12-03");
+		await save(page).click();
+		await expect(kidCard(page, "Kid B")).toContainText("529 balance $22,000.00 as of Dec 3, 2026.");
+	});
 });
