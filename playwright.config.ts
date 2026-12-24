@@ -610,8 +610,7 @@ function christmasExtrasOn(): boolean {
 const christmasExtrasOff: RegExp[] = christmasExtrasOn() ? [] : [/@christmas-extras/];
 
 /**
- * Tests tagged @christmas-tags need the Fund buyer's name and the buyers' Ledger tags (Settings' Christmas section and the demo's
- * `?christmas=tagged`). Decided from whether the app has `packages/core/src/christmas-tags.ts`; CHRISTMAS_TAGS=1|0 overrides. Delete
+ * Tests tagged @christmas-tags need the Fund buyer's name and the buyers' Ledger tags (the demo's `?christmas=tagged`). Decided from whether the app has `packages/core/src/christmas-tags.ts`; CHRISTMAS_TAGS=1|0 overrides. Delete
  * this and the tag once it is on home-budget's main.
  */
 function christmasTagsOn(): boolean {
@@ -622,6 +621,19 @@ function christmasTagsOn(): boolean {
 	return existsSync(path.join(APP_DIR, "packages/core/src/christmas-tags.ts"));
 }
 const christmasTagsOff: RegExp[] = christmasTagsOn() ? [] : [/@christmas-tags/];
+
+/**
+ * Tests tagged @christmas-buyers need Christmas's editable buyer list (the page's "Buyers" section). Decided from whether the app has
+ * `apps/web/src/pages/christmas/Buyers.tsx`; CHRISTMAS_BUYERS=1|0 overrides. Delete this and the tag once it is on home-budget's main.
+ */
+function christmasBuyersOn(): boolean {
+	if (process.env.CHRISTMAS_BUYERS === "1") return true;
+	if (process.env.CHRISTMAS_BUYERS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/christmas/Buyers.tsx"));
+}
+const christmasBuyersOff: RegExp[] = christmasBuyersOn() ? [] : [/@christmas-buyers/];
 
 /**
  * Tests tagged @reminders need home-budget's free-form Reminders page (`/reminders`, a "Reminders" link in the sidebar's list and the
@@ -716,6 +728,7 @@ const off = [
 	...christmasOff,
 	...christmasExtrasOff,
 	...christmasTagsOff,
+	...christmasBuyersOff,
 	...fundGoalsOff,
 	...saleEventsOff,
 	...avatarPickerOff,

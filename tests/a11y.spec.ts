@@ -507,15 +507,26 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#4553 no automated violations on Christmas with a named buyer and Ledger tags, or on its Settings section",
-		{ tag: ["@christmas", "@christmas-tags"] },
+		"#4553 no automated violations on Christmas with a named buyer and Ledger tags, or on its buyer list",
+		{ tag: ["@christmas", "@christmas-tags", "@christmas-buyers"] },
 		async ({ page }) => {
 			await page.goto("/christmas?as=admin&christmas=tagged");
 			await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
 			await expectNoA11yViolations(page);
-			await page.goto("/settings?as=admin&christmas=tagged");
-			await page.getByRole("button", { name: /^Christmas/ }).click();
-			await expect(page.getByRole("heading", { level: 3, name: "Christmas", exact: true })).toBeVisible();
+			await page.getByRole("button", { name: "Buyers", exact: true }).click();
+			await expect(page.getByRole("heading", { level: 2, name: "Who buys" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Remove: Santa", exact: true }).click();
+			await expect(page.getByText("Remove this buyer?")).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Yes, remove it: Santa", exact: true }).click();
+			await expect(page.getByRole("heading", { level: 2, name: "Removed buyers" })).toBeVisible();
+			await expectNoA11yViolations(page);
+			await page.getByRole("button", { name: "Add a buyer", exact: true }).click();
+			await page.getByRole("textbox", { name: "Name", exact: true }).fill("Family");
+			await page.getByRole("textbox", { name: "Ledger tag" }).fill("Not A Tag");
+			await page.getByRole("button", { name: "Save", exact: true }).click();
+			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);

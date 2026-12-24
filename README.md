@@ -116,8 +116,11 @@ The Christmas tests also cover the dashboard, links, people and Shop and wrap. T
 and one check in `a11y.spec.ts`: the card list and December plans) also need `apps/web/src/pages/christmas/Extras.tsx`
 (`CHRISTMAS_EXTRAS=1|0` overrides).
 
-The tests tagged `@christmas-tags` (`christmas-tags.spec.ts` and one check in `a11y.spec.ts`: the Fund buyer's name, bought beside tagged
-spending, and naming the buyer in Settings) also need `packages/core/src/christmas-tags.ts` (`CHRISTMAS_TAGS=1|0` overrides).
+The tests tagged `@christmas-tags` (`christmas-tags.spec.ts` and one check in `a11y.spec.ts`: the Fund buyer's name, and bought beside
+tagged spending) also need `packages/core/src/christmas-tags.ts` (`CHRISTMAS_TAGS=1|0` overrides).
+
+The tests tagged `@christmas-buyers` (`christmas-buyers.spec.ts` and the same check in `a11y.spec.ts`: the admin adds, renames, removes and
+restores buyers, a Member reads the names) also need `apps/web/src/pages/christmas/Buyers.tsx` (`CHRISTMAS_BUYERS=1|0` overrides).
 
 The tests tagged `@sales-tax` (`spend-tax.spec.ts`: Can I spend this? adds the default place's rate, shows Price, Sales tax and
 Total, "No sales tax on this" takes it off, "Where are you buying this?" picks another place) are left out by `playwright.config.ts`

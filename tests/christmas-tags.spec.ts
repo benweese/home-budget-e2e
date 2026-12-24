@@ -1,12 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink as menuLink } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * Christmas buyers' name and Ledger tags: the admin names the Fund buyer and gives buyers a `#tag` in Settings; the Christmas page then
- * says the name instead of Fund and counts the tagged Ledger lines. `?christmas=tagged` starts with the name "Uncle Fester" and a tag for
- * each buyer (all made up); `?christmas=list` starts with none. Tagged `@christmas-tags`: playwright.config.ts leaves them out against an
- * app without the feature (CHRISTMAS_TAGS=1 runs them).
+ * Christmas buyers' names and Ledger tags: the Christmas page says a buyer's name (a renamed Fund buyer) and counts the tagged Ledger
+ * lines. `?christmas=tagged` starts with the name "Uncle Fester" and a tag for each buyer (all made up). Changing the list is
+ * christmas-buyers.spec.ts. Tagged `@christmas-tags`: playwright.config.ts leaves them out against an app without the feature
+ * (CHRISTMAS_TAGS=1 runs them).
  */
 const category = (page: Page, name: string): Locator =>
 	page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name, exact: true }) });
@@ -36,22 +35,5 @@ test.describe("Christmas buyers' name and tags", { tag: ["@christmas", "@christm
 				await expect(page.getByRole("combobox", { name: "Which fund pays?" })).toBeVisible();
 			});
 		}
-	});
-
-	test("#4552 the admin names the Fund buyer in Settings and the Christmas page says it", async ({
-		page,
-	}) => {
-		await openAs(page, "admin", "/settings", "&christmas=list");
-		await page.getByRole("button", { name: /^Christmas/ }).click();
-		await page.getByRole("button", { name: "Change Christmas: who the Fund buyer is" }).click();
-		await page.getByRole("textbox", { name: "Name", exact: true }).fill("Cousin Itt");
-		await page.getByRole("button", { name: "Save change", exact: true }).click();
-		await expect(page.getByText("Christmas: who the Fund buyer is is now Cousin Itt.")).toBeVisible();
-		// By the menu, not a new page load, so the demo keeps what was saved.
-		const nav = await openMenu(page);
-		await menuLink(nav, "Christmas").click();
-		await dashboard(page);
-		await expect(category(page, "Cousin Itt")).toBeVisible();
-		await expect(category(page, "Fund")).toHaveCount(0);
 	});
 });
