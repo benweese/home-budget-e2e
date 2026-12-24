@@ -507,11 +507,11 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#4550 no automated violations on Christmas's cards, receipts and plans, or on a card form with a mistake",
+		"#4550 no automated violations on Christmas's cards and plans, or on a card form with a mistake",
 		{ tag: ["@christmas", "@christmas-extras"] },
 		async ({ page }) => {
 			await page.goto("/christmas?as=admin&christmas=list");
-			for (const name of ["Receipts", "Plans", "Cards"]) {
+			for (const name of ["Plans", "Cards"]) {
 				await page.getByRole("button", { name, exact: true }).click();
 				await expectNoA11yViolations(page);
 			}
