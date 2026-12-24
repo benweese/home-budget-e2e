@@ -2,7 +2,8 @@
 # Runs on pull requests to main, pushes to main and by hand, always against home-budget main. There is no nightly run:
 # code only changes in pull requests, and home-budget's own pull requests run this suite against their own code
 # (home-budget's .github/workflows/e2e.yml), so a change that breaks these tests is caught there. The "lint" and "e2e"
-# jobs are required checks on main. Every run prints the home-budget commit it tested.
+# jobs are required checks on main; "e2e" is the one result of the "e2e run" jobs (Chromium, iPhone, iPad, side by side).
+# A WebKit failure fails it like a Chromium one. Every run prints the home-budget commit it tested.
 #
 # Lean on minutes: a push to main and a pull request that doesn't touch the tests run Chromium only (the desktop and
 # phone-sized projects, plus the local-API project), with the browser download cached. A pull request that changes the
@@ -52,43 +53,53 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
 
-  e2e:
-    name: e2e
+  # One job per browser run, side by side: Chromium (desktop, phone, api, plus the iPhone spend tests), and one each for
+  # the whole iPhone and iPad projects.
+  run:
+    name: e2e run (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [chromium, iphone, ipad]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # Two commits: on a pull request the checkout is the merge with main, and its first parent is main.
           fetch-depth: 2
-      # Does this run need all of WebKit (iPhone, iPad)? A pull request that changes the tests or how they run, or a manual
-      # run (`full`). Every pull request installs WebKit too, for the iPhone spend tests (the next steps), and a push to main
-      # only installs it, to keep the cache warm.
+      # The chromium target always runs: a pull request also installs WebKit for the iPhone spend tests, and a push to main
+      # or a manual run installs it to keep the cache warm. The iphone and ipad targets run for a pull request that changes
+      # the tests or how they run, or a manual run; otherwise they pass with their steps skipped.
       - name: Work out the browsers
         id: browsers
         env:
           EVENT: ${{ github.event_name }}
+          TARGET: ${{ matrix.target }}
         run: |
-          full=false
-          if [ "$EVENT" = "workflow_dispatch" ]; then
-            full=true
-          elif [ "$EVENT" = "pull_request" ]; then
-            # If the diff can't be read, play safe and run WebKit.
-            if ! files="$(git diff --name-only HEAD^1 HEAD)"; then full=true; fi
-            echo "$files"
-            if echo "$files" | grep -Eq '^(tests/|playwright\.config\.ts$|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'; then full=true; fi
-          fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
-          if [ "$full" = "true" ] || [ "$EVENT" = "push" ] || [ "$EVENT" = "pull_request" ]; then
-            echo "list=chromium webkit" >> "$GITHUB_OUTPUT"
+          if [ "$TARGET" = "chromium" ]; then
+            run=true
+            list="chromium webkit"
           else
-            echo "list=chromium" >> "$GITHUB_OUTPUT"
+            run=false
+            list=webkit
+            if [ "$EVENT" = "workflow_dispatch" ]; then
+              run=true
+            elif [ "$EVENT" = "pull_request" ]; then
+              # If the diff can't be read, play safe and run WebKit.
+              if ! files="$(git diff --name-only HEAD^1 HEAD)"; then run=true; fi
+              echo "$files"
+              if echo "$files" | grep -Eq '^(tests/|playwright\.config\.ts$|package(-lock)?\.json$|\.github/workflows/e2e\.yml$)'; then run=true; fi
+            fi
           fi
-          echo "WebKit tests: $full"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Running $TARGET: $run"
       - name: Check out home-budget
+        if: steps.browsers.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: benweese/home-budget
@@ -96,76 +107,91 @@ jobs:
           path: home-budget
           persist-credentials: false
       - name: Print the home-budget commit under test
+        if: steps.browsers.outputs.run == 'true'
         run: echo "::notice title=home-budget under test::$(git -C home-budget rev-parse HEAD)"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: steps.browsers.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           # No npm cache in this job: it builds and runs home-budget code, and a cache written here could be
           # restored by later runs on main (CodeQL: actions/cache-poisoning).
-      - run: git config --global url."https://github.com/".insteadOf ssh://git@github.com/
+      - if: steps.browsers.outputs.run == 'true'
+        run: git config --global url."https://github.com/".insteadOf ssh://git@github.com/
       - name: Build home-budget
+        if: steps.browsers.outputs.run == 'true'
         working-directory: home-budget
         run: |
           npm ci
           npm run app:build
-      - run: npm ci
+      - if: steps.browsers.outputs.run == 'true'
+        run: npm ci
       # Restore only. Saving is a separate step that never runs for a pull request, so code from a branch can't
       # plant a browser that a later run on main would start.
       - name: Restore the browsers
+        if: steps.browsers.outputs.run == 'true'
         id: browser-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-chromium-webkit
       # The system libraries are not in the cache, so they are installed every time; the download is skipped on a hit.
-      - run: |
+      - if: steps.browsers.outputs.run == 'true'
+        run: |
           # Word splitting is wanted: BROWSERS is a list ("chromium" or "chromium webkit").
           # shellcheck disable=SC2086
           npx playwright install-deps $BROWSERS
         env:
           BROWSERS: ${{ steps.browsers.outputs.list }}
       # On a cache hit the browsers are already there and this only checks. Chromium comes as the headless shell.
-      - run: |
+      - if: steps.browsers.outputs.run == 'true'
+        run: |
           # shellcheck disable=SC2086
           npx playwright install --only-shell $BROWSERS
         env:
           BROWSERS: ${{ steps.browsers.outputs.list }}
       - name: Save the browsers
-        if: github.event_name != 'pull_request' && steps.browser-cache.outputs.cache-hit != 'true'
+        if: matrix.target == 'chromium' && github.event_name != 'pull_request' && steps.browser-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.browser-cache.outputs.cache-primary-key }}
       - name: Run the tests (Chromium)
+        if: matrix.target == 'chromium'
         run: npx playwright test --project=desktop --project=phone --project=api
         env:
           APP_DIR: home-budget
-      # The spend tests on the iPhone (WebKit), in every pull request, whatever it changes. Not informational: a wrong Yes
-      # there is a release blocker (a wrong Ask or No is only a warning, listed in the run summary). When `full` is true
-      # these tests run a second time in the full WebKit step below, which stays as it is; they are a few seconds.
+      # The spend tests on the iPhone (WebKit), in every pull request, whatever it changes: a wrong Yes there is a release
+      # blocker (a wrong Ask or No is only a warning, listed in the run summary). When the iphone target runs too, these
+      # tests run a second time there; they are a few seconds.
       - name: Run the spend tests on the iPhone (WebKit)
-        if: github.event_name == 'pull_request'
+        if: matrix.target == 'chromium' && github.event_name == 'pull_request'
         run: npx playwright test --project=iphone --grep @spend
         env:
           APP_DIR: home-budget
-      # WebKit is informational for now: on 5 December the nightly already failed 7 tests, all of them the /gallery page
-      # timing out on load in WebKit (it holds tens of thousands of nodes). Those failures are not what a pull request
-      # changed, so they don't turn the required check red; they show as a warning on the run and in the report.
-      - name: Run the WebKit tests (iPhone, iPad)
-        id: webkit-tests
-        if: steps.browsers.outputs.full == 'true'
-        continue-on-error: true
-        # Informational, so its own cap: a slow WebKit run must not eat the job's time and cancel the required result.
-        timeout-minutes: 15
-        run: npx playwright test --project=iphone --project=ipad
+      - name: Run the WebKit tests
+        if: matrix.target != 'chromium' && steps.browsers.outputs.run == 'true'
+        # Its own limit, below the job's: a stuck run is stopped here, so the report still uploads.
+        timeout-minutes: 20
+        run: npx playwright test --project=${{ matrix.target }}
         env:
           APP_DIR: home-budget
-      - name: Say so when WebKit failed
-        if: steps.webkit-tests.outcome == 'failure'
-        run: echo "::warning title=WebKit tests failed::The iPhone/iPad projects failed. Chromium passed. Open the playwright-report artifact; known cause so far is the /gallery page timing out on load in WebKit."
-      - if: failure() || steps.webkit-tests.outcome == 'failure'
+      - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.target }}
           path: playwright-report
           retention-days: 7
+
+  # The required check "e2e": passes when all three runs did. Required checks keep one fixed name, so they report here.
+  e2e:
+    name: e2e
+    needs: [run]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RUN: ${{ needs.run.result }}
+        run: |
+          echo "runs: $RUN"
+          [ "$RUN" = "success" ]
