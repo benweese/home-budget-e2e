@@ -639,6 +639,20 @@ function receiptsOn(): boolean {
 const receiptsOff: RegExp[] = receiptsOn() ? [] : [/@receipts/];
 
 /**
+ * Tests tagged @receipt-gifts need marking gifts bought from a receipt (the "Mark gifts bought" button on a saved receipt, and the link
+ * to it on Christmas's Shop and wrap). Decided from whether the app has `apps/web/src/pages/receipts/ReceiptGifts.tsx`;
+ * RECEIPT_GIFTS=1|0 overrides. Delete this and the tag once it is on home-budget's main.
+ */
+function receiptGiftsOn(): boolean {
+	if (process.env.RECEIPT_GIFTS === "1") return true;
+	if (process.env.RECEIPT_GIFTS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/receipts/ReceiptGifts.tsx"));
+}
+const receiptGiftsOff: RegExp[] = receiptGiftsOn() ? [] : [/@receipt-gifts/];
+
+/**
  * Tests tagged @breakdown need home-budget's Spending breakdown page (`/breakdown`, a row on the Account page). Decided from whether
  * the app has `apps/web/src/pages/breakdown/BreakdownPage.tsx`; BREAKDOWN=1|0 overrides. Delete this and the tag once the page is on
  * home-budget's main.
@@ -698,6 +712,7 @@ const off = [
 	...plannedCostsOff,
 	...remindersOff,
 	...receiptsOff,
+	...receiptGiftsOff,
 	...breakdownOff,
 	...christmasOff,
 	...christmasExtrasOff,
