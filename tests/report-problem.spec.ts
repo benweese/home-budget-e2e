@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
+import { accountFootLink, accountPageLists, openMenuPanel, HUBS } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -50,7 +50,7 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 			"Recurring",
 			"Money movements",
 			"Settings",
-			"Year in review",
+			...(HUBS ? [] : ["Year in review"]),
 			"Report a problem",
 			"Help and emergency",
 		]);
@@ -58,7 +58,7 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 		const memberLists = await openAccountPage(page);
 		await expect(
 			memberLists.getByRole("link").filter({ hasNotText: /^(Monthly recap|Spending breakdown)$/ }),
-		).toHaveText(["Year in review", "Report a problem", "Help and emergency"]);
+		).toHaveText([...(HUBS ? [] : ["Year in review"]), "Report a problem", "Help and emergency"]);
 		await expect(
 			memberLists.getByRole("link", { name: "Report a problem", exact: true }),
 		).toHaveAccessibleDescription(/sent to be fixed/);

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink } from "./support/menu";
+import { openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The Debts page (home-budget's Debts + payoff planner): the household's debts, the totals, the payoff plan with the extra money a
@@ -37,8 +37,7 @@ test.describe("the Debts page", { tag: ["@debts"] }, () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#0910 the page list has Debts, and it opens the page for the ${who}`, async ({ page }) => {
 			await openAs(page, who, "/spend");
-			const nav = await openMenu(page);
-			await pageLink(nav, "Debts").click();
+			await openPage(page, "Debts", "Goals");
 			await expect(page).toHaveURL(/\/debts/);
 			await expect(heading(page, "Debts", 1)).toBeVisible();
 		});

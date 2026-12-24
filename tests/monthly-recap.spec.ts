@@ -1,23 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
-import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
+import { openReport } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * "Monthly recap": its row on the Account page (for both people) and the page it opens: a month set against the average of the
+ * "Monthly recap": its row in the Reports hub (before the hubs, on the Account page; for both people) and the page it opens: a month set against the average of the
  * months before it, the sections it shows, and the owner filter. The demo's own household; no network is used.
  */
 async function openRecap(page: Page, who: "admin" | "member"): Promise<void> {
 	await openAs(page, who, "/spend");
-	await openMenuPanel(page);
-	await accountFootLink(page).click();
-	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-	await accountPageLists(page).getByRole("link", { name: "Monthly recap", exact: true }).click();
+	await openReport(page, "Monthly recap");
 	await expect(page.getByRole("heading", { level: 1, name: "Monthly recap" })).toBeVisible();
 }
 
 test.describe("monthly recap", { tag: ["@account-page"] }, () => {
 	for (const who of ["admin", "member"] as const) {
-		test(`#0738 ${who} opens Monthly recap from the Account page and sees the sections`, async ({ page }) => {
+		test(`#0738 ${who} opens Monthly recap from the menu and sees the sections`, async ({ page }) => {
 			await openRecap(page, who);
 			for (const name of ["By envelope", "By store", "Who spent it"]) {
 				await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();

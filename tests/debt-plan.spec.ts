@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addTransaction, openLedger } from "./support/ledger";
-import { openMenu, pageLink } from "./support/menu";
+import { openMenu, pageLink, openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The debt management plan and the debts' tags on the Debts page (home-budget's Debts page, the `plan` household): the plan section with
@@ -364,8 +364,7 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 		const nav = await openMenu(page);
 		await pageLink(nav, "The Lynx Ledger").click();
 		await addTransaction(page, { amount: "100", note: "Sample payment #fester-loan" });
-		const back = await openMenu(page);
-		await pageLink(back, "Debts").click();
+		await openPage(page, "Debts", "Goals");
 		await expect(card(page, "Uncle Fester")).toContainText(/−.*\$12,900\.00/);
 	});
 
@@ -374,8 +373,7 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 	}) => {
 		await openLedger(page, "admin", "&debts=plan");
 		await addTransaction(page, { amount: "1700", note: "Sample payment #storecard:1200 #medicalcard" });
-		const nav = await openMenu(page);
-		await pageLink(nav, "Debts").click();
+		await openPage(page, "Debts", "Goals");
 		await expect(heading(page, "Debts", 1)).toBeVisible();
 		await expect(card(page, "Sample Store Card")).toContainText(/−.*\$2,000\.00/);
 		await expect(card(page, "Sample Medical Card")).toContainText(/−.*\$1,000\.00/);

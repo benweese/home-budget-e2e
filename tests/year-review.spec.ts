@@ -1,17 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
+import { openReport } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * "Year in review": its row on the Account page (under Settings and help, for both people) and the page it opens: the year in
+ * "Year in review": its row in the Reports hub (before the hubs, on the Account page; for both people) and the page it opens: the year in
  * numbers, the seven insights as cards, and the totals. The demo's own household; no network is used.
  */
 async function openYearReview(page: Page, who: "admin" | "member"): Promise<void> {
 	await openAs(page, who, "/spend");
-	await openMenuPanel(page);
-	await accountFootLink(page).click();
-	await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
-	await accountPageLists(page).getByRole("link", { name: "Year in review", exact: true }).click();
+	await openReport(page, "Year in review");
 	await expect(page.getByRole("heading", { level: 1, name: "Year in review" })).toBeVisible();
 }
 
@@ -27,7 +24,7 @@ const INSIGHTS = [
 
 test.describe("year in review", () => {
 	for (const who of ["admin", "member"] as const) {
-		test(`#0492 ${who} opens Year in review from the Account page and sees the year in numbers and the seven insights`, async ({
+		test(`#0492 ${who} opens Year in review from the menu and sees the year in numbers and the seven insights`, async ({
 			page,
 		}) => {
 			await openYearReview(page, who);

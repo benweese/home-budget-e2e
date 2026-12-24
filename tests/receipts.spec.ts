@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink as menuLink } from "./support/menu";
+import { openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -29,8 +29,7 @@ test.describe("Receipts", { tag: "@receipts" }, () => {
 	test("#4522 it is a page in the menu for both people", async ({ page }) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend", LIST);
-			const nav = await openMenu(page);
-			await menuLink(nav, "Receipts").click();
+			await openPage(page, "Receipts", "Bills and dates");
 			await expect(page).toHaveURL(/\/receipts/);
 			await expect(page.getByRole("heading", { level: 1, name: "Receipts" })).toBeVisible();
 		}

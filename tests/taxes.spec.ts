@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink } from "./support/menu";
+import { openMenu, pageLink, openPage, HUBS } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The Taxes page (home-budget's Taxes: the year's forms, reminders, the numbers copied off each form and the worksheet for H&R Block). A wide-screen page: a phone shows the "This screen is desktop only" card. The demo keeps changes in memory, so a page load
@@ -42,8 +42,7 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			{ tag: "@desktop-only" },
 			async ({ page }) => {
 				await openAs(page, who, "/spend");
-				const nav = await openMenu(page);
-				await pageLink(nav, "Taxes").click();
+				await openPage(page, "Taxes", "Reports");
 				await expect(heading(page, "Taxes", 1)).toBeVisible();
 			},
 		);
@@ -59,6 +58,13 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			await expect(heading(page, "Forms to collect")).toHaveCount(0);
 			const nav = await openMenu(page);
 			await expect(pageLink(nav, "Taxes")).toHaveCount(0);
+			if (HUBS) {
+				// Nor does the Reports page offer it on a phone.
+				await pageLink(nav, "Reports").click();
+				const main = page.getByRole("main");
+				await expect(pageLink(main, "Year in review")).toBeVisible();
+				await expect(pageLink(main, "Taxes")).toHaveCount(0);
+			}
 		},
 	);
 

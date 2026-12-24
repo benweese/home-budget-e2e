@@ -6,6 +6,7 @@ import {
 	menuPanel,
 	openMenuPanel,
 	switchPageNav,
+	HUBS,
 } from "./support/menu";
 import { openAs } from "./support/people";
 
@@ -29,24 +30,35 @@ const SIX = [
 // The What if page sits between Savings plans and Ask Bob once the app has it; the list holds with or without it.
 const WITH_WHAT_IF = [...SIX.slice(0, 5), "What if", SIX[5]] as const;
 
+const WITH_HUBS = [
+	...SIX.slice(0, 4),
+	// The count of what is due follows the hub's words once something is.
+	// eslint-disable-next-line security/detect-unsafe-regex
+	/^Bills and dates(, \d.*)?$/,
+	"Goals",
+	"Reports",
+	"Ask Bob",
+] as const;
+
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
 test.describe("the flat sidebar and the Account page", { tag: ["@account-page", "@login"] }, () => {
-	test("#0198 the sidebar is one flat list of six pages in order, the same for both people, with no groups and no Manage link", async ({
+	test("#0198 the sidebar is one flat list of pages in order, the same for both people, with no groups and no Manage link", async ({
 		page,
 	}) => {
 		for (const who of ["admin", "member"] as const) {
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			// The Bill calendar, Planned costs, Christmas, Reminders, Receipts, Taxes and Debts links sit among them once the app has those
+			// The Bill calendar, Planned costs, Christmas, Reminders, Receipts, Taxes and Debts links sit among them, in an app without hubs, once the app has those
 			// pages; they are checked in bill-calendar.spec.ts, planned-costs.spec.ts, christmas.spec.ts, reminders.spec.ts,
 			// receipts.spec.ts, taxes.spec.ts and debts.spec.ts.
 			const links = nav
 				.getByRole("link")
 				.filter({ hasNotText: /^(Bill calendar|Planned costs|Christmas|Receipts|Debts|Taxes)$|^Reminders/ });
-			const expected = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
-			await expect(links).toHaveText([...expected]);
+			const flat = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
+			// With the hubs the list is fixed: the pages that used to sit after Envelopes are inside Bills and dates, Goals and Reports.
+			await expect(links).toHaveText([...(HUBS ? WITH_HUBS : flat)]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
 				"aria-current",
 				"page",

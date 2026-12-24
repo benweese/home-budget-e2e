@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openMenu, pageLink } from "./support/menu";
+import { openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -26,8 +26,7 @@ test.describe("the Bill calendar", { tag: "@bill-calendar" }, () => {
 	}) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend");
-			const nav = await openMenu(page);
-			await pageLink(nav, "Bill calendar").click();
+			await openPage(page, "Bill calendar", "Bills and dates");
 			await expect(page).toHaveURL(/\/bill-calendar/);
 			await expect(page.getByRole("heading", { level: 1, name: "Bill calendar" })).toBeVisible();
 			await expect(month(page, "December 2026")).toBeVisible();
