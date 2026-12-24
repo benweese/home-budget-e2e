@@ -306,6 +306,22 @@ function taxesOn(): boolean {
 const taxesOff: RegExp[] = taxesOn() ? [] : [/@taxes/];
 
 /**
+ * Tests tagged @college need home-budget's College page (`apps/web/src/pages/college/CollegePage.tsx`, the College link in the page
+ * list and the demo's kids). Decided from whether the app has that file (a missing app folder counts as the new app); COLLEGE=1|0
+ * overrides. Delete the tag and this once the page is on home-budget's main.
+ */
+function collegeOn(): boolean {
+	if (process.env.COLLEGE === "1") return true;
+	if (process.env.COLLEGE === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	if (!existsSync(path.join(APP_DIR, "apps/web/src"))) return true;
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/college/CollegePage.tsx"));
+}
+const collegeOff: RegExp[] = collegeOn() ? [] : [/@college/];
+
+/**
  * Tests tagged @retirement need home-budget's Retirement page (`apps/web/src/pages/retirement/RetirementPage.tsx`, its row on the
  * admin's Account page and the retirement figures the demo starts with). Decided from whether the app has that file (a missing app
  * folder counts as the new app); RETIREMENT=1|0 overrides. Delete the tag and this once the page is on home-budget's main.
@@ -739,6 +755,7 @@ const off = [
 	...planBorrowOff,
 	...debtsOff,
 	...taxesOff,
+	...collegeOff,
 	...retirementOff,
 	...tagChipsOff,
 	...priceUpOff,
