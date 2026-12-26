@@ -48,17 +48,15 @@ test.describe("Recently added and Undo", { tag: "@undo" }, () => {
 		await expect(row.getByRole("button", { name: /^Undo wool socks, \$15\.00/ })).toBeVisible();
 	});
 
-	test(
-		"#0168 Recently added shows money out with a minus, so a charge never reads like money in",
-		{ tag: "@money-rule" },
-		async ({ page }) => {
-			await openAs(page, "member", "/spend", NO_TAX + EMPTY);
-			await addSocks(page);
-			const row = recent(page).getByRole("listitem");
-			await expect(row).toContainText(out("15.00"));
-			await expect(row).toContainText("Money out");
-		},
-	);
+	test("#0168 Recently added shows money out with a minus, so a charge never reads like money in", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend", NO_TAX + EMPTY);
+		await addSocks(page);
+		const row = recent(page).getByRole("listitem");
+		await expect(row).toContainText(out("15.00"));
+		await expect(row).toContainText("Money out");
+	});
 
 	test("#0042 Undo takes the entry off the list, gives the money back and says it is archived", async ({
 		page,

@@ -6,32 +6,22 @@ import {
 	menuPanel,
 	openMenuPanel,
 	switchPageNav,
-	HUBS,
 } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * home-budget's flat sidebar and Account page: one flat list of six pages (no groups, no Manage link), ONE plain link at the
- * sidebar's foot to the Account page, and the admin's editors, Settings, Help and Log out listed on the Account page. Tagged
- * `@account-page`: playwright.config.ts leaves them out against an app without `SidebarFoot.tsx` (ACCOUNT_PAGE=1 runs them).
+ * home-budget's flat sidebar and Account page: one flat list of pages (no groups, no Manage link), ONE plain link at the
+ * sidebar's foot to the Account page, and the admin's editors, Settings, Help and Log out listed on the Account page.
  * Locators go by role and name: the only class names used are the ones the tests in home-budget's own suite also hold.
  */
-// The Dashboard link may carry the count of open flags once the app has them ("Dashboard, 7 flags" for a screen reader, then the digits).
-const SIX = [
+const PAGES = [
 	"Can I spend this?",
+	// The Dashboard link may carry the count of open flags ("Dashboard, 7 flags" for a screen reader, then the digits).
 	// A fixed pattern over the link's own text, never input.
 	// eslint-disable-next-line security/detect-unsafe-regex
 	/^Dashboard(, \d.*)?$/,
 	"The Lynx Ledger",
 	"Envelopes",
-	"Savings plans",
-	"Ask Bob",
-] as const;
-// The What if page sits between Savings plans and Ask Bob once the app has it; the list holds with or without it.
-const WITH_WHAT_IF = [...SIX.slice(0, 5), "What if", SIX[5]] as const;
-
-const WITH_HUBS = [
-	...SIX.slice(0, 4),
 	// The count of what is due follows the hub's words once something is.
 	// eslint-disable-next-line security/detect-unsafe-regex
 	/^Bills and dates(, \d.*)?$/,
@@ -42,7 +32,7 @@ const WITH_HUBS = [
 
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
-test.describe("the flat sidebar and the Account page", { tag: ["@account-page", "@login"] }, () => {
+test.describe("the flat sidebar and the Account page", { tag: "@login" }, () => {
 	test("#0198 the sidebar is one flat list of pages in order, the same for both people, with no groups and no Manage link", async ({
 		page,
 	}) => {
@@ -50,15 +40,11 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 			await openAs(page, who, "/spend");
 			await openMenuPanel(page);
 			const nav = switchPageNav(page);
-			// The Bill calendar, Planned costs, Christmas, Reminders, Receipts, Debts, College and Taxes links sit among them, in an app without hubs, once the app has those
-			// pages; they are checked in bill-calendar.spec.ts, planned-costs.spec.ts, christmas.spec.ts, reminders.spec.ts,
-			// receipts.spec.ts, debts.spec.ts, college.spec.ts and taxes.spec.ts.
+			// The other pages live inside Bills and dates, Goals and Reports; their own specs cover them.
 			const links = nav.getByRole("link").filter({
 				hasNotText: /^(Bill calendar|Planned costs|Christmas|Receipts|Debts|College|Taxes)$|^Reminders/,
 			});
-			const flat = (await links.count()) === SIX.length + 1 ? WITH_WHAT_IF : SIX;
-			// With the hubs the list is fixed: the pages that used to sit after Envelopes are inside Bills and dates, Goals and Reports.
-			await expect(links).toHaveText([...(HUBS ? WITH_HUBS : flat)]);
+			await expect(links).toHaveText([...PAGES]);
 			await expect(nav.getByRole("link", { name: "Can I spend this?", exact: true })).toHaveAttribute(
 				"aria-current",
 				"page",
@@ -96,8 +82,7 @@ test.describe("the flat sidebar and the Account page", { tag: ["@account-page", 
 		await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
 		const manage = page.getByRole("main").getByRole("region", { name: "Manage", exact: true });
 		await expect(manage).toBeVisible();
-		// The Merchant cleanup row (its own spec, merchant-cleanup.spec.ts) comes after Aliases once the app has it, and the Household setup
-		// row (its own spec) too; here they are set aside so the test holds with or without them.
+		// The Merchant cleanup and Household setup rows have their own specs, so they are set aside here.
 		const rows = (await manage.getByRole("link").allTextContents()).filter(
 			(name) => !["Merchant cleanup", "Household setup"].includes(name),
 		);

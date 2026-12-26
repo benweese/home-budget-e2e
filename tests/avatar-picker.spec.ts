@@ -4,8 +4,7 @@ import { openAs } from "./support/people";
 
 /**
  * home-budget's avatar picker on the Account page: a colour from a fixed palette and an icon (or the initials), or the person's
- * own picture, which the page crops and shrinks in the browser. Tagged `@avatar-picker`: playwright.config.ts leaves them out
- * against an app without it (AVATAR_PICKER=1 runs them). The demo keeps what is saved only until the page loads again, so each
+ * own picture, which the page crops and shrinks in the browser. The demo keeps what is saved only until the page loads again, so each
  * test saves and looks inside one page load. Locators go by role and label; `data-avatar` (the icon's key, or `picture`) is the
  * one attribute read, since the badge is decoration and has no name of its own.
  */
@@ -27,7 +26,7 @@ const ICONS = [
 	"Initials",
 ] as const;
 
-test.describe("the avatar picker", { tag: ["@avatar-picker", "@login"] }, () => {
+test.describe("the avatar picker", { tag: "@login" }, () => {
 	test("#0720 the Account page has a Colour group and an Icon group of native radios, each with its written name", async ({
 		page,
 	}) => {

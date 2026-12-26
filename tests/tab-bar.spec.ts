@@ -1,25 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
-import { menuButton, menuPanel, pageLink, switchPageNav, tabBar, tabLinks, HUBS } from "./support/menu";
+import { menuButton, menuPanel, menuLink, switchPageNav, tabBar, tabLinks } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
  * home-budget's phone layout: below the sidebar's width (74rem of the page's own text size) the header has no Menu button and
- * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Goals
- * (Savings plans before the hubs), Ask Bob) and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar). Tagged `@tab-bar`: playwright.config.ts leaves them out
- * against an app without `TabBar.tsx` (TAB_BAR=1 runs them). The phone and iPhone projects run the ones tagged `@iphone-only`;
- * the desktop project runs the one tagged `@desktop-only`. Locators go by role and name; the only class name used is the tab bar's.
+ * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Goals,
+ * Ask Bob) and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar).
+ * The phone and iPhone projects run the ones tagged `@iphone-only`; the desktop
+ * project runs the one tagged `@desktop-only`. Locators go by role and name; the only class name used is the tab bar's.
  */
-// The third tab is Goals (the hub that holds Savings plans) once the app has the hubs.
-const THIRD = HUBS ? "Goals" : "Savings plans";
-const THIRD_PATH = HUBS ? "/goals" : "/plans";
-const TABS = ["Can I spend this?", "The Lynx Ledger", THIRD, "Ask Bob"] as const;
+// The third tab, Goals, is the hub that holds Savings plans.
+const TABS = ["Can I spend this?", "The Lynx Ledger", "Goals", "Ask Bob"] as const;
 
 /** How far the page scrolls sideways (0 when it does not). */
 async function sideways(page: Page): Promise<number> {
 	return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] }, () => {
+test.describe("the phone's bottom tab bar", { tag: "@iphone-only" }, () => {
 	test("#0274 five tabs in the owner's order, named for their pages: four links, then the Menu button, for both people", async ({
 		page,
 	}) => {
@@ -45,7 +43,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 	}) => {
 		for (const [path, name] of [
 			["/ledger", "The Lynx Ledger"],
-			[THIRD_PATH, THIRD],
+			["/goals", "Goals"],
 		] as const) {
 			await openAs(page, "admin", path);
 			await expect(tabBar(page).getByRole("link", { name, exact: true })).toHaveAttribute(
@@ -55,15 +53,13 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 			await expect(tabBar(page).locator("[aria-current]")).toHaveCount(1);
 			await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
 		}
-		if (HUBS) {
-			// A page inside the Goals hub marks Goals as the current section, not as the current page.
-			await openAs(page, "admin", "/plans");
-			await expect(tabBar(page).getByRole("link", { name: "Goals", exact: true })).toHaveAttribute(
-				"aria-current",
-				"true",
-			);
-			await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
-		}
+		// A page inside the Goals hub marks Goals as the current section, not as the current page.
+		await openAs(page, "admin", "/plans");
+		await expect(tabBar(page).getByRole("link", { name: "Goals", exact: true })).toHaveAttribute(
+			"aria-current",
+			"true",
+		);
+		await expect(menuButton(page)).not.toHaveAttribute("aria-current", /.+/);
 		for (const path of ["/dashboard", "/envelopes", "/envelopes/groceries", "/account"]) {
 			await openAs(page, "admin", path);
 			await expect(menuButton(page)).toHaveAttribute("aria-current", "true");
@@ -76,9 +72,9 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		page,
 	}) => {
 		await openAs(page, "member", "/spend");
-		await tabBar(page).getByRole("link", { name: THIRD, exact: true }).click();
-		await expect(page.getByRole("heading", { level: 1, name: THIRD })).toBeVisible();
-		await expect(tabBar(page).getByRole("link", { name: THIRD, exact: true })).toHaveAttribute(
+		await tabBar(page).getByRole("link", { name: "Goals", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Goals" })).toBeVisible();
+		await expect(tabBar(page).getByRole("link", { name: "Goals", exact: true })).toHaveAttribute(
 			"aria-current",
 			"page",
 		);
@@ -86,7 +82,7 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 		await button.click();
 		await expect(menuPanel(page)).toBeVisible();
 		await expect(button).toHaveAttribute("aria-expanded", "true");
-		await expect(pageLink(switchPageNav(page), "Dashboard")).toBeVisible();
+		await expect(menuLink(switchPageNav(page), "Dashboard")).toBeVisible();
 		await expect(switchPageNav(page).getByRole("link", { name: "Envelopes", exact: true })).toBeVisible();
 		await expect(menuPanel(page).getByRole("link", { name: /Account and settings$/ })).toBeVisible();
 		// Escape closes it and focus goes back to the Menu tab.
@@ -206,7 +202,8 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 			});
 			const control = await page.getByRole("button", { name, exact }).boundingBox();
 			const bar = await tabBar(page).boundingBox();
-			return control === null || bar === null ? Number.NaN : control.y + control.height - bar.y;
+			// NaN (which fails the comparison) when either box is missing.
+			return (control?.y ?? Number.NaN) + (control?.height ?? Number.NaN) - (bar?.y ?? Number.NaN);
 		};
 		await expect.poll(() => gapBelowBar(/Later day/, false)).toBeLessThanOrEqual(1);
 		await openAs(page, "admin", "/bob");
@@ -215,12 +212,12 @@ test.describe("the phone's bottom tab bar", { tag: ["@tab-bar", "@iphone-only"] 
 	});
 });
 
-test.describe("no tab bar on a wide screen", { tag: ["@tab-bar", "@desktop-only"] }, () => {
+test.describe("no tab bar on a wide screen", { tag: "@desktop-only" }, () => {
 	test("#0281 at 1280px there is no bar and no Menu button: the sidebar is the navigation", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend");
-		await expect(pageLink(switchPageNav(page), "Dashboard")).toBeVisible();
+		await expect(menuLink(switchPageNav(page), "Dashboard")).toBeVisible();
 		await expect(tabBar(page)).toHaveCount(0);
 		await expect(menuButton(page)).toHaveCount(0);
 	});

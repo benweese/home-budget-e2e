@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { entry, entryRow, openLedger, showDay } from "./support/ledger";
 import {
-	closeMenuPanel,
 	fineButtons,
 	flagItem,
 	flagsCard,
@@ -12,13 +11,13 @@ import {
 	unmarkButton,
 	undoButton,
 } from "./support/flags";
-import { openMenu, pageLink } from "./support/menu";
+import { closeMenuPanel, openMenu, menuLink } from "./support/menu";
 
 // "Look at this later": a hand-set mark on a Lynx Ledger line, made in its Edit form, that shows in the Flags card and under the
 // line for both people. The demo starts with one mark, Morticia's on Nevermore Pharmacy (Wed Dec 2, $34.80). Every page load
 // starts the demo over, so a page load is never used between a press and its check: the Dashboard is reached through the menu.
 
-test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags", "@look-later"] }, () => {
+test.describe("look at this later: a hand-set mark on a line", { tag: "@flags" }, () => {
 	/** Opens today's Lurch Hardware ($32.10, Thu Dec 3) in its form. */
 	async function openLurch(page: Page): Promise<void> {
 		await openLedger(page, "admin");
@@ -39,7 +38,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: ["@flags",
 	/** Goes to the Dashboard through the menu (a page load would start the demo over). */
 	async function toDashboard(page: Page): Promise<void> {
 		const nav = await openMenu(page);
-		await pageLink(nav, "Dashboard").first().click();
+		await menuLink(nav, "Dashboard").first().click();
 		await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 		await closeMenuPanel(page);
 	}

@@ -5,14 +5,14 @@ import { entry, entryRow, openLedger, showDay } from "./support/ledger";
 // A person's own note on a Lynx Ledger line: its own group in the Edit transaction form (Note on this transaction, with its own Save
 // note button), kept apart from the line's name, for either person, on a locked bank line too, shown under the line and found by
 // Search. Every page load starts the demo over, so a page load is never used between a press and its check.
-// Numbers #0420 and up; tagged @ledger (they always run) and @line-note (left out of runs against an app without the group).
+// Numbers #0420 and up; tagged @ledger.
 
 const group = (page: Page) => page.getByRole("group", { name: "Note on this transaction" });
 const noteBox = (page: Page) => page.getByRole("textbox", { name: "Your note" });
 const saveButton = (page: Page, name: string) => page.getByRole("button", { name: `Save note: ${name}` });
 const noteText = (page: Page) => page.locator("[data-line-note-text]");
 
-test.describe("a person's note on a Ledger line", { tag: ["@ledger", "@line-note"] }, () => {
+test.describe("a person's note on a Ledger line", { tag: "@ledger" }, () => {
 	async function openLurch(page: Page, who: "admin" | "member" = "admin"): Promise<void> {
 		await openLedger(page, who);
 		await entry(page, "Lurch Hardware", "$32.10").click();

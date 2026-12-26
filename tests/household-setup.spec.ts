@@ -5,8 +5,7 @@ import { openAs } from "./support/people";
 /**
  * home-budget's Household setup wizard: the admin's first run at `/setup`, one step at a time (people, bank, paydays,
  * envelopes, settings, then a summary), and the "Finish setting up" note on Can I spend this? while a payday or the weekly
- * amounts are missing. Tagged `@household-setup`: playwright.config.ts leaves them out against an app without the wizard
- * (HOUSEHOLD_SETUP=1 runs them). The demo's `?setup=empty|partial|done` starts a household in that state; its writes live in
+ * amounts are missing. The demo's `?setup=empty|partial|done` starts a household in that state; its writes live in
  * memory and a page load starts over. Locators go by role and label, the words are the page's own.
  */
 
@@ -19,7 +18,7 @@ const PHONE = ["555", "0142"].join("");
 const step = (page: import("@playwright/test").Page, name: string) =>
 	page.getByRole("heading", { level: 2, name, exact: true });
 
-test.describe("the Household setup wizard", { tag: "@household-setup" }, () => {
+test.describe("the Household setup wizard", () => {
 	test("#0728 a new household goes through every step to a summary that says the steps are done but settings are still missing", async ({
 		page,
 	}) => {

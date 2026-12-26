@@ -126,29 +126,18 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 		await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 	});
 
-	test(
-		"#0031 an envelope that is already over shows it as over",
-		{ tag: "@no-money-rule" },
-		async ({ page }) => {
-			await openAs(page, "member", "/spend", "&mock=over");
-			await expect(await openEnvelopes(page)).toContainText("$12.40 over");
-		},
-	);
-
-	test(
-		"#0163 an envelope that is already over reads as a minus 'left', never 'over' with a second negative",
-		{ tag: "@money-rule" },
-		async ({ page }) => {
-			await openAs(page, "member", "/spend", "&mock=over");
-			const envelopes = await openEnvelopes(page);
-			await expect(envelopes).toContainText(outWithWord("12.40", " left"));
-			await expect(envelopes).not.toContainText("$12.40 over");
-		},
-	);
+	test("#0163 an envelope that is already over reads as a minus 'left', never 'over' with a second negative", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend", "&mock=over");
+		const envelopes = await openEnvelopes(page);
+		await expect(envelopes).toContainText(outWithWord("12.40", " left"));
+		await expect(envelopes).not.toContainText("$12.40 over");
+	});
 
 	test(
 		"#0290 on a phone the envelopes load folded behind one button with the Open total, and the button opens them",
-		{ tag: ["@spend-folded", "@iphone-only"] },
+		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend");
 			await spendReady(page);
@@ -175,7 +164,7 @@ test.describe("Partner's page", { tag: "@spend" }, () => {
 
 	test(
 		"#0291 on a phone the answer names its envelope and what is left after this, with the envelopes still folded",
-		{ tag: ["@warning", "@spend-folded", "@iphone-only"] },
+		{ tag: ["@warning", "@iphone-only"] },
 		async ({ page }) => {
 			await openAs(page, "member", "/spend", NO_TAX);
 			await check(page, { amount: "12.50", note: "tea", envelope: "Groceries" });

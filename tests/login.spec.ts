@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
 	expectSignedInAs,
-	expectedLoginNames,
 	loginButtons,
 	expectAdminPages,
 	expectMenu,
@@ -38,22 +37,15 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 		page,
 	}) => {
 		await page.goto("/spend");
-		// The old header has one button per person; the new one has a single button for the person who is in.
-		const expected = await expectedLoginNames(
-			page,
-			Object.values(PEOPLE).map((person) => person.name),
-			PEOPLE.member.name,
-		);
-		const buttons = loginButtons(page);
-		await expect(buttons).toHaveCount(expected.length);
-		for (const name of expected) {
-			const button = page.getByRole("banner").getByRole("button", { name, exact: true });
-			await expect(button).toBeVisible();
-			// The picture is decoration: the name is written next to it.
-			await expect(button.locator("svg")).toHaveAttribute("aria-hidden", "true");
-			const box = await button.boundingBox();
-			expect(box?.height ?? 0, `${name} is at least 44px tall`).toBeGreaterThanOrEqual(44);
-		}
+		// One button, for the person who is in.
+		const name = `Logged in as ${PEOPLE.member.name}`;
+		await expect(loginButtons(page)).toHaveCount(1);
+		const button = page.getByRole("banner").getByRole("button", { name, exact: true });
+		await expect(button).toBeVisible();
+		// The picture is decoration: the name is written next to it.
+		await expect(button.locator("svg")).toHaveAttribute("aria-hidden", "true");
+		const box = await button.boundingBox();
+		expect(box?.height ?? 0, `${name} is at least 44px tall`).toBeGreaterThanOrEqual(44);
 	});
 
 	test("#0017 the header shows who is logged in with their avatar and their name written out", async ({
@@ -61,7 +53,7 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 	}) => {
 		await openAs(page, "admin", "/spend");
 		const who = whoIsIn(page);
-		await expect(who).toHaveText(/^(Signed|Logged) in as Gomez$/);
+		await expect(who).toHaveText(/^Logged in as Gomez$/);
 		await expect(who.locator("svg")).toBeVisible();
 	});
 

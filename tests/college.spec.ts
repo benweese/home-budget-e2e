@@ -6,8 +6,7 @@ import { openAs, type Who } from "./support/people";
 // in college in each, the monthly saving that covers it and the household's assumptions. The admin adds, changes and removes (kept
 // in memory in the demo, so a page load starts over); a Member reads the same page with no buttons. The demo has three fictional
 // kids (Kid A, Kid B and Kid C) and two of them are in college at once in 2032–33 and 2033–34; today is Thu Dec 3.
-// `?college=empty|edges` picks another household. Numbers #5300 and up; tagged @college (left out of runs against an app without
-// the page). Made-up names and amounts only.
+// `?college=empty|edges` picks another household. Numbers #5300 and up. Made-up names and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
 	page.getByRole("heading", { level, name, exact: true });
@@ -39,7 +38,7 @@ async function fillKid(page: Page, name: string): Promise<void> {
 	await page.getByLabel("Monthly saving", { exact: true }).fill("50");
 }
 
-test.describe("the College page", { tag: ["@college"] }, () => {
+test.describe("the College page", () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#5300 the page list has College, and it opens the page for the ${who}`, async ({ page }) => {
 			await openAs(page, who, "/spend");

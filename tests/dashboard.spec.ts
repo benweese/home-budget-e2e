@@ -71,38 +71,23 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		await expect(page.getByText("Only Gomez can open the Reconcile page.")).toBeVisible();
 	});
 
-	test(
-		"#0039 Open Can I spend this? goes to Partner's page and keeps who you are",
-		{ tag: "@no-money-rule" },
-		async ({ page }) => {
-			await openAs(page, "admin", "/dashboard");
-			await page.getByRole("link", { name: "Open Can I spend this?" }).click();
-			await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-			await expectSignedInAs(page, "Gomez");
-		},
-	);
-
-	test(
-		"#0161 the dashboard has no Open ... link in the page; the Menu goes to Can I spend this? and keeps who you are",
-		{ tag: "@money-rule" },
-		async ({ page }) => {
-			await openAs(page, "admin", "/dashboard");
-			await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-			const main = page.getByRole("main");
-			await expect(main.getByRole("link", { name: /^Open (the dashboard|Can I spend this\?)/ })).toHaveCount(
-				0,
-			);
-			await expect(main.getByRole("link", { name: /^Back to / })).toHaveCount(0);
-			const nav = await openMenu(page);
-			await nav.getByRole("link", { name: "Can I spend this?" }).click();
-			await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-			await expectSignedInAs(page, "Gomez");
-		},
-	);
+	test("#0161 the dashboard has no Open ... link in the page; the Menu goes to Can I spend this? and keeps who you are", async ({
+		page,
+	}) => {
+		await openAs(page, "admin", "/dashboard");
+		await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+		const main = page.getByRole("main");
+		await expect(main.getByRole("link", { name: /^Open (the dashboard|Can I spend this\?)/ })).toHaveCount(0);
+		await expect(main.getByRole("link", { name: /^Back to / })).toHaveCount(0);
+		const nav = await openMenu(page);
+		await nav.getByRole("link", { name: "Can I spend this?" }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
+		await expectSignedInAs(page, "Gomez");
+	});
 
 	test(
 		"#0164 the Owed to family card is money out: it names who it is owed to, with a minus",
-		{ tag: ["@money-rule", "@desktop-only"] },
+		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/dashboard");
 			const owed = page.getByRole("main").getByText("Owed to Uncle Fester");

@@ -8,8 +8,7 @@ import { openAs, type Who } from "./support/people";
  * gifts (`?christmas=list`): three bought, four not. Both people use the page and both edit an open year; only the admin closes a
  * year. `?christmas=over` has Santa over budget, `?christmas=closed` is a year already closed, `?christmas=empty` has nothing yet.
  * The page opens on its dashboard; buttons at the top switch to the Wishlist and to Shop and wrap.
- * It is in the sidebar's list and the phone's Menu panel, never a tab. Tagged `@christmas`: playwright.config.ts leaves them out
- * against an app without the page (CHRISTMAS=1 runs them).
+ * It is in the sidebar's list and the phone's Menu panel, never a tab.
  */
 const PEOPLE: readonly Who[] = ["admin", "member"];
 
@@ -45,7 +44,7 @@ async function openList(
 	if (tab !== "Dashboard") await section(page, tab);
 }
 
-test.describe("Christmas", { tag: "@christmas" }, () => {
+test.describe("Christmas", () => {
 	test("#4528 it is a page in the menu for both people, opened from the sidebar or the Menu panel", async ({
 		page,
 	}) => {

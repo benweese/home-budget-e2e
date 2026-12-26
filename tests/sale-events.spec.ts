@@ -6,8 +6,8 @@ import { openAs, type Who } from "./support/people";
 /**
  * home-budget's sale events: a one-off sale (like Black Friday) with a name, a first and last day and a budget, shown as a section at
  * the foot of the Envelopes page. A purchase whose note has the sale's #word draws the budget down; going over is a heads-up, never
- * a stop. The admin adds and changes sales; everyone sees them. Tagged `@sale-events` (and `@a11y` for the axe check):
- * playwright.config.ts leaves them out against an app without sale events (SALE_EVENTS=1 runs them). The demo's Thursday, Dec 3, is
+ * a stop. The admin adds and changes sales; everyone sees them. The axe check is tagged
+ * `@a11y`. The demo's Thursday, Dec 3, is
  * today; `?sales=list|empty` picks what the section starts with. Locators go by role and name.
  */
 const open = async (page: Page, who: Who, sales: "list" | "empty" = "list"): Promise<Locator> => {
@@ -23,7 +23,7 @@ const card = (section: Locator, name: string) =>
 		.getByRole("listitem")
 		.filter({ has: section.page().getByRole("heading", { level: 3, name, exact: true }) });
 
-test.describe("sale events", { tag: ["@sale-events"] }, () => {
+test.describe("sale events", () => {
 	test("#0738 each sale says where it stands in words: on now, over budget, upcoming and closed, for both people", async ({
 		page,
 	}) => {

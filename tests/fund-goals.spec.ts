@@ -5,8 +5,7 @@ import { openAs, type Who } from "./support/people";
 /**
  * home-budget's fund goals: an optional amount to reach and day to reach it by on a fund, worded on its Envelopes row as a word, an
  * icon and a sentence ("$600.00 by Dec 20, you're $150.00 behind."), set from the fund's More section by the admin and the member
- * alike. Tagged `@fund-goals` (and `@a11y` for the axe check): playwright.config.ts leaves them out against an app without goals
- * (FUND_GOALS=1 runs them). The demo's Thursday, Dec 3, is today; `?envelopes=goals` starts the page with goals on six funds. Locators go
+ * alike. The axe check is tagged `@a11y`. The demo's Thursday, Dec 3, is today; `?envelopes=goals` starts the page with goals on six funds. Locators go
  * by role and name; the rows are matched by their own words, so the same specs pass in the phone's rows and the wide table.
  */
 const FUND = "Uncle Fester's gift";
@@ -23,7 +22,7 @@ const row = (page: Page, name: string) =>
 		.or(page.getByRole("row"))
 		.filter({ has: page.getByRole("button", { name: `Edit ${name}`, exact: true }) });
 
-test.describe("a fund's goal", { tag: ["@fund-goals"] }, () => {
+test.describe("a fund's goal", () => {
 	test("#0330 each standing is said in words: behind, ahead, done, no day set and the day passed, for both people", async ({
 		page,
 	}) => {

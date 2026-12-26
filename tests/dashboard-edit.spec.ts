@@ -23,7 +23,7 @@ async function columnsOf(page: Page): Promise<number> {
 	return grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
 }
 
-test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => {
+test.describe("dashboard editing", { tag: "@dashboard" }, () => {
 	test("#0700 every card has its own Hide button while editing, big enough to press", async ({ page }) => {
 		await edit(page);
 		const hide = page.getByRole("button", { name: "Hide Savings" });
@@ -81,7 +81,7 @@ test.describe("dashboard editing", { tag: ["@dashboard", "@dash-five"] }, () => 
 	);
 });
 
-test.describe("dashboard columns", { tag: ["@dashboard", "@dash-five", "@desktop-only"] }, () => {
+test.describe("dashboard columns", { tag: ["@dashboard", "@desktop-only"] }, () => {
 	for (const [id, width, columns] of [
 		["#0704", 1920, 5],
 		// 1500, not exactly 90rem (1440): a classic scrollbar takes width off the page on a headed run.
@@ -146,7 +146,7 @@ async function openTrendSettings(page: Page): Promise<void> {
 	await page.getByText("Settings, Last few months").click();
 }
 
-test.describe("Last few months", { tag: ["@dashboard", "@dash-five"] }, () => {
+test.describe("Last few months", { tag: "@dashboard" }, () => {
 	async function addTrend(page: Page): Promise<void> {
 		await edit(page);
 		await page.getByRole("button", { name: "Add Last few months" }).click();

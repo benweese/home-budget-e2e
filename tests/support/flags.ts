@@ -1,14 +1,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { menuPanel, openMenu } from "./menu";
+import { closeMenuPanel, openMenu } from "./menu";
 import { openAs, type Who } from "./people";
 
 /**
  * Helpers for the warning flags (home-budget's Flags card on `/dashboard` and the flag under a Lynx Ledger line), in the demo:
  * the Addams household, with the seed's Thursday, Dec 3, as "today". Every page load starts over, so a test can answer anything.
  *
- * The app answers a flag two ways ("It's fine" and "Remind me in a week"); the older app had one "Dismiss" button. The
- * specs tagged @flag-actions need the new buttons; the one tagged @no-flag-actions is the old button's check (see
- * `playwright.config.ts`). Delete the old branch once the change is on home-budget's main.
+ * A flag takes two answers, "It's fine" and "Remind me in a week" (some word the first as their own question).
  */
 
 /** Opens the dashboard as that person and waits for the Flags card's list. */
@@ -42,14 +40,10 @@ export function stillGoingButtons(scope: Page | Locator): Locator {
 export function noJustThisTimeButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^No, just this time: / });
 }
+/** The "Remind me in a week" buttons. */
 export function remindButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^Remind me in a week: / });
 }
-/** The older app's one button. */
-export function dismissButtons(scope: Page | Locator): Locator {
-	return scope.getByRole("button", { name: /^Dismiss: / });
-}
-
 /** The Undo line's button after an answer ("Undo. <what was said>"). */
 export function undoButton(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^Undo\. / });
@@ -81,13 +75,6 @@ export async function expectOpenFlags(page: Page, open: number): Promise<void> {
 	await closeMenuPanel(page);
 }
 
-/** Closes the phone's menu panel with Escape when it is open (nothing to do on a wide screen). */
-export async function closeMenuPanel(page: Page): Promise<void> {
-	if (!(await menuPanel(page).isVisible())) return;
-	await page.keyboard.press("Escape");
-	await expect(menuPanel(page)).toBeHidden();
-}
-
 /** How many flags the Dashboard link says are open, once it says (it waits for the count to arrive: the shell reads it after sign-in). */
 export async function openFlagCount(nav: Locator): Promise<number> {
 	await expect(dashboardLink(nav).first()).toHaveAccessibleName(/, \d+ flags?$/);
@@ -112,7 +99,6 @@ export function remindedLine(scope: Page | Locator, title: string): Locator {
 /**
  * "Look at this later" (home-budget's hand-set mark on a Lynx Ledger line, in the Edit transaction form): the labelled group, its
  * one button ("Mark to look at later" or "Take the mark off", named with the line after a colon) and its own status line.
- * The specs tagged @look-later need it (see `playwright.config.ts`).
  */
 export function lookLaterGroup(page: Page): Locator {
 	return page.getByRole("group", { name: "Look at this later" });
@@ -122,6 +108,7 @@ export function lookLaterGroup(page: Page): Locator {
 export function markButton(page: Page, line: string): Locator {
 	return lookLaterGroup(page).getByRole("button", { name: `Mark to look at later: ${line}` });
 }
+/** The same button once the line is marked. */
 export function unmarkButton(page: Page, line: string): Locator {
 	return lookLaterGroup(page).getByRole("button", { name: `Take the mark off: ${line}` });
 }

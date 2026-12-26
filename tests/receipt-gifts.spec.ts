@@ -4,8 +4,7 @@ import { openAs, type Who } from "./support/people";
 /**
  * Marking gifts bought from a receipt, on the Receipts page. It reads the demo's Addams household with both lists on
  * (`?receipts=list&christmas=list`): the saved "Spooky Toys" receipt ($32.50 paid: a $22.00 doll and $8.00 rails, plus $2.50 tax) and
- * the seven made-up gifts, of which the Black velvet cloak and the Dynamite plunger are not bought. Tagged `@receipt-gifts`:
- * playwright.config.ts leaves them out against an app without the panel (RECEIPT_GIFTS=1 runs them).
+ * the seven made-up gifts, of which the Black velvet cloak and the Dynamite plunger are not bought.
  */
 const LISTS = "&receipts=list&christmas=list";
 const CLOAK = "Wednesday: Black velvet cloak";
@@ -24,7 +23,7 @@ async function openPanel(page: Page, who: Who, lists = LISTS): Promise<void> {
 	await expect(page.getByRole("heading", { level: 2, name: "Gifts from this receipt" })).toBeVisible();
 }
 
-test.describe("Gifts from a receipt", { tag: "@receipt-gifts" }, () => {
+test.describe("Gifts from a receipt", () => {
 	test("#4551 a picked gift is bought for its share of what was paid, and the Christmas list shows it", async ({
 		page,
 	}) => {

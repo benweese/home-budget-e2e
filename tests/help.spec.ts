@@ -66,30 +66,18 @@ test.describe("Help and Emergency", { tag: "@help" }, () => {
 		await expect(card.getByRole("listitem").first()).toContainText("Reload the page.");
 	});
 
-	test(
-		"#0058 Back to Can I spend this? goes back to Partner's page",
-		{ tag: "@no-money-rule" },
-		async ({ page }) => {
-			await openAs(page, "member", "/help");
-			await page.getByRole("link", { name: "Back to Can I spend this?" }).click();
-			await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-		},
-	);
-
-	test(
-		"#0160 Help and Emergency have no Back to link in the page, and the Menu still reaches Can I spend this?",
-		{ tag: "@money-rule" },
-		async ({ page }) => {
-			for (const path of ["/help", "/emergency"]) {
-				await openAs(page, "member", path);
-				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-				await expect(page.getByRole("main").getByRole("link", { name: /^Back to / })).toHaveCount(0);
-			}
-			await openAs(page, "member", "/help");
-			const nav = await openMenu(page);
-			await nav.getByRole("link", { name: "Can I spend this?" }).click();
-			await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
-			await expectSignedInAs(page, "Morticia");
-		},
-	);
+	test("#0160 Help and Emergency have no Back to link in the page, and the Menu still reaches Can I spend this?", async ({
+		page,
+	}) => {
+		for (const path of ["/help", "/emergency"]) {
+			await openAs(page, "member", path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			await expect(page.getByRole("main").getByRole("link", { name: /^Back to / })).toHaveCount(0);
+		}
+		await openAs(page, "member", "/help");
+		const nav = await openMenu(page);
+		await nav.getByRole("link", { name: "Can I spend this?" }).click();
+		await expect(page.getByRole("heading", { level: 1, name: "Can I spend this?" })).toBeVisible();
+		await expectSignedInAs(page, "Morticia");
+	});
 });

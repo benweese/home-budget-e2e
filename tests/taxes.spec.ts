@@ -1,12 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink, openPage, HUBS } from "./support/menu";
+import { openMenu, menuLink, openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The Taxes page (home-budget's Taxes: the year's forms, reminders, the numbers copied off each form and the worksheet for H&R Block). A wide-screen page: a phone shows the "This screen is desktop only" card. The demo keeps changes in memory, so a page load
 // starts over. The Addams household's 2025 year has a W-2 each for Gomez (entered) and Morticia (received, no numbers), a 1099-INT, a
 // 1098 and a NEST 529 entered, a 1099-R and the county notice expected, an IRA statement received with its numbers saved, and a
 // daycare statement new this year; the demo's today is Thu Dec 3. `?taxes=none|empty|done|owed|aside|old` picks another household. Numbers #4450
-// and up; tagged @taxes (left out of runs against an app without the page). Fictional names and amounts only; a Social Security
+// and up. Fictional names and amounts only; a Social Security
 // number shape is built from parts so none sits in this file.
 
 /** What a Social Security number looks like (the page must refuse it everywhere), built from parts. */
@@ -35,7 +35,7 @@ async function sideways(page: Page): Promise<number> {
 	return page.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth);
 }
 
-test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
+test.describe("the Taxes page", () => {
 	for (const who of ["admin", "member"] as const) {
 		test(
 			`#4450 the page list has Taxes on a wide screen, and it opens the page for the ${who}`,
@@ -57,14 +57,12 @@ test.describe("the Taxes page", { tag: ["@taxes"] }, () => {
 			await expect(page.getByText("Taxes needs a wider screen than this one.")).toBeVisible();
 			await expect(heading(page, "Forms to collect")).toHaveCount(0);
 			const nav = await openMenu(page);
-			await expect(pageLink(nav, "Taxes")).toHaveCount(0);
-			if (HUBS) {
-				// Nor does the Reports page offer it on a phone.
-				await pageLink(nav, "Reports").click();
-				const main = page.getByRole("main");
-				await expect(pageLink(main, "Year in review")).toBeVisible();
-				await expect(pageLink(main, "Taxes")).toHaveCount(0);
-			}
+			await expect(menuLink(nav, "Taxes")).toHaveCount(0);
+			// Nor does the Reports page offer it on a phone.
+			await menuLink(nav, "Reports").click();
+			const main = page.getByRole("main");
+			await expect(menuLink(main, "Year in review")).toBeVisible();
+			await expect(menuLink(main, "Taxes")).toHaveCount(0);
 		},
 	);
 

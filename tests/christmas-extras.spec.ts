@@ -3,8 +3,7 @@ import { openAs, type Who } from "./support/people";
 
 /**
  * Christmas's other lists, reached by buttons on the same page: the card list (kept from year to year) and December plans.
- * The demo (`?christmas=list`) has three made-up cards and three plans. Tagged `@christmas-extras`: playwright.config.ts
- * leaves them out against an app without these lists (CHRISTMAS_EXTRAS=1 runs them).
+ * The demo (`?christmas=list`) has three made-up cards and three plans.
  */
 const button = (page: Page, name: string | RegExp): Locator =>
 	page.getByRole("button", { name, exact: typeof name === "string" });
@@ -17,7 +16,7 @@ async function openSection(page: Page, who: Who, name: "Cards" | "Plans", scenar
 	await button(page, name).click();
 }
 
-test.describe("Christmas lists", { tag: ["@christmas", "@christmas-extras"] }, () => {
+test.describe("Christmas lists", () => {
 	test("#4546 the card list counts what is sent, and a card can be added, ticked and removed", async ({
 		page,
 	}) => {

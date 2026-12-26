@@ -5,7 +5,7 @@ import { openReport } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * "Spending breakdown": its row in the Reports hub (before the hubs, on the Account page; for both people) and the page it opens: one fund or
+ * "Spending breakdown": its row in the Reports hub (for both people) and the page it opens: one fund or
  * tag, what will be sent, and the PDF made in the browser. The demo's own household; no network is used.
  */
 async function openBreakdown(page: Page, who: "admin" | "member"): Promise<void> {
@@ -22,7 +22,7 @@ async function pickFirstFund(page: Page): Promise<void> {
 	await expect(page.getByRole("heading", { level: 2, name: "What's in the PDF" })).toBeVisible();
 }
 
-test.describe("spending breakdown", { tag: "@breakdown" }, () => {
+test.describe("spending breakdown", () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#4520 ${who} opens it from the menu, picks a fund and downloads the PDF`, async ({ page }) => {
 			await openBreakdown(page, who);

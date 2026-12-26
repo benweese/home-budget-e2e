@@ -6,7 +6,7 @@ import { PEOPLE, openAs, type Who } from "./support/people";
 // The subscription audit in the demo (the Addams household, seed Thursday Dec 3, `?recurring=subscriptions` adds made-up
 // subscriptions: Ghoulflix went from $12.99 to $15.99 on Oct 1, Cobweb TV was cut, one ended and one starts later). Ask Bob answers
 // from facts with no model, for both people, by the suggested question or by another wording; the admin's Recurring page lists
-// what went up. Left out of runs against an app that does not have it yet (playwright.config.ts, @subscription-audit).
+// what went up.
 
 const SUBS = "&recurring=subscriptions";
 const COST = "4 subscriptions cost about $38.74 a month ($464.88 a year).";
@@ -24,7 +24,7 @@ const WHO: readonly { who: Who; name: string }[] = [
 	{ who: "member", name: PEOPLE.member.name },
 ];
 
-test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
+test.describe("Ask Bob: subscriptions", () => {
 	for (const { who, name } of WHO) {
 		test(`#0625 the suggested question answers ${name} with the cost, each subscription and what went up`, async ({
 			page,
@@ -67,7 +67,7 @@ test.describe("Ask Bob: subscriptions", { tag: "@subscription-audit" }, () => {
 	});
 });
 
-test.describe("Recurring items: subscriptions that went up", { tag: "@subscription-audit" }, () => {
+test.describe("Recurring items: subscriptions that went up", () => {
 	test("#0629 the list names the subscription that went up, with the old and new amount, the rise and the day", async ({
 		page,
 	}) => {

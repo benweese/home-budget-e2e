@@ -4,8 +4,7 @@ import { openAs, type Who } from "./support/people";
 /**
  * Christmas's buyer list, on the page's "Buyers" section: the admin adds, renames, removes and restores who buys gifts; a Member
  * reads the names. A removed buyer is offered for nothing new and keeps what was recorded under it. Everything here is made up
- * (the demo's `?christmas=list|tagged`), and each test stays on one page load, so the demo keeps what it saved. Tagged
- * `@christmas-buyers`: playwright.config.ts leaves them out against an app without the list (CHRISTMAS_BUYERS=1 runs them).
+ * (the demo's `?christmas=list|tagged`), and each test stays on one page load, so the demo keeps what it saved.
  */
 const button = (page: Page, name: string | RegExp): Locator =>
 	page.getByRole("button", { name, exact: typeof name === "string" });
@@ -25,7 +24,7 @@ async function addGift(page: Page): Promise<void> {
 	await button(page, "Add a gift").click();
 }
 
-test.describe("Christmas buyer list", { tag: ["@christmas", "@christmas-buyers"] }, () => {
+test.describe("Christmas buyer list", () => {
 	test("#5323 the admin adds a buyer with a Ledger tag, and a new gift can take it", async ({ page }) => {
 		await open(page, "admin");
 		await button(page, "Buyers").click();
