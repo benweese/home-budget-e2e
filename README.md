@@ -116,8 +116,8 @@ Tests run against home-budget's `main`. The one exception is the avatar menu's o
 
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`, `@ledger`, …), so `--grep @ledger`
 picks a group. `@iphone-only` / `@desktop-only` pick the project: `phone` and `iphone` run the first, `desktop` the
-second. `@chromium-only` leaves a slow check Chromium already covers out of WebKit (`iphone`, `ipad`); don't combine
-it with `@iphone-only`, which no project would run. Accessibility scans use
+second. `@chromium-only` leaves a slow check Chromium already covers out of WebKit (`iphone`, `ipad`).
+Accessibility scans use
 [playwright-test-commons](https://github.com/benweese/playwright-test-commons)' `expectNoA11yViolations`. Every run
 prints the home-budget commit it tested.
 
