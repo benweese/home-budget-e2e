@@ -21,6 +21,10 @@ updates:
       # Remove when the runtime moves past Node 24 LTS (the Node 24 decision; @types/node majors track Node majors).
       - dependency-name: "@types/node"
         versions: [">=25"]
+      # 1.66.1 ships a WebKit build where nested grids lay out in exponential time (some pages take minutes).
+      # A later release with a fixed WebKit is welcome: the WebKit jobs on that update say whether it is.
+      - dependency-name: "@playwright/test"
+        versions: ["1.66.1"]
   # Actions pinned to commit SHAs in .github/workflows (the "# vX.Y.Z" comments are updated too).
   - package-ecosystem: github-actions
     directory: /
