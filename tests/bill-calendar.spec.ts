@@ -6,8 +6,7 @@ import { openAs, type Who } from "./support/people";
  * The Bill calendar (`/bill-calendar`): a month of what is due each day, what comes in, and where the balance ends the day.
  * It reads the demo's Addams household (the seed's Thursday, Dec 3, is today; the forecast covers 90 days, to Mar 2). Both people
  * see it; it is in the sidebar's list and the phone's Menu panel, never a tab. A wide page draws a table, a narrow one a list of
- * weeks: the specs go by role and text so they pass in both. Tagged `@bill-calendar`: playwright.config.ts leaves them out against an
- * app without the page (BILL_CALENDAR=1 runs them).
+ * weeks: the specs go by role and text so they pass in both.
  */
 const PEOPLE: readonly Who[] = ["admin", "member"];
 
@@ -20,7 +19,7 @@ async function sideways(page: Page): Promise<number> {
 	return page.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth);
 }
 
-test.describe("the Bill calendar", { tag: "@bill-calendar" }, () => {
+test.describe("the Bill calendar", () => {
 	test("#0310 it is a page in the menu for both people, opened from the sidebar or the Menu panel", async ({
 		page,
 	}) => {

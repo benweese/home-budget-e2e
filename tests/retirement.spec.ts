@@ -1,14 +1,14 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { flagsCard } from "./support/flags";
-import { accountPageLists, HUBS, openAdminPage, openPage } from "./support/menu";
+import { accountPageLists, openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The Retirement page (home-budget's retirement accounts, contributions and Social Security estimates): both people read it, only the
 // admin types anything, every figure is a range in today's dollars, and each person's retirement age slider moves the figures without
 // saving. The Addams demo has three accounts and both people's 2026 estimates; today is Thu Dec 3 (the demo's clock is fixed there).
-// `?retirement=empty|due|over|stale` picks another household; writes live in memory, so a page load starts over. Numbers #5200 and up;
-// tagged @retirement (left out of runs against an app without the page). Fictional names and amounts only.
+// `?retirement=empty|due|over|stale` picks another household; writes live in memory, so a page load starts over. Numbers #5200 and up.
+// Fictional names and amounts only.
 
 const RANGE = /\$[\d,]+\.\d{2} to \$[\d,]+\.\d{2} a month/;
 const ASK = "Pull Social Security estimates from ssa.gov";
@@ -28,12 +28,10 @@ async function open(page: Page, who: Who, query = ""): Promise<void> {
 	await expect(heading(page, "Assumptions")).toBeVisible();
 }
 
-test.describe("the Retirement page", { tag: ["@retirement"] }, () => {
+test.describe("the Retirement page", () => {
 	test("#5200 the admin opens it from the menu", async ({ page }) => {
 		await openAs(page, "admin", "/spend");
-		// In the Goals hub, or before the hubs a row on the admin's Account page.
-		if (HUBS) await openPage(page, "Retirement", "Goals");
-		else await openAdminPage(page, "Retirement");
+		await openPage(page, "Retirement", "Goals");
 		await expect(page).toHaveURL(/\/retirement/);
 		await expect(heading(page, "Retirement", 1)).toBeVisible();
 	});
@@ -46,10 +44,8 @@ test.describe("the Retirement page", { tag: ["@retirement"] }, () => {
 		await expect(accountPageLists(page).getByRole("link", { name: "Retirement", exact: true })).toHaveCount(
 			0,
 		);
-		if (HUBS) {
-			await openPage(page, "Retirement", "Goals");
-			await expect(heading(page, "Retirement", 1)).toBeVisible();
-		}
+		await openPage(page, "Retirement", "Goals");
+		await expect(heading(page, "Retirement", 1)).toBeVisible();
 	});
 
 	test("#5202 the admin sees a range for each person and for both together, in today's dollars", async ({

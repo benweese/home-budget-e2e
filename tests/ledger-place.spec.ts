@@ -13,11 +13,11 @@ import {
 
 /**
  * Putting a Lynx Ledger line on a day and a place in it: the "Move to a day" form (a button way, no drag: every device) and
- * the handle dragged onto a line or a day (a wide screen only). Tagged @ledger and @ledger-place (left out against a
- * home-budget without the form; see playwright.config.ts). Every page load starts the demo over. Today (Thu Dec 3) holds two
+ * the handle dragged onto a line or a day (a wide screen only). Tagged @ledger.
+ * Every page load starts the demo over. Today (Thu Dec 3) holds two
  * typed charges, Lurch Hardware (-$32.10) and Gloom Coffee (-$19.50); Sat Dec 5 holds a planned Gloom Coffee of its own.
  */
-test.describe("the Lynx Ledger: a day and a place", { tag: ["@ledger", "@ledger-place"] }, () => {
+test.describe("the Lynx Ledger: a day and a place", { tag: "@ledger" }, () => {
 	const gloom = (page: Page) => entry(page, "Gloom Coffee", "$19.50");
 	const day = (page: Page) => page.getByLabel("Day", { exact: true });
 	const place = (page: Page) => page.getByLabel("Place in the day");

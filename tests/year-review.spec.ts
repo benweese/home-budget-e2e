@@ -3,7 +3,7 @@ import { openReport } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * "Year in review": its row in the Reports hub (before the hubs, on the Account page; for both people) and the page it opens: the year in
+ * "Year in review": its row in the Reports hub (for both people) and the page it opens: the year in
  * numbers, the seven insights as cards, and the totals. The demo's own household; no network is used.
  */
 async function openYearReview(page: Page, who: "admin" | "member"): Promise<void> {

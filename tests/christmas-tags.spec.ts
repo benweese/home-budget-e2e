@@ -4,8 +4,7 @@ import { openAs } from "./support/people";
 /**
  * Christmas buyers' names and Ledger tags: the Christmas page says a buyer's name (a renamed Fund buyer) and counts the tagged Ledger
  * lines. `?christmas=tagged` starts with the name "Uncle Fester" and a tag for each buyer (all made up). Changing the list is
- * christmas-buyers.spec.ts. Tagged `@christmas-tags`: playwright.config.ts leaves them out against an app without the feature
- * (CHRISTMAS_TAGS=1 runs them).
+ * christmas-buyers.spec.ts.
  */
 const category = (page: Page, name: string): Locator =>
 	page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name, exact: true }) });
@@ -14,7 +13,7 @@ const dashboard = async (page: Page): Promise<void> => {
 	await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
 };
 
-test.describe("Christmas buyers' name and tags", { tag: ["@christmas", "@christmas-tags"] }, () => {
+test.describe("Christmas buyers' name and tags", () => {
 	test("#4551 both people see the Fund buyer's name, and bought beside tagged spending", async ({ page }) => {
 		for (const who of ["admin", "member"] as const) {
 			await test.step(`as ${who}`, async () => {

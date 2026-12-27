@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { PEOPLE, openAs, type Who } from "./support/people";
 
 // Ask Bob's week-ahead question in the demo (the Addams household, seed Thursday Dec 3): answered from the forecast's facts with
-// no model, for both people, by the suggested question or by one of its other wordings. Left out of runs against an app that does
-// not have it yet (playwright.config.ts, @week-ahead).
+// no model, for both people, by the suggested question or by one of its other wordings.
 
 const FIRST_LINE =
 	"3 bills due this week, $770.00 in all; lowest balance is $5,447.50 on Thu, Dec 3, above the $500.00 cushion.";
@@ -18,7 +17,7 @@ const WHO: readonly { who: Who; name: string }[] = [
 	{ who: "member", name: PEOPLE.member.name },
 ];
 
-test.describe("Ask Bob: the week ahead", { tag: "@week-ahead" }, () => {
+test.describe("Ask Bob: the week ahead", () => {
 	for (const { who, name } of WHO) {
 		test(`#0493 the suggested question answers ${name} with the week's bills and lowest balance`, async ({
 			page,

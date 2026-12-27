@@ -8,12 +8,12 @@ export const PEOPLE = {
 	member: { name: "Morticia", as: "member" },
 } as const;
 
+/** Which of the two demo people: `?as=admin` or `?as=member`. */
 export type Who = keyof typeof PEOPLE;
 
 /**
  * `extra` for `openAs`: a household whose sales tax rate is 0, so Can I spend this? adds no tax and its totals are the
- * prices typed. home-budget's sales tax (default place's rate, on by default in the demo) only reads this switch; an app
- * without sales tax ignores the unknown parameter, so the same spec passes against both.
+ * prices typed. Only the demo reads this switch.
  */
 export const NO_TAX = "&tax=off";
 
@@ -22,11 +22,10 @@ export async function openAs(page: Page, who: Who, path: string, extra = ""): Pr
 	await page.goto(`${path}?as=${who === "admin" ? PEOPLE.admin.as : PEOPLE.member.as}${extra}`);
 }
 
-/** Waits until Partner's page has its numbers (the Check form is there). */
 /**
- * The "Envelopes this week" section of Can I spend this?, opened. On a phone the new page loads it folded behind one button
- * (`aria-expanded="false"`); the older page, and a wide screen, show the cards with no button: this presses the button only
- * when it is there and closed, so a spec passes against both. Call it again after an action that re-reads the cards.
+ * The "Envelopes this week" section of Can I spend this?, opened. A phone loads it folded behind one button, a wide
+ * screen shows the cards with no button: this presses the button only when it is there and closed. Call it again after
+ * an action that re-reads the cards.
  */
 export async function openEnvelopes(page: Page): Promise<Locator> {
 	const region = page.getByRole("region", { name: "Envelopes this week" });
@@ -38,6 +37,7 @@ export async function openEnvelopes(page: Page): Promise<Locator> {
 	return region;
 }
 
+/** Waits until Can I spend this? has its numbers (the Check form is there). */
 export async function spendReady(page: Page): Promise<void> {
 	await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
 }
@@ -54,11 +54,9 @@ export async function check(
 }
 
 /**
- * Ticks "No sales tax on this" where the page has it, so the entry is the price typed. The real API (no demo switch) adds
- * its default place's rate to a check once home-budget has sales tax; before that the page has no such box and adds none, so
- * there is nothing to tick. Call it once the page has its numbers (`spendReady`).
+ * Ticks "No sales tax on this", so the entry is the price typed. For the real API, which has no `?tax=off` switch and
+ * adds its default place's rate to a check. Call it once the page has its numbers (`spendReady`).
  */
 export async function noSalesTax(page: Page): Promise<void> {
-	const box = page.getByRole("checkbox", { name: /^No sales tax on this/ });
-	if ((await box.count()) > 0) await box.check();
+	await page.getByRole("checkbox", { name: /^No sales tax on this/ }).check();
 }

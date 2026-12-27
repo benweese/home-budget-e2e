@@ -3,7 +3,7 @@ import { openReport } from "./support/menu";
 import { openAs } from "./support/people";
 
 /**
- * "Monthly recap": its row in the Reports hub (before the hubs, on the Account page; for both people) and the page it opens: a month set against the average of the
+ * "Monthly recap": its row in the Reports hub (for both people) and the page it opens: a month set against the average of the
  * months before it, the sections it shows, and the owner filter. The demo's own household; no network is used.
  */
 async function openRecap(page: Page, who: "admin" | "member"): Promise<void> {
@@ -12,7 +12,7 @@ async function openRecap(page: Page, who: "admin" | "member"): Promise<void> {
 	await expect(page.getByRole("heading", { level: 1, name: "Monthly recap" })).toBeVisible();
 }
 
-test.describe("monthly recap", { tag: ["@account-page"] }, () => {
+test.describe("monthly recap", () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#0738 ${who} opens Monthly recap from the menu and sees the sections`, async ({ page }) => {
 			await openRecap(page, who);

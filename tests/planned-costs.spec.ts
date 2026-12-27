@@ -7,8 +7,7 @@ import { openAs, type Who } from "./support/people";
  * "Can we afford it?" answer. It reads the demo's Addams household (the seed's Thursday, Dec 3, is today) with its six made-up planned
  * costs (`?planned=list`): three needs (Gargoyle repair and Crypt insurance top-up added by Gomez, Nevermore tuition by Morticia) and
  * three wants (Telescope for the tower by Gomez, Haunted pipe organ and Chandelier by Morticia). Both people use the page; it is in
- * the sidebar's list and the phone's Menu panel, never a tab. Tagged `@planned-costs`: playwright.config.ts leaves them out against
- * an app without the page (PLANNED_COSTS=1 runs them).
+ * the sidebar's list and the phone's Menu panel, never a tab.
  */
 const PEOPLE: readonly Who[] = ["admin", "member"];
 const LIST = "&planned=list";
@@ -25,7 +24,7 @@ async function openList(page: Page, who: Who): Promise<void> {
 	await expect(page.getByRole("heading", { level: 2, name: "Needs", exact: true })).toBeVisible();
 }
 
-test.describe("Planned costs", { tag: "@planned-costs" }, () => {
+test.describe("Planned costs", () => {
 	test("#0738 it is a page in the menu for both people, opened from the sidebar or the Menu panel", async ({
 		page,
 	}) => {

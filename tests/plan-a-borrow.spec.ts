@@ -5,8 +5,7 @@ import { openAs } from "./support/people";
 // "Plan a borrow": the admin's form on the Money movements page. It previews what taking money out of the mortgage pot would do
 // (the pot now and after, what each paycheck still to come puts back, the lock window and Can I spend) and saves a planned Mortgage
 // borrow only on the button. The demo's Addams household has $1,450.00 as its Escrow and today is Thu Dec 3, so the pot is $0.00
-// until the Dec 4 set-aside: a borrow dated Dec 3 is refused and one dated Dec 10 is fine. Numbers #0480 and up; tagged
-// @plan-borrow (left out of runs against an app without the form).
+// until the Dec 4 set-aside: a borrow dated Dec 3 is refused and one dated Dec 10 is fine. Numbers #0480 and up.
 
 const section = (page: Page) => page.getByRole("region", { name: "Plan a borrow" });
 const amount = (page: Page) => section(page).getByLabel("Amount to borrow", { exact: true });
@@ -23,7 +22,7 @@ async function fill(page: Page, cents: string, date: string): Promise<void> {
 	await day(page).fill(date);
 }
 
-test.describe("plan a borrow", { tag: ["@plan-borrow"] }, () => {
+test.describe("plan a borrow", () => {
 	test("#0480 the form has visible labels for the amount and the day, and a button", async ({ page }) => {
 		await open(page);
 		await expect(section(page).getByRole("heading", { level: 2, name: "Plan a borrow" })).toBeVisible();

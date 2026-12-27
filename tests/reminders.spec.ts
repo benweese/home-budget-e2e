@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openMenu, pageLink as menuLink, HUBS } from "./support/menu";
+import { openMenu, menuLink } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -7,8 +7,7 @@ import { openAs, type Who } from "./support/people";
  * household (the seed's Thursday, Dec 3, is today) with its four made-up reminders (`?reminders=list`): "Cancel the cauldron-polish
  * trial" (Nov 28, overdue), "Call the crypt insurance guy" (today), "Renew the hearse parking permit" (Dec 11) and the ticked-off
  * "Return the library book on poisons". Both people use the one list; it is in the sidebar's list and the phone's Menu panel, never a
- * tab, with a count of what is due. Tagged `@reminders`: playwright.config.ts leaves them out against an app without the page
- * (REMINDERS=1 runs them).
+ * tab, with a count of what is due.
  */
 const PEOPLE: readonly Who[] = ["admin", "member"];
 const LIST = "&reminders=list";
@@ -27,17 +26,17 @@ async function openList(page: Page, who: Who): Promise<void> {
 	await expect(page.getByRole("heading", { level: 2, name: "To do", exact: true })).toBeVisible();
 }
 
-test.describe("Reminders", { tag: "@reminders" }, () => {
+test.describe("Reminders", () => {
 	test("#4415 it is a page in the menu for both people, opened from the sidebar or the Menu panel, with a count of what is due", async ({
 		page,
 	}) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend", LIST);
 			const nav = await openMenu(page);
-			const entry = menuLink(nav, HUBS ? "Bills and dates" : "Reminders");
-			await expect(entry).toContainText("2 due");
-			if (HUBS) await entry.click();
-			const row = menuLink(HUBS ? page.getByRole("main") : nav, "Reminders");
+			const hub = menuLink(nav, "Bills and dates");
+			await expect(hub).toContainText("2 due");
+			await hub.click();
+			const row = menuLink(page.getByRole("main"), "Reminders");
 			await expect(row).toContainText("2 due");
 			await row.click();
 			await expect(page).toHaveURL(/\/reminders/);

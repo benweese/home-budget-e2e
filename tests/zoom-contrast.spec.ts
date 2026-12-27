@@ -3,8 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * Low-vision checks on every page that reads from the demo: Increase Contrast (`prefers-contrast: more`) and browser zoom.
  * Browser zoom at 200% or 300% on a 402px phone is the same layout as a viewport 201px or 134px wide, so a viewport
- * change stands in for it. Written to pass on the app before and after its 7:1 Increase Contrast palette: the 7:1 test
- * is tagged @contrast-7 and left out (by playwright.config.ts) until the app has it.
+ * change stands in for it. #0177 checks the 7:1 Increase Contrast palette.
  */
 const PAGES = [
 	"/spend",
@@ -102,34 +101,32 @@ test.describe("zoom and Increase Contrast", { tag: ["@a11y", "@iphone-only"] }, 
 		}
 	});
 
-	test(
-		"#0177 under Increase Contrast the link, red and green colour tokens are 7:1 or better on the page, card and inner tile",
-		{ tag: "@contrast-7" },
-		async ({ page }) => {
-			await page.emulateMedia({ contrast: "more" });
-			await openAdmin(page, "/dashboard");
-			const result = await page.evaluate(() => {
-				const root = getComputedStyle(document.documentElement);
-				const hex = (name: string): string => root.getPropertyValue(name).trim();
-				const channel = (part: string): number => {
-					const c = parseInt(part, 16) / 255;
-					return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-				};
-				const lum = (h: string): number =>
-					0.2126 * channel(h.slice(1, 3)) + 0.7152 * channel(h.slice(3, 5)) + 0.0722 * channel(h.slice(5, 7));
-				const ratio = (a: string, b: string): number => {
-					const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-					return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
-				};
-				const surfaces = ["--hb-color-bg", "--hb-color-surface-raised", "--hb-color-surface-inner"];
-				const texts = ["--hb-color-text", "--hb-color-brand", "--hb-color-good", "--hb-color-bad"];
-				return texts.flatMap((fg) =>
-					surfaces.map((bg) => ({ pair: `${fg} on ${bg}`, ratio: ratio(hex(fg), hex(bg)) })),
-				);
-			});
-			for (const { pair, ratio } of result) {
-				expect(ratio, pair).toBeGreaterThanOrEqual(7);
-			}
-		},
-	);
+	test("#0177 under Increase Contrast the link, red and green colour tokens are 7:1 or better on the page, card and inner tile", async ({
+		page,
+	}) => {
+		await page.emulateMedia({ contrast: "more" });
+		await openAdmin(page, "/dashboard");
+		const result = await page.evaluate(() => {
+			const root = getComputedStyle(document.documentElement);
+			const hex = (name: string): string => root.getPropertyValue(name).trim();
+			const channel = (part: string): number => {
+				const c = parseInt(part, 16) / 255;
+				return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			};
+			const lum = (h: string): number =>
+				0.2126 * channel(h.slice(1, 3)) + 0.7152 * channel(h.slice(3, 5)) + 0.0722 * channel(h.slice(5, 7));
+			const ratio = (a: string, b: string): number => {
+				const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+				return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+			};
+			const surfaces = ["--hb-color-bg", "--hb-color-surface-raised", "--hb-color-surface-inner"];
+			const texts = ["--hb-color-text", "--hb-color-brand", "--hb-color-good", "--hb-color-bad"];
+			return texts.flatMap((fg) =>
+				surfaces.map((bg) => ({ pair: `${fg} on ${bg}`, ratio: ratio(hex(fg), hex(bg)) })),
+			);
+		});
+		for (const { pair, ratio } of result) {
+			expect(ratio, pair).toBeGreaterThanOrEqual(7);
+		}
+	});
 });

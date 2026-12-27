@@ -1,13 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addTransaction, openLedger } from "./support/ledger";
-import { openMenu, pageLink, openPage } from "./support/menu";
+import { openMenu, menuLink, openPage } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 // The debt management plan and the debts' tags on the Debts page (home-budget's Debts page, the `plan` household): the plan section with
 // what it pays and when it ends, the debts in it, the debts outside it, the plan's set-up, change and end flow, the plan's checkbox on a
 // debt's form, and a debt's Ledger tag. The demo keeps writes in memory, so a page load starts over. `?debts=plan` is the household with
-// the plan (an agency "Example Credit Counseling", three enrolled debts); `?debts=list` is the one without. Numbers #4418 and up; tagged
-// @debts (left out of runs against an app without the page). Fictional lenders and amounts only.
+// the plan (an agency "Example Credit Counseling", three enrolled debts); `?debts=list` is the one without. Numbers #4418 and up.
+// Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
 	page.getByRole("heading", { level, name, exact: true });
@@ -39,7 +39,7 @@ async function sideways(page: Page): Promise<number> {
 const addButton = (page: Page) => page.getByRole("button", { name: "Add a debt", exact: true });
 const endButton = (page: Page) => page.getByRole("button", { name: "End plan", exact: true });
 
-test.describe("the debt management plan on the Debts page", { tag: ["@debts"] }, () => {
+test.describe("the debt management plan on the Debts page", () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#4418 the ${who} reads the plan: what it is, its one payment and when the household is debt free`, async ({
 			page,
@@ -301,7 +301,7 @@ test.describe("the debt management plan on the Debts page", { tag: ["@debts"] },
 	}
 });
 
-test.describe("a debt's tag", { tag: ["@debts"] }, () => {
+test.describe("a debt's tag", () => {
 	for (const who of ["admin", "member"] as const) {
 		test(`#4431 the ${who} sees a tagged debt's tag, and that its balance counts the Ledger lines`, async ({
 			page,
@@ -362,7 +362,7 @@ test.describe("a debt's tag", { tag: ["@debts"] }, () => {
 		await expect(card(page, "Uncle Fester")).toContainText("#fester-loan");
 		await expect(card(page, "Uncle Fester")).toContainText("the family loan");
 		const nav = await openMenu(page);
-		await pageLink(nav, "The Lynx Ledger").click();
+		await menuLink(nav, "The Lynx Ledger").click();
 		await addTransaction(page, { amount: "100", note: "Sample payment #fester-loan" });
 		await openPage(page, "Debts", "Goals");
 		await expect(card(page, "Uncle Fester")).toContainText(/−.*\$12,900\.00/);

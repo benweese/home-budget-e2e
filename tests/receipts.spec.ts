@@ -6,8 +6,7 @@ import { openAs, type Who } from "./support/people";
 /**
  * Receipts (`/receipts`): a photo or PDF read into a form that a person checks before it counts. It reads the demo's Addams household
  * (`?receipts=list`): "Crypt Hardware" waiting to be checked, "Spooky Toys" saved and attached to its charge, and "Old Apothecary",
- * whose one item doesn't add up to its total. The demo's "reading" of any file is the same made-up receipt. Tagged `@receipts`:
- * playwright.config.ts leaves them out against an app without the page (RECEIPTS=1 runs them).
+ * whose one item doesn't add up to its total. The demo's "reading" of any file is the same made-up receipt.
  */
 const PEOPLE: readonly Who[] = ["admin", "member"];
 const LIST = "&receipts=list";
@@ -25,7 +24,7 @@ async function openList(page: Page, who: Who, extra = LIST): Promise<void> {
 	await expect(page.getByRole("heading", { level: 2, name: "Add a receipt" })).toBeVisible();
 }
 
-test.describe("Receipts", { tag: "@receipts" }, () => {
+test.describe("Receipts", () => {
 	test("#4522 it is a page in the menu for both people", async ({ page }) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend", LIST);

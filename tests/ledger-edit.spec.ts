@@ -325,7 +325,7 @@ test.describe("the Lynx Ledger: edit", { tag: "@ledger" }, () => {
  * Graveside Grocer lines; the one of $87.40 needed no note. The admin (Gomez) can fix a locked line's envelope and note
  * with no unlock, and unlock it to see its amount and day (still the bank's) and lock it again; a member (Morticia)
  * reads who can unlock it and has nothing to change but Private.
- * Amounts are written without their sign ("87.40"): the page draws money out as "-$" or "−$" depending on its version.
+ * Amounts are written without their sign ("87.40"): the name of a locked line's button carries no sign.
  */
 test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 	const locked = (page: Page) => entry(page, "Graveside Grocer", "87.40");
@@ -336,116 +336,102 @@ test.describe("the Lynx Ledger: locked lines", { tag: "@ledger" }, () => {
 		await expect(page.getByRole("heading", { level: 2, name: "Graveside Grocer" })).toBeVisible();
 	};
 
-	test(
-		"#0169 the admin fixes a locked line's envelope and note with one Save, and the day shows the fixed line",
-		{ tag: "@unlock" },
-		async ({ page }) => {
-			await openLocked(page, "admin");
-			await expect(
-				page.getByText(/You can still fix its envelope and note here and press Save/),
-			).toBeVisible();
-			// Open, with no unlock: the note and the envelope; the amount and day are not fields at all.
-			await expect(page.getByLabel("Amount")).toHaveCount(0);
-			await expect(page.getByLabel("Which day?")).toHaveCount(0);
-			await expect(page.getByLabel("Which envelope?")).toBeEnabled();
-			await page.getByLabel("Which envelope?").selectOption({ label: "Shopping" });
-			await page.getByLabel("What is it?").fill("Groceries for the wake");
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByText("Saved. Groceries for the wake, in Shopping.")).toBeVisible();
-			// Same day, the fixed line is still locked and now reads the new note and envelope.
-			await expect(dayHeading(page, "Tue Dec 1")).toBeVisible();
-			const row = entryRow(page, "Groceries for the wake", "87.40");
-			await expect(row).toContainText("Locked.");
-			await expect(row).toContainText("Shopping");
-			await expect(entryRow(page, "Graveside Grocer", "87.40")).toHaveCount(0);
-			await expect(entry(page, "Groceries for the wake", "87.40")).toBeFocused();
-			// Opened again it is still read-only where the bank decides, and says where it is now.
-			await entry(page, "Groceries for the wake", "87.40").click();
-			await expect(page.getByLabel("What is it?")).toHaveValue("Groceries for the wake");
-			await expect(page.getByLabel("Which envelope?")).toHaveValue("shopping");
-			await expect(page.getByRole("button", { name: "Unlock this line" })).toBeVisible();
-		},
-	);
+	test("#0169 the admin fixes a locked line's envelope and note with one Save, and the day shows the fixed line", async ({
+		page,
+	}) => {
+		await openLocked(page, "admin");
+		await expect(page.getByText(/You can still fix its envelope and note here and press Save/)).toBeVisible();
+		// Open, with no unlock: the note and the envelope; the amount and day are not fields at all.
+		await expect(page.getByLabel("Amount")).toHaveCount(0);
+		await expect(page.getByLabel("Which day?")).toHaveCount(0);
+		await expect(page.getByLabel("Which envelope?")).toBeEnabled();
+		await page.getByLabel("Which envelope?").selectOption({ label: "Shopping" });
+		await page.getByLabel("What is it?").fill("Groceries for the wake");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText("Saved. Groceries for the wake, in Shopping.")).toBeVisible();
+		// Same day, the fixed line is still locked and now reads the new note and envelope.
+		await expect(dayHeading(page, "Tue Dec 1")).toBeVisible();
+		const row = entryRow(page, "Groceries for the wake", "87.40");
+		await expect(row).toContainText("Locked.");
+		await expect(row).toContainText("Shopping");
+		await expect(entryRow(page, "Graveside Grocer", "87.40")).toHaveCount(0);
+		await expect(entry(page, "Groceries for the wake", "87.40")).toBeFocused();
+		// Opened again it is still read-only where the bank decides, and says where it is now.
+		await entry(page, "Groceries for the wake", "87.40").click();
+		await expect(page.getByLabel("What is it?")).toHaveValue("Groceries for the wake");
+		await expect(page.getByLabel("Which envelope?")).toHaveValue("shopping");
+		await expect(page.getByRole("button", { name: "Unlock this line" })).toBeVisible();
+	});
 
-	test(
-		"#0170 the admin is asked before a line unlocks, and Keep it locked leaves it locked",
-		{ tag: "@unlock" },
-		async ({ page }) => {
-			await openLocked(page, "admin");
-			await page.getByRole("button", { name: "Unlock this line" }).click();
-			const question = page.getByRole("group", { name: "Unlock this line?" });
-			await expect(question).toBeFocused();
-			await expect(question).toHaveAccessibleDescription(
-				/opens for editing: its note, envelope, status and Private/,
-			);
-			await page.getByRole("button", { name: "Keep it locked" }).click();
-			await expect(question).toHaveCount(0);
-			// Focus goes back to the button that asked, and nothing was unlocked.
-			await expect(page.getByRole("button", { name: "Unlock this line" })).toBeFocused();
-			await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
-		},
-	);
+	test("#0170 the admin is asked before a line unlocks, and Keep it locked leaves it locked", async ({
+		page,
+	}) => {
+		await openLocked(page, "admin");
+		await page.getByRole("button", { name: "Unlock this line" }).click();
+		const question = page.getByRole("group", { name: "Unlock this line?" });
+		await expect(question).toBeFocused();
+		await expect(question).toHaveAccessibleDescription(
+			/opens for editing: its note, envelope, status and Private/,
+		);
+		await page.getByRole("button", { name: "Keep it locked" }).click();
+		await expect(question).toHaveCount(0);
+		// Focus goes back to the button that asked, and nothing was unlocked.
+		await expect(page.getByRole("button", { name: "Unlock this line" })).toBeFocused();
+		await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
+	});
 
-	test(
-		"#0171 an unlocked line opens for editing but its amount and day stay the bank's, drawn as read-only text",
-		{ tag: "@unlock" },
-		async ({ page }) => {
-			await openLocked(page, "admin");
-			await page.getByRole("button", { name: "Unlock this line" }).click();
-			await page.getByRole("button", { name: "Yes, unlock it" }).click();
-			await expect(page.getByText(/^Unlocked\. Graveside Grocer, .*87\.40 is open to edit\./)).toBeVisible();
-			const amount = page.getByLabel("Amount");
-			await expect(amount).toHaveAttribute("readonly", "");
-			const day = page.getByLabel("Which day?");
-			await expect(day).toHaveAttribute("type", "text");
-			await expect(day).toHaveAttribute("readonly", "");
-			await expect(day).toHaveValue("Dec 1, 2026");
-			await expect(page.getByLabel("Status")).toBeEnabled();
-			await expect(page.getByLabel("Which envelope?")).toBeEnabled();
-			await expect(entryRow(page, "Graveside Grocer", "87.40")).toContainText("Unlocked");
-		},
-	);
+	test("#0171 an unlocked line opens for editing but its amount and day stay the bank's, drawn as read-only text", async ({
+		page,
+	}) => {
+		await openLocked(page, "admin");
+		await page.getByRole("button", { name: "Unlock this line" }).click();
+		await page.getByRole("button", { name: "Yes, unlock it" }).click();
+		await expect(page.getByText(/^Unlocked\. Graveside Grocer, .*87\.40 is open to edit\./)).toBeVisible();
+		const amount = page.getByLabel("Amount");
+		await expect(amount).toHaveAttribute("readonly", "");
+		const day = page.getByLabel("Which day?");
+		await expect(day).toHaveAttribute("type", "text");
+		await expect(day).toHaveAttribute("readonly", "");
+		await expect(day).toHaveValue("Dec 1, 2026");
+		await expect(page.getByLabel("Status")).toBeEnabled();
+		await expect(page.getByLabel("Which envelope?")).toBeEnabled();
+		await expect(entryRow(page, "Graveside Grocer", "87.40")).toContainText("Unlocked");
+	});
 
-	test(
-		"#0172 Lock it again locks an unlocked line in one press, with no question",
-		{ tag: "@unlock" },
-		async ({ page }) => {
-			await openLocked(page, "admin");
-			await page.getByRole("button", { name: "Unlock this line" }).click();
-			await page.getByRole("button", { name: "Yes, unlock it" }).click();
-			await page.getByRole("button", { name: "Lock it again" }).click();
-			await expect(
-				page.getByText(/^Locked again\. Graveside Grocer, .*87\.40 is the bank's and fixed once more\./),
-			).toBeVisible();
-			await expect(page.getByRole("button", { name: "Unlock this line" })).toBeVisible();
-			await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
-			await expect(page.getByLabel("Amount")).toHaveCount(0);
-			await expect(entryRow(page, "Graveside Grocer", "87.40")).not.toContainText("Unlocked");
-			await expect(entryRow(page, "Graveside Grocer", "87.40")).toContainText("Locked.");
-		},
-	);
+	test("#0172 Lock it again locks an unlocked line in one press, with no question", async ({ page }) => {
+		await openLocked(page, "admin");
+		await page.getByRole("button", { name: "Unlock this line" }).click();
+		await page.getByRole("button", { name: "Yes, unlock it" }).click();
+		await page.getByRole("button", { name: "Lock it again" }).click();
+		await expect(
+			page.getByText(/^Locked again\. Graveside Grocer, .*87\.40 is the bank's and fixed once more\./),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "Unlock this line" })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
+		await expect(page.getByLabel("Amount")).toHaveCount(0);
+		await expect(entryRow(page, "Graveside Grocer", "87.40")).not.toContainText("Unlocked");
+		await expect(entryRow(page, "Graveside Grocer", "87.40")).toContainText("Locked.");
+	});
 
-	test(
-		"#0173 a member reads who can unlock a locked line and has nothing to change but Private",
-		{ tag: "@unlock" },
-		async ({ page }) => {
-			await openLocked(page, "member");
-			await expect(page.getByText("Only Gomez can unlock it.")).toBeVisible();
-			await expect(page.getByRole("button", { name: "Unlock this line" })).toHaveCount(0);
-			await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
-			await expect(page.getByLabel("What is it?")).toHaveCount(0);
-			await expect(page.getByLabel("Which envelope?")).toHaveCount(0);
-			await expect(page.getByLabel("Amount")).toHaveCount(0);
-			await expect(page.getByRole("button", { name: "Remove this transaction" })).toHaveCount(0);
-			await expect(page.getByRole("checkbox", { name: "Private" })).toBeEnabled();
-			const form = page.getByRole("region", { name: "Graveside Grocer" });
-			// The form's own buttons (the "Look at this later" group's is in a fieldset, and any line may be marked).
-			await expect(form.getByRole("button").and(page.locator(":not(fieldset *)"))).toHaveText([
-				"Save",
-				"Close",
-			]);
-		},
-	);
+	test("#0173 a member reads who can unlock a locked line and has nothing to change but Private", async ({
+		page,
+	}) => {
+		await openLocked(page, "member");
+		await expect(page.getByText("Only Gomez can unlock it.")).toBeVisible();
+		await expect(page.getByRole("button", { name: "Unlock this line" })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Lock it again" })).toHaveCount(0);
+		await expect(page.getByLabel("What is it?")).toHaveCount(0);
+		await expect(page.getByLabel("Which envelope?")).toHaveCount(0);
+		await expect(page.getByLabel("Amount")).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Remove this transaction" })).toHaveCount(0);
+		await expect(page.getByRole("checkbox", { name: "Private" })).toBeEnabled();
+		const form = page.getByRole("region", { name: "Graveside Grocer" });
+		// The form's own buttons (the "Look at this later" group's is in a fieldset, and any line may be marked).
+		await expect(form.getByRole("button").and(page.locator(":not(fieldset *)"))).toHaveText([
+			"Save",
+			"Close",
+		]);
+	});
 });
 
 test.describe("the Lynx Ledger: Private", { tag: "@ledger" }, () => {

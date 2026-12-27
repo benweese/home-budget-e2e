@@ -72,79 +72,71 @@ test.describe("the Lynx Ledger: update the recurring amount from now on?", { tag
 		card.getByRole("paragraph").filter({ hasText: words }).first();
 	const askAdmin = (card: Locator) => priceButtons(card).filter({ hasText: "Ask the admin to update it" });
 
-	test(
-		"#0487 a price that went up asks the admin the same question, with Yes and No, just this time",
-		{ tag: ["@price-up", "@ask-admin"] },
-		async ({ page }) => {
-			const card = await openFlags(page, "admin");
-			const answers = priceButtons(card);
-			await expect(answers.filter({ hasText: "Yes, update the recurring amount" })).toHaveCount(1);
-			await expect(answers.filter({ hasText: "No, just this time" })).toHaveCount(1);
-			await expect(answers.filter({ hasText: "Remind me in a week" })).toHaveCount(1);
-			const box = await answers.filter({ hasText: "Yes, update the recurring amount" }).boundingBox();
-			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-			// The admin never gets an ask button; the demo's admin starts with Morticia's ask already made.
-			await expect(askAdmin(card)).toHaveCount(0);
-			await expect(askedLine(card, "Morticia asked you to update the recurring amount.")).toBeVisible();
-		},
-	);
+	test("#0487 a price that went up asks the admin the same question, with Yes and No, just this time", async ({
+		page,
+	}) => {
+		const card = await openFlags(page, "admin");
+		const answers = priceButtons(card);
+		await expect(answers.filter({ hasText: "Yes, update the recurring amount" })).toHaveCount(1);
+		await expect(answers.filter({ hasText: "No, just this time" })).toHaveCount(1);
+		await expect(answers.filter({ hasText: "Remind me in a week" })).toHaveCount(1);
+		const box = await answers.filter({ hasText: "Yes, update the recurring amount" }).boundingBox();
+		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+		// The admin never gets an ask button; the demo's admin starts with Morticia's ask already made.
+		await expect(askAdmin(card)).toHaveCount(0);
+		await expect(askedLine(card, "Morticia asked you to update the recurring amount.")).toBeVisible();
+	});
 
-	test(
-		"#0488 the Member's price flag has the usual two answers and one more, Ask the admin to update it, with a 44px target",
-		{ tag: ["@price-up", "@ask-admin"] },
-		async ({ page }) => {
-			const card = await openFlags(page, "member");
-			const answers = priceButtons(card);
-			await expect(answers.filter({ hasText: "It's fine" })).toHaveCount(1);
-			await expect(answers.filter({ hasText: "Remind me in a week" })).toHaveCount(1);
-			await expect(askAdmin(card)).toHaveCount(1);
-			await expect(answers.filter({ hasText: "Yes, update the recurring amount" })).toHaveCount(0);
-			const box = await askAdmin(card).boundingBox();
-			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-			expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-			await expect(card.getByText(/asked (you|the admin) to update/)).toHaveCount(0);
-		},
-	);
+	test("#0488 the Member's price flag has the usual two answers and one more, Ask the admin to update it, with a 44px target", async ({
+		page,
+	}) => {
+		const card = await openFlags(page, "member");
+		const answers = priceButtons(card);
+		await expect(answers.filter({ hasText: "It's fine" })).toHaveCount(1);
+		await expect(answers.filter({ hasText: "Remind me in a week" })).toHaveCount(1);
+		await expect(askAdmin(card)).toHaveCount(1);
+		await expect(answers.filter({ hasText: "Yes, update the recurring amount" })).toHaveCount(0);
+		const box = await askAdmin(card).boundingBox();
+		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+		expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+		await expect(card.getByText(/asked (you|the admin) to update/)).toHaveCount(0);
+	});
 
-	test(
-		"#0489 the Member asks once: the words say so, the button is gone, focus is on that line and the flag stays",
-		{ tag: ["@price-up", "@ask-admin"] },
-		async ({ page }) => {
-			const card = await openFlags(page, "member");
-			await askAdmin(card).click();
-			const said = askedLine(card, "You asked the admin to update the recurring amount.");
-			await expect(said).toBeVisible();
-			await expect(said).toBeFocused();
-			await expect(askAdmin(card)).toHaveCount(0);
-			// Nothing was answered or changed: the flag and its usual two answers are still there.
-			await expect(card.getByText("Gargoyle Gazette went from $9.99 to $12.99")).toBeVisible();
-			await expect(priceButtons(card).filter({ hasText: "It's fine" })).toHaveCount(1);
-			await expect(priceButtons(card).filter({ hasText: "Remind me in a week" })).toHaveCount(1);
-			await expect(card.getByRole("paragraph").filter({ hasText: "You asked the admin" })).toHaveCount(1);
-		},
-	);
+	test("#0489 the Member asks once: the words say so, the button is gone, focus is on that line and the flag stays", async ({
+		page,
+	}) => {
+		const card = await openFlags(page, "member");
+		await askAdmin(card).click();
+		const said = askedLine(card, "You asked the admin to update the recurring amount.");
+		await expect(said).toBeVisible();
+		await expect(said).toBeFocused();
+		await expect(askAdmin(card)).toHaveCount(0);
+		// Nothing was answered or changed: the flag and its usual two answers are still there.
+		await expect(card.getByText("Gargoyle Gazette went from $9.99 to $12.99")).toBeVisible();
+		await expect(priceButtons(card).filter({ hasText: "It's fine" })).toHaveCount(1);
+		await expect(priceButtons(card).filter({ hasText: "Remind me in a week" })).toHaveCount(1);
+		await expect(card.getByRole("paragraph").filter({ hasText: "You asked the admin" })).toHaveCount(1);
+	});
 
-	test(
-		"#0490 Yes, update the recurring amount works in the demo: the Gazette is now $12.99 and the flag leaves with no Undo",
-		{ tag: ["@price-up", "@ask-admin"] },
-		async ({ page }) => {
-			const card = await openFlags(page, "admin");
-			await priceButtons(card).filter({ hasText: "Yes, update the recurring amount" }).click();
-			// The line that says it was updated is a list item (its own list, "Recurring amounts updated just now"), and holds focus.
-			const line = card
-				.getByRole("list", { name: "Recurring amounts updated just now" })
-				.getByRole("listitem")
-				.filter({ hasText: /^Gargoyle Gazette is now \$12\.99 from .*Recurring page\.$/ });
-			await expect(line).toBeVisible();
-			await expect(line).toBeFocused();
-			await expect(card.getByText("Gargoyle Gazette went from")).toHaveCount(0);
-			await expect(card.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
-		},
-	);
+	test("#0490 Yes, update the recurring amount works in the demo: the Gazette is now $12.99 and the flag leaves with no Undo", async ({
+		page,
+	}) => {
+		const card = await openFlags(page, "admin");
+		await priceButtons(card).filter({ hasText: "Yes, update the recurring amount" }).click();
+		// The line that says it was updated is a list item (its own list, "Recurring amounts updated just now"), and holds focus.
+		const line = card
+			.getByRole("list", { name: "Recurring amounts updated just now" })
+			.getByRole("listitem")
+			.filter({ hasText: /^Gargoyle Gazette is now \$12\.99 from .*Recurring page\.$/ });
+		await expect(line).toBeVisible();
+		await expect(line).toBeFocused();
+		await expect(card.getByText("Gargoyle Gazette went from")).toHaveCount(0);
+		await expect(card.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
+	});
 
 	test(
 		"#0491 the Member's ask fits a phone at 320px wide with no sideways scroll",
-		{ tag: ["@iphone-only", "@price-up", "@ask-admin"] },
+		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await page.setViewportSize({ width: 320, height: 700 });
 			const card = await openFlags(page, "member");

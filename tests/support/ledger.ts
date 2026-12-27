@@ -43,8 +43,8 @@ export function entry(page: Page, name: string, amount = ""): Locator {
 }
 
 /**
- * The list item of that transaction (what a person reads: the name, the signed amount, the tags). It does not need the entry
- * to be a button, so it works on a build that has the day view but not yet the edit form (where entries are plain text).
+ * The list item of that transaction (what a person reads: the name, the signed amount, the tags), for checks on its text
+ * rather than pressing it.
  */
 export function entryRow(page: Page, name: string, amount = ""): Locator {
 	// `name` and `amount` are fixed text from the tests, never user input.

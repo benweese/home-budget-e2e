@@ -3,11 +3,9 @@ import { expectAnswer } from "./support/answers";
 import { check, openAs, openEnvelopes, spendReady } from "./support/people";
 
 /**
- * Sales tax on Can I spend this?, as home-budget's tax change draws it: the demo household adds its default place's rate
+ * Sales tax on Can I spend this?: the demo household adds its default place's rate
  * (Lincoln, NE 7.25%) to every check, the box "No sales tax on this" takes it off, and "Where are you buying this?" picks
- * another place. These only make sense with that change, so they are tagged `@sales-tax` and playwright.config.ts leaves
- * them out while the app under test has no sales tax (SALES_TAX=1 runs them anyway). No test here skips itself: against
- * an app without the tax they fail. The demo is not opened with `?tax=off` here, which is the whole point.
+ * another place. The demo is not opened with `?tax=off` here, which is the whole point.
  */
 
 /** The three lines under the verdict: a description list named "Price with sales tax", its text as the page writes it. */
@@ -25,7 +23,7 @@ async function checkHundred(page: Page): Promise<boolean> {
 	return expectAnswer(page, "yes");
 }
 
-test.describe("sales tax on Can I spend this?", { tag: ["@sales-tax", "@spend", "@warning"] }, () => {
+test.describe("sales tax on Can I spend this?", { tag: ["@spend", "@warning"] }, () => {
 	test("#0178 a $100.00 check in the default place shows the price, its sales tax and the total", async ({
 		page,
 	}) => {

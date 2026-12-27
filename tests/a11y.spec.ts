@@ -137,52 +137,48 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		}
 	});
 
-	test(
-		"#0272 no automated violations on Report a problem: the form, a sent report and the resting page",
-		{ tag: "@report-problem" },
-		async ({ page }) => {
-			await page.goto("/report?as=member");
-			await expect(page.getByRole("heading", { level: 1, name: "Report a problem" })).toBeVisible();
-			await expect(page.getByRole("textbox", { name: "What went wrong?" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("textbox", { name: "What went wrong?" }).fill("It broke");
-			await page.getByRole("button", { name: "Send report" }).click();
-			await expect(page.getByRole("status").filter({ hasText: "Report sent" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/report?as=member&bugreport=off");
-			await expect(page.getByText("Reporting isn't set up yet")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0272 no automated violations on Report a problem: the form, a sent report and the resting page", async ({
+		page,
+	}) => {
+		await page.goto("/report?as=member");
+		await expect(page.getByRole("heading", { level: 1, name: "Report a problem" })).toBeVisible();
+		await expect(page.getByRole("textbox", { name: "What went wrong?" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("textbox", { name: "What went wrong?" }).fill("It broke");
+		await page.getByRole("button", { name: "Send report" }).click();
+		await expect(page.getByRole("status").filter({ hasText: "Report sent" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/report?as=member&bugreport=off");
+		await expect(page.getByText("Reporting isn't set up yet")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#0736 no automated violations on the Household setup wizard: a step, a mistake, the checklist and the summary",
-		{ tag: "@household-setup" },
-		async ({ page }) => {
-			await page.goto("/setup?as=admin&setup=empty");
-			await expect(page.getByRole("heading", { level: 2, name: "Who is in the household" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Skip for now" }).click();
-			await page.getByRole("button", { name: "Skip for now" }).click();
-			await expect(page.getByRole("heading", { level: 2, name: "Paydays" })).toBeVisible();
-			await page.getByRole("button", { name: "Add this paycheck" }).click();
-			await expect(page.getByRole("link", { name: /^Enter an amount in dollars/ })).toBeVisible();
-			await expectNoA11yViolations(page);
-			for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Skip for now" }).click();
-			await expect(page.getByRole("heading", { level: 2, name: "All set" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/setup?as=admin&setup=done");
-			await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/spend?as=admin&setup=empty");
-			await expect(page.getByText("Finish setting up")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0736 no automated violations on the Household setup wizard: a step, a mistake, the checklist and the summary", async ({
+		page,
+	}) => {
+		await page.goto("/setup?as=admin&setup=empty");
+		await expect(page.getByRole("heading", { level: 2, name: "Who is in the household" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Skip for now" }).click();
+		await page.getByRole("button", { name: "Skip for now" }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Paydays" })).toBeVisible();
+		await page.getByRole("button", { name: "Add this paycheck" }).click();
+		await expect(page.getByRole("link", { name: /^Enter an amount in dollars/ })).toBeVisible();
+		await expectNoA11yViolations(page);
+		for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Skip for now" }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "All set" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/setup?as=admin&setup=done");
+		await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/spend?as=admin&setup=empty");
+		await expect(page.getByText("Finish setting up")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
 	test(
 		"#4474 no automated violations on the Taxes page: the admin's list with its reminders and worksheet, and as a Member sees it (the result, no numbers)",
-		{ tag: ["@taxes", "@desktop-only"] },
+		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.goto("/taxes?as=admin");
 			await expect(page.getByRole("heading", { level: 2, name: "Forms to collect" })).toBeVisible();
@@ -199,7 +195,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 
 	test(
 		"#4475 no automated violations on the Taxes forms: a W-2 with its box 12 and its mistakes listed, and the form's details",
-		{ tag: ["@taxes", "@desktop-only"] },
+		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.goto("/taxes?as=admin");
 			await page.getByRole("button", { name: "Enter the numbers: Sample Bakery" }).click();
@@ -228,7 +224,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 
 	test(
 		"#4476 no automated violations on the Taxes page with Remove asking first, a year with no forms and no year yet",
-		{ tag: ["@taxes", "@desktop-only"] },
+		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.goto("/taxes?as=admin");
 			await page.getByRole("button", { name: "Remove: Sample Daycare" }).click();
@@ -243,187 +239,167 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		},
 	);
 
-	test(
-		"#5320 no automated violations on the College page as the admin and as a Member, with two kids in college at once, none yet, and one in college and one finished",
-		{ tag: "@college" },
-		async ({ page }) => {
-			await page.goto("/college?as=admin");
-			await expect(page.getByText("Two kids are in college at once", { exact: false })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/college?as=member");
-			await expect(page.getByRole("heading", { level: 2, name: "Kids", exact: true })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/college?as=admin&college=empty");
-			await expect(page.getByRole("button", { name: "Add a kid", exact: true })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/college?as=member&college=edges");
-			await expect(page.getByText("College finished")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#5320 no automated violations on the College page as the admin and as a Member, with two kids in college at once, none yet, and one in college and one finished", async ({
+		page,
+	}) => {
+		await page.goto("/college?as=admin");
+		await expect(page.getByText("Two kids are in college at once", { exact: false })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/college?as=member");
+		await expect(page.getByRole("heading", { level: 2, name: "Kids", exact: true })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/college?as=admin&college=empty");
+		await expect(page.getByRole("button", { name: "Add a kid", exact: true })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/college?as=member&college=edges");
+		await expect(page.getByText("College finished")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#5321 no automated violations on College's forms: add a kid with its mistakes listed, Remove asking first, and the assumptions",
-		{ tag: "@college" },
-		async ({ page }) => {
-			await page.goto("/college?as=admin");
-			await page.getByRole("button", { name: "Add a kid", exact: true }).click();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Cancel", exact: true }).click();
-			await page.getByRole("button", { name: "Remove Kid C", exact: true }).click();
-			await expect(page.getByText("Remove Kid C?")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Keep them", exact: true }).click();
-			await page.getByRole("button", { name: "Change assumptions" }).click();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#5321 no automated violations on College's forms: add a kid with its mistakes listed, Remove asking first, and the assumptions", async ({
+		page,
+	}) => {
+		await page.goto("/college?as=admin");
+		await page.getByRole("button", { name: "Add a kid", exact: true }).click();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Cancel", exact: true }).click();
+		await page.getByRole("button", { name: "Remove Kid C", exact: true }).click();
+		await expect(page.getByText("Remove Kid C?")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Keep them", exact: true }).click();
+		await page.getByRole("button", { name: "Change assumptions" }).click();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#0930 no automated violations on the Debts page: the list with a store deal reminder, and the extra-money field with its mistake",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=admin");
-			await expect(page.getByRole("heading", { level: 2, name: "Store deals to watch" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByLabel("Extra each month", { exact: true }).fill("lots");
-			await expect(page.getByText("Enter an amount in dollars and cents, like 12.50.")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0930 no automated violations on the Debts page: the list with a store deal reminder, and the extra-money field with its mistake", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin");
+		await expect(page.getByRole("heading", { level: 2, name: "Store deals to watch" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByLabel("Extra each month", { exact: true }).fill("lots");
+		await expect(page.getByText("Enter an amount in dollars and cents, like 12.50.")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#0932 no automated violations on the Debts add form: as it opens and with its mistakes listed",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=admin");
-			await page.getByRole("button", { name: "Add a debt", exact: true }).click();
-			await page.getByLabel("What kind of debt is it?").selectOption({ label: "Store deal" });
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Save the debt" }).click();
-			await expect(page.getByText("Type a name for this debt.").first()).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0932 no automated violations on the Debts add form: as it opens and with its mistakes listed", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin");
+		await page.getByRole("button", { name: "Add a debt", exact: true }).click();
+		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Store deal" });
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(page.getByText("Type a name for this debt.").first()).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#0933 no automated violations on the Debts page with Mark paid off asking first",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=admin");
-			await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
-			await expect(page.getByText("Mark this debt paid off?")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0933 no automated violations on the Debts page with Mark paid off asking first", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin");
+		await page.getByRole("button", { name: "Mark paid off: Uncle Fester" }).click();
+		await expect(page.getByText("Mark this debt paid off?")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#0934 no automated violations on the Debts page as a Member sees it, with a debt that never pays off, store deals past and near their deadline, and no debts",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=member");
-			await expect(page.getByRole("heading", { level: 2, name: "Store deals to watch" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=member&debts=never");
-			await expect(page.getByText("Does not pay off at these payments").first()).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=member&debts=promo");
-			await expect(page.getByText("Past the deadline").first()).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=admin&debts=empty");
-			await expect(page.getByRole("heading", { level: 3, name: "No debts yet" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0934 no automated violations on the Debts page as a Member sees it, with a debt that never pays off, store deals past and near their deadline, and no debts", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=member");
+		await expect(page.getByRole("heading", { level: 2, name: "Store deals to watch" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=member&debts=never");
+		await expect(page.getByText("Does not pay off at these payments").first()).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=member&debts=promo");
+		await expect(page.getByText("Past the deadline").first()).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=admin&debts=empty");
+		await expect(page.getByRole("heading", { level: 3, name: "No debts yet" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4436 no automated violations on the Debts page with a debt management plan: as the admin and a Member see it, and with no plan",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=admin&debts=plan");
-			await expect(page.getByRole("heading", { level: 3, name: "Debts in the plan" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=member&debts=plan");
-			await expect(page.getByRole("heading", { level: 3, name: "Debts in the plan" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=admin&debts=list");
-			await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4436 no automated violations on the Debts page with a debt management plan: as the admin and a Member see it, and with no plan", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin&debts=plan");
+		await expect(page.getByRole("heading", { level: 3, name: "Debts in the plan" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=member&debts=plan");
+		await expect(page.getByRole("heading", { level: 3, name: "Debts in the plan" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=admin&debts=list");
+		await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4437 no automated violations on the plan's forms: set up with its mistake, change, and ending it asking first",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=admin&debts=list");
-			await page.getByRole("button", { name: "Set up a debt management plan" }).click();
-			await expect(
-				page.getByRole("heading", { level: 2, name: "Set up a debt management plan" }),
-			).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Save the plan" }).click();
-			await expect(page.getByText("Type a name for this plan.")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=admin&debts=plan");
-			await page.getByRole("button", { name: "Change plan", exact: true }).click();
-			await expect(page.getByRole("heading", { level: 2, name: "Change the plan" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/debts?as=admin&debts=plan");
-			for (const name of ["Sample Medical Card", "Sample Store Card", "Sample Personal Loan"]) {
-				await page.getByRole("button", { name: `Mark paid off: ${name}` }).click();
-				await page.getByRole("button", { name: `Yes, mark ${name} paid off` }).click();
-				await expect(page.getByText("Marked paid off.")).toBeVisible();
-			}
-			await page.getByRole("button", { name: "End plan", exact: true }).click();
-			await expect(page.getByRole("group", { name: "End this plan?" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4437 no automated violations on the plan's forms: set up with its mistake, change, and ending it asking first", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin&debts=list");
+		await page.getByRole("button", { name: "Set up a debt management plan" }).click();
+		await expect(
+			page.getByRole("heading", { level: 2, name: "Set up a debt management plan" }),
+		).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Save the plan" }).click();
+		await expect(page.getByText("Type a name for this plan.")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=admin&debts=plan");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Change the plan" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=admin&debts=plan");
+		for (const name of ["Sample Medical Card", "Sample Store Card", "Sample Personal Loan"]) {
+			await page.getByRole("button", { name: `Mark paid off: ${name}` }).click();
+			await page.getByRole("button", { name: `Yes, mark ${name} paid off` }).click();
+			await expect(page.getByText("Marked paid off.")).toBeVisible();
+		}
+		await page.getByRole("button", { name: "End plan", exact: true }).click();
+		await expect(page.getByRole("group", { name: "End this plan?" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4438 no automated violations on the debt form with the plan's box ticked and a tag refused",
-		{ tag: "@debts" },
-		async ({ page }) => {
-			await page.goto("/debts?as=admin&debts=plan");
-			await page.getByRole("button", { name: "Add a debt", exact: true }).click();
-			await page.getByRole("checkbox", { name: "In the Example Credit Counseling plan" }).check();
-			await expect(page.getByLabel("Rate in the plan (%)")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByLabel("Name", { exact: true }).fill("Test Tag Card");
-			await page.getByLabel("What is owed now").fill("500");
-			await page.getByLabel("Rate in the plan (%)").fill("0");
-			await page.getByLabel("Monthly amount in the plan").fill("25");
-			await page.getByRole("textbox", { name: "Tag (optional)" }).fill("groceries");
-			await page.getByRole("button", { name: "Save the debt" }).click();
-			await expect(page.getByText(/#groceries is already an envelope's tag/)).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4438 no automated violations on the debt form with the plan's box ticked and a tag refused", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin&debts=plan");
+		await page.getByRole("button", { name: "Add a debt", exact: true }).click();
+		await page.getByRole("checkbox", { name: "In the Example Credit Counseling plan" }).check();
+		await expect(page.getByLabel("Rate in the plan (%)")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByLabel("Name", { exact: true }).fill("Test Tag Card");
+		await page.getByLabel("What is owed now").fill("500");
+		await page.getByLabel("Rate in the plan (%)").fill("0");
+		await page.getByLabel("Monthly amount in the plan").fill("25");
+		await page.getByRole("textbox", { name: "Tag (optional)" }).fill("groceries");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(page.getByText(/#groceries is already an envelope's tag/)).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file",
-		{ tag: "@avatar-picker" },
-		async ({ page }) => {
-			await page.goto("/account?as=member");
-			await expect(page.getByRole("heading", { level: 2, name: "Your avatar" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			const upload = page.getByLabel("Or upload your own picture");
-			await upload.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: tinyPng() });
-			await expect(page.getByRole("status").filter({ hasText: "Your picture is ready" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await upload.setInputFiles({
-				name: "me.svg",
-				mimeType: "image/svg+xml",
-				buffer: Buffer.from("<svg/>"),
-			});
-			await expect(page.getByText("Use a JPEG, PNG or WebP picture.")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file", async ({
+		page,
+	}) => {
+		await page.goto("/account?as=member");
+		await expect(page.getByRole("heading", { level: 2, name: "Your avatar" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		const upload = page.getByLabel("Or upload your own picture");
+		await upload.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: tinyPng() });
+		await expect(page.getByRole("status").filter({ hasText: "Your picture is ready" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await upload.setInputFiles({
+			name: "me.svg",
+			mimeType: "image/svg+xml",
+			buffer: Buffer.from("<svg/>"),
+		});
+		await expect(page.getByText("Use a JPEG, PNG or WebP picture.")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
 	test("#0071 no automated violations on Reconcile", { tag: "@desktop-only" }, async ({ page }) => {
 		await page.goto("/reconcile?as=admin");
@@ -501,145 +477,121 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0496 no automated violations on the Bill calendar", { tag: "@bill-calendar" }, async ({ page }) => {
+	test("#0496 no automated violations on the Bill calendar", async ({ page }) => {
 		await page.goto("/bill-calendar?as=member");
 		await expect(page.getByRole("heading", { level: 1, name: "Bill calendar" })).toBeVisible();
 		await expect(page.getByRole("region", { name: "December 2026" })).toBeVisible();
 		await expectNoA11yViolations(page);
 	});
 
-	test(
-		"#0746 no automated violations on Planned costs: the list, the add form with its mistakes, and Remove asking first",
-		{
-			tag: "@planned-costs",
-		},
-		async ({ page }) => {
-			await page.goto("/planned-costs?as=admin&planned=list");
-			await expect(page.getByRole("heading", { level: 2, name: "Needs", exact: true })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Remove: Chandelier", exact: true }).click();
-			await expect(page.getByText("Remove this planned cost?")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Keep it: Chandelier", exact: true }).click();
-			await page.getByRole("button", { name: "Add a planned cost", exact: true }).click();
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0746 no automated violations on Planned costs: the list, the add form with its mistakes, and Remove asking first", async ({
+		page,
+	}) => {
+		await page.goto("/planned-costs?as=admin&planned=list");
+		await expect(page.getByRole("heading", { level: 2, name: "Needs", exact: true })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Remove: Chandelier", exact: true }).click();
+		await expect(page.getByText("Remove this planned cost?")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Keep it: Chandelier", exact: true }).click();
+		await page.getByRole("button", { name: "Add a planned cost", exact: true }).click();
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4541 no automated violations on Christmas: the list, the add form with its mistakes, Remove asking first, and a closed year",
-		{
-			tag: "@christmas",
-		},
-		async ({ page }) => {
-			await page.goto("/christmas?as=admin&christmas=list");
-			await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Shop and wrap", exact: true }).click();
-			await expect(page.getByRole("heading", { level: 2, name: "Shop and wrap" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Wishlist", exact: true }).click();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Remove: Dynamite plunger for Pugsley", exact: true }).click();
-			await expect(page.getByText("Remove this gift?")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Keep it: Dynamite plunger for Pugsley", exact: true }).click();
-			await page.getByRole("button", { name: "Add a gift", exact: true }).click();
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.goto("/christmas?as=member&christmas=closed");
-			await expect(page.getByText(/This year is read-only\./)).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4541 no automated violations on Christmas: the list, the add form with its mistakes, Remove asking first, and a closed year", async ({
+		page,
+	}) => {
+		await page.goto("/christmas?as=admin&christmas=list");
+		await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Shop and wrap", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Shop and wrap" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Wishlist", exact: true }).click();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Remove: Dynamite plunger for Pugsley", exact: true }).click();
+		await expect(page.getByText("Remove this gift?")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Keep it: Dynamite plunger for Pugsley", exact: true }).click();
+		await page.getByRole("button", { name: "Add a gift", exact: true }).click();
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.goto("/christmas?as=member&christmas=closed");
+		await expect(page.getByText(/This year is read-only\./)).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4553 no automated violations on Christmas with a named buyer and Ledger tags, or on its buyer list",
-		{ tag: ["@christmas", "@christmas-tags", "@christmas-buyers"] },
-		async ({ page }) => {
-			await page.goto("/christmas?as=admin&christmas=tagged");
-			await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Buyers", exact: true }).click();
-			await expect(page.getByRole("heading", { level: 2, name: "Who buys" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Remove: Santa", exact: true }).click();
-			await expect(page.getByText("Remove this buyer?")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Yes, remove it: Santa", exact: true }).click();
-			await expect(page.getByRole("heading", { level: 2, name: "Removed buyers" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Add a buyer", exact: true }).click();
-			await page.getByRole("textbox", { name: "Name", exact: true }).fill("Family");
-			await page.getByRole("textbox", { name: "Ledger tag" }).fill("Not A Tag");
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4553 no automated violations on Christmas with a named buyer and Ledger tags, or on its buyer list", async ({
+		page,
+	}) => {
+		await page.goto("/christmas?as=admin&christmas=tagged");
+		await expect(page.getByRole("heading", { level: 2, name: "Budget and spending" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Buyers", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Who buys" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Remove: Santa", exact: true }).click();
+		await expect(page.getByText("Remove this buyer?")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Yes, remove it: Santa", exact: true }).click();
+		await expect(page.getByRole("heading", { level: 2, name: "Removed buyers" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Add a buyer", exact: true }).click();
+		await page.getByRole("textbox", { name: "Name", exact: true }).fill("Family");
+		await page.getByRole("textbox", { name: "Ledger tag" }).fill("Not A Tag");
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4550 no automated violations on Christmas's cards and plans, or on a card form with a mistake",
-		{ tag: ["@christmas", "@christmas-extras"] },
-		async ({ page }) => {
-			await page.goto("/christmas?as=admin&christmas=list");
-			for (const name of ["Plans", "Cards"]) {
-				await page.getByRole("button", { name, exact: true }).click();
-				await expectNoA11yViolations(page);
-			}
-			await page.getByRole("button", { name: "Add a card", exact: true }).click();
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByText("Enter a name.").first()).toBeVisible();
+	test("#4550 no automated violations on Christmas's cards and plans, or on a card form with a mistake", async ({
+		page,
+	}) => {
+		await page.goto("/christmas?as=admin&christmas=list");
+		for (const name of ["Plans", "Cards"]) {
+			await page.getByRole("button", { name, exact: true }).click();
 			await expectNoA11yViolations(page);
-		},
-	);
+		}
+		await page.getByRole("button", { name: "Add a card", exact: true }).click();
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByText("Enter a name.").first()).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4425 no automated violations on Reminders: the list, the add form with its mistakes, and Remove asking first",
-		{
-			tag: "@reminders",
-		},
-		async ({ page }) => {
-			await page.goto("/reminders?as=admin&reminders=list");
-			await expect(page.getByRole("heading", { level: 2, name: "To do", exact: true })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page
-				.getByRole("button", { name: "Remove: Renew the hearse parking permit", exact: true })
-				.click();
-			await expect(page.getByText("Remove this reminder?")).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page
-				.getByRole("button", { name: "Keep it: Renew the hearse parking permit", exact: true })
-				.click();
-			await page.getByRole("button", { name: "Add a reminder", exact: true }).click();
-			await page.getByRole("button", { name: "Save", exact: true }).click();
-			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4425 no automated violations on Reminders: the list, the add form with its mistakes, and Remove asking first", async ({
+		page,
+	}) => {
+		await page.goto("/reminders?as=admin&reminders=list");
+		await expect(page.getByRole("heading", { level: 2, name: "To do", exact: true })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Remove: Renew the hearse parking permit", exact: true }).click();
+		await expect(page.getByText("Remove this reminder?")).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Keep it: Renew the hearse parking permit", exact: true }).click();
+		await page.getByRole("button", { name: "Add a reminder", exact: true }).click();
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
-	test(
-		"#4527 no automated violations on Receipts: the list, checking one, and the form with its mistakes",
-		{
-			tag: "@receipts",
-		},
-		async ({ page }) => {
-			await page.goto("/receipts?as=member&receipts=list");
-			await expect(page.getByRole("heading", { level: 2, name: "To check", exact: true })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: /^Check it: Crypt Hardware/ }).click();
-			await expect(page.getByRole("img", { name: "The receipt you added" })).toBeVisible();
-			await expectNoA11yViolations(page);
-			await page.getByRole("button", { name: "Cancel", exact: true }).click();
-			await page.getByRole("button", { name: "Type one in", exact: true }).click();
-			await page.getByRole("button", { name: "Save the receipt", exact: true }).click();
-			await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#4527 no automated violations on Receipts: the list, checking one, and the form with its mistakes", async ({
+		page,
+	}) => {
+		await page.goto("/receipts?as=member&receipts=list");
+		await expect(page.getByRole("heading", { level: 2, name: "To check", exact: true })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: /^Check it: Crypt Hardware/ }).click();
+		await expect(page.getByRole("img", { name: "The receipt you added" })).toBeVisible();
+		await expectNoA11yViolations(page);
+		await page.getByRole("button", { name: "Cancel", exact: true }).click();
+		await page.getByRole("button", { name: "Type one in", exact: true }).click();
+		await page.getByRole("button", { name: "Save the receipt", exact: true }).click();
+		await expect(page.getByRole("heading", { name: "There is a problem" })).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
 	for (let index = 0; index < GALLERY_PARTS; index++) {
 		test(

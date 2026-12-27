@@ -6,13 +6,12 @@ import { openAs } from "./support/people";
 
 // The backup fund: the admin's target and progress on the Savings card, the "Large deposit" flag (a suggestion to move some of an
 // unusual deposit to savings, never done by the app) and the optional reason on a "Savings in" line. The demo's savings is $8,400.00,
-// the gift fund holds $250.00 of it, and the target is $10,000.00. Numbers #0900 and up; tagged @backup-fund (left out of runs
-// against an app without it).
+// the gift fund holds $250.00 of it, and the target is $10,000.00. Numbers #0900 and up.
 
 const savingsCard = (page: Page) => page.locator(".dash-savings");
 const LARGE = /^Large deposit/;
 
-test.describe("the backup fund", { tag: "@backup-fund" }, () => {
+test.describe("the backup fund", () => {
 	test("#0900 the admin's Savings card says how far the backup fund is from its target, in words and in a bar", async ({
 		page,
 	}) => {
@@ -39,7 +38,7 @@ test.describe("the backup fund", { tag: "@backup-fund" }, () => {
 	});
 });
 
-test.describe("the large deposit flag", { tag: ["@flags", "@backup-fund"] }, () => {
+test.describe("the large deposit flag", { tag: "@flags" }, () => {
 	test("#0903 the admin is told about a refund nobody expected, in words, and nothing moved", async ({
 		page,
 	}) => {
@@ -78,7 +77,7 @@ test.describe("the large deposit flag", { tag: ["@flags", "@backup-fund"] }, () 
 	});
 });
 
-test.describe("the reason on a Savings in line", { tag: ["@ledger", "@backup-fund"] }, () => {
+test.describe("the reason on a Savings in line", { tag: "@ledger" }, () => {
 	async function openPull(page: Page): Promise<void> {
 		await openLedger(page, "admin");
 		await showDay(page, "2026-11-05", "Thu Nov 5");

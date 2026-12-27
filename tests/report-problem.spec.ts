@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { accountFootLink, accountPageLists, openMenuPanel, HUBS } from "./support/menu";
+import { accountFootLink, accountPageLists, openMenuPanel } from "./support/menu";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -30,7 +30,7 @@ const words = (page: Page) => page.getByRole("textbox", { name: "What went wrong
 const status = (page: Page) => page.getByRole("region", { name: "Report a problem" }).getByRole("status");
 const send = (page: Page) => page.getByRole("button", { name: "Send report", exact: true });
 
-test.describe("report a problem", { tag: ["@report-problem", "@account-page"] }, () => {
+test.describe("report a problem", () => {
 	test("#0260 the Account page lists Report a problem under Settings and help for both people, after Settings for the admin", async ({
 		page,
 	}) => {
@@ -51,7 +51,6 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 			"Recurring",
 			"Money movements",
 			"Settings",
-			...(HUBS ? [] : ["Year in review"]),
 			"Report a problem",
 			"Help and emergency",
 		]);
@@ -59,7 +58,7 @@ test.describe("report a problem", { tag: ["@report-problem", "@account-page"] },
 		const memberLists = await openAccountPage(page);
 		await expect(
 			memberLists.getByRole("link").filter({ hasNotText: /^(Monthly recap|Spending breakdown)$/ }),
-		).toHaveText([...(HUBS ? [] : ["Year in review"]), "Report a problem", "Help and emergency"]);
+		).toHaveText(["Report a problem", "Help and emergency"]);
 		await expect(
 			memberLists.getByRole("link", { name: "Report a problem", exact: true }),
 		).toHaveAccessibleDescription(/sent to be fixed/);

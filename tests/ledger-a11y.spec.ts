@@ -42,18 +42,16 @@ test.describe("the Lynx Ledger: accessibility", { tag: ["@ledger", "@a11y"] }, (
 		});
 	}
 
-	test(
-		"#0350 no automated violations with reordering on and the Move to a day form open",
-		{ tag: "@ledger-place" },
-		async ({ page }) => {
-			await openLedger(page, "admin");
-			await reorderOn(page);
-			await expectNoA11yViolations(page);
-			await moveToDayButton(page, "Gloom Coffee", "2 of 2").click();
-			await expect(moveForm(page, "Gloom Coffee")).toBeVisible();
-			await expectNoA11yViolations(page);
-		},
-	);
+	test("#0350 no automated violations with reordering on and the Move to a day form open", async ({
+		page,
+	}) => {
+		await openLedger(page, "admin");
+		await reorderOn(page);
+		await expectNoA11yViolations(page);
+		await moveToDayButton(page, "Gloom Coffee", "2 of 2").click();
+		await expect(moveForm(page, "Gloom Coffee")).toBeVisible();
+		await expectNoA11yViolations(page);
+	});
 
 	test("#0126 no automated violations after a Danger zone jump", async ({ page }) => {
 		await openLedger(page, "admin");

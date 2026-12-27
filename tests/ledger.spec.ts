@@ -406,7 +406,7 @@ test.describe("the Lynx Ledger: Add a transaction", { tag: "@ledger" }, () => {
  * money in is green with no sign, and the sign is not the only cue for a screen reader. Fri Dec 4 holds a planned charge,
  * Pugsley's school trip ($60.00); Fri Jan 8 a planned income, Morticia's commission ($1,290.00).
  */
-test.describe("the Lynx Ledger: money out and money in", { tag: ["@ledger", "@money-rule"] }, () => {
+test.describe("the Lynx Ledger: money out and money in", { tag: "@ledger" }, () => {
 	test("#0165 money out reads with a minus, money in with no sign, and no amount on the page carries a plus", async ({
 		page,
 	}) => {

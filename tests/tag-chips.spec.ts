@@ -4,7 +4,7 @@ import { entry, entryRow, openLedger } from "./support/ledger";
 import { openAs } from "./support/people";
 
 // Tag chips under a Lynx Ledger line (a tag from the household's list becomes a link to Search) and the Tag totals dashboard card.
-// Numbers #0440 and up; tagged @ledger (they always run) and @tag-chips (left out of runs against an app without them).
+// Numbers #0440 and up; tagged @ledger.
 // Every page load starts the demo over, so a tag is added through the form and checked on the same page.
 
 const chip = (page: Page, label: string) =>
@@ -24,7 +24,7 @@ async function tagLurch(page: Page, who: "admin" | "member", ...tags: string[]):
 	await expect(page.getByRole("heading", { level: 2, name: /^Edit transaction/ })).toHaveCount(0);
 }
 
-test.describe("tag chips on a Ledger line", { tag: ["@ledger", "@tag-chips"] }, () => {
+test.describe("tag chips on a Ledger line", { tag: "@ledger" }, () => {
 	test("#0440 a ticked tag from the list shows as a link under the line, outside the line's own button", async ({
 		page,
 	}) => {
@@ -85,7 +85,7 @@ test.describe("tag chips on a Ledger line", { tag: ["@ledger", "@tag-chips"] }, 
 	});
 });
 
-test.describe("the Tag totals dashboard card", { tag: ["@dashboard", "@tag-chips"] }, () => {
+test.describe("the Tag totals dashboard card", { tag: "@dashboard" }, () => {
 	async function addCard(page: Page, who: "admin" | "member"): Promise<void> {
 		await openAs(page, who, "/dashboard");
 		await page.getByRole("button", { name: "Edit dashboard" }).click();
