@@ -48,7 +48,10 @@ test.describe("reader settings", { tag: "@a11y" }, () => {
 				test.slow();
 				await page.goto(path);
 				// The right page: an unknown route or part name would still draw a heading, and measuring it proves nothing.
-				await expect(page.getByRole("heading", { level: 1, name: heading }).first()).toBeVisible();
+				// Longer than the default 5 s: the heaviest gallery parts need about that long to draw on a busy WebKit runner.
+				await expect(page.getByRole("heading", { level: 1, name: heading }).first()).toBeVisible({
+					timeout: 30_000,
+				});
 				// Through the CSSOM: the app's CSP blocks injected <style> tags.
 				await page.evaluate(() => {
 					document.documentElement.style.setProperty("font-size", "310%", "important");
