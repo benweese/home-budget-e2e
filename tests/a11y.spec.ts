@@ -18,6 +18,15 @@ const BATCH_NODES = 20_000;
 /** How many tests share the gallery scan. A part with no batch left (the gallery shrank) just passes. */
 const GALLERY_PARTS = 4;
 
+/**
+ * Opens the whole gallery and waits for it to be drawn: its script arrives after the page does (in an app that fetches
+ * it on its own), and a scan of the empty page would pass while checking nothing.
+ */
+async function openGallery(page: Page): Promise<void> {
+	await page.goto("/gallery");
+	await expect(page.locator(GALLERY_SECTION).first()).toBeAttached({ timeout: 120_000 });
+}
+
 /** The sections' label ids, in page order, split into batches that each hold about `BATCH_NODES` nodes (a big one alone). */
 async function galleryBatches(page: Page): Promise<string[][]> {
 	const sections = await page.locator(GALLERY_SECTION).evaluateAll((all) =>
@@ -98,6 +107,8 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		test(`#0070 no automated violations on ${path}`, async ({ page }) => {
 			await page.goto(path);
 			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			// A page still loading has its heading too: scan what it draws.
+			await expect(page.getByText("Loading…")).toHaveCount(0);
 			await expectNoA11yViolations(page);
 		});
 	}
@@ -641,8 +652,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 				// the default time on a busy runner, and one scan of the whole page loses it, so scan it in pieces (scanGallery),
 				// each part in its own test.
 				test.setTimeout(420_000);
-				await page.goto("/gallery");
-				await expect(page.getByRole("main")).toBeVisible();
+				await openGallery(page);
 				expect(
 					await scanGallery(page, (b) => b.withTags([...WCAG_AA_TAGS]), { index, of: GALLERY_PARTS }),
 				).toEqual([]);
@@ -653,8 +663,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	test("#0006 no id is used twice on /gallery", { tag: "@chromium-only" }, async ({ page }) => {
 		// axe's duplicate-id rules only see one piece at a time, so the whole page is checked here.
 		test.setTimeout(420_000);
-		await page.goto("/gallery");
-		await expect(page.getByRole("main")).toBeVisible();
+		await openGallery(page);
 		expect(await duplicateIds(page), "ids used twice on the gallery").toEqual([]);
 	});
 
@@ -682,7 +691,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 				// The gallery holds over a hundred thousand nodes: axe needs a long timeout there, and the page is scanned in pieces.
 				test.setTimeout(420_000);
 				await page.emulateMedia({ forcedColors: "active" });
-				await page.goto("/gallery");
+				await openGallery(page);
 				expect(
 					await scanGallery(page, (b) => b.disableRules(["color-contrast"]), { index, of: GALLERY_PARTS }),
 				).toEqual([]);
