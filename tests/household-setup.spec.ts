@@ -11,6 +11,9 @@ import { openAs } from "./support/people";
 
 const EMPTY = "&setup=empty";
 const DONE = "&setup=done";
+// Only the paychecks are missing, or only the weekly amounts.
+const NO_PAY = "&setup=done&recurring=empty";
+const NO_ENVELOPES = "&setup=partial";
 
 // Built from parts so no phone-shaped number sits in this file.
 const PHONE = ["555", "0142"].join("");
@@ -184,19 +187,31 @@ test.describe("the Household setup wizard", () => {
 	test("#0737 Not now puts the Finish setting up note away on this device, on the dashboard too", async ({
 		page,
 	}) => {
-		await openAs(page, "admin", "/spend", EMPTY);
+		await openAs(page, "admin", "/spend", NO_PAY);
 		await expect(page.getByText("Finish setting up")).toBeVisible();
 		await page.getByRole("button", { name: "Not now" }).click();
 		await expect(page.getByText("Finish setting up")).toHaveCount(0);
 		await expect(page.getByRole("main")).toBeFocused();
 		// The same tab, another page: it stays away.
-		await openAs(page, "admin", "/dashboard", EMPTY);
+		await openAs(page, "admin", "/dashboard", NO_PAY);
 		await expect(page.getByRole("main")).toBeVisible();
 		await expect(page.getByText("Finish setting up")).toHaveCount(0);
 		// A new tab on the same device: it stays away (it is kept per device, until something different is missing).
 		const fresh = await page.context().newPage();
-		await openAs(fresh, "admin", "/spend", EMPTY);
+		await openAs(fresh, "admin", "/spend", NO_PAY);
 		await expect(fresh.getByRole("main")).toBeVisible();
 		await expect(fresh.getByText("Finish setting up")).toHaveCount(0);
+	});
+
+	test("#0935 Don't ask about envelopes saves that for the household and says so", async ({ page }) => {
+		await openAs(page, "admin", "/spend", NO_ENVELOPES);
+		await expect(page.getByText(/Still to do: envelopes/)).toBeVisible();
+		// Only the weekly amounts are missing, so there is nothing to put away on this device alone.
+		await expect(page.getByRole("button", { name: "Not now" })).toHaveCount(0);
+		await page.getByRole("button", { name: "Don't ask about envelopes" }).click();
+		await expect(
+			page.getByRole("status").filter({ hasText: "Setup won't ask about envelopes again." }),
+		).toBeFocused();
+		await expect(page.getByText("Finish setting up")).toHaveCount(0);
 	});
 });
