@@ -401,14 +401,14 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0071 no automated violations on Reconcile", { tag: "@desktop-only" }, async ({ page }) => {
+	test("#0071 no automated violations on Bank", { tag: "@desktop-only" }, async ({ page }) => {
 		await page.goto("/reconcile?as=admin");
 		await expect(page.getByText("3 items need you.")).toBeVisible();
 		await expectNoA11yViolations(page);
 	});
 
 	test(
-		"#0181 no automated violations on Reconcile on a phone, with a failed pull",
+		"#0181 no automated violations on Bank on a phone, with a failed pull",
 		{
 			tag: "@iphone-only",
 		},
@@ -424,22 +424,25 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#0250 no automated violations on Reconcile while Undo asks, and with the Activity list",
+		"#0250 no automated violations on Bank while Undo asks, and with the Activity list",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.goto("/reconcile?as=admin");
+			await page.locator("details.rec-undo summary").click();
 			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
 			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
+			await page.locator("details.rec-activity-fold summary").click();
 			await expect(page.getByText("Showing 25 of 32 changes.")).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);
 
 	test(
-		"#0251 no automated violations on Reconcile on a phone, with Undo asking and the Activity list open",
+		"#0251 no automated violations on Bank on a phone, with Undo asking and the Activity list open",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await page.goto("/reconcile?as=admin");
+			await page.locator("details.rec-undo summary").click();
 			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
 			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
 			await page.locator("details.rec-activity-fold summary").click();
