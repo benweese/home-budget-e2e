@@ -38,7 +38,7 @@ test.describe("the Lynx Ledger: whose it is", { tag: "@ledger" }, () => {
 		const whose = page.getByLabel("Whose is it?");
 		await expect(whose).toBeDisabled();
 		await expect(whose).toHaveAccessibleDescription(
-			"This one is pending or posted, so the card used decides whose it is.",
+			"Pending, posted and bank charges follow the card used, so this can't be changed here.",
 		);
 	});
 });
