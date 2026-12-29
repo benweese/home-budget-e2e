@@ -5,6 +5,14 @@ export function bobDock(page: Page): Locator {
 	return page.getByRole("region", { name: "Ask Bob" });
 }
 
+/** Opens the box's "Suggested questions" fold, shut until asked for, and presses one. Returns Bob's answer. */
+export async function askSuggested(page: Page, question: string): Promise<Locator> {
+	const dock = bobDock(page);
+	await dock.locator("summary", { hasText: "Suggested questions" }).click();
+	await dock.getByRole("button", { name: question, exact: true }).click();
+	return dock.getByRole("status");
+}
+
 /**
  * Types a question into the docked Ask Bob box and presses Ask. Returns Bob's answer (the turn that appears under the box), so a
  * test reads only what he said. The demo answers from the app's own numbers with no AI, so there is nothing to wait for but the text.
