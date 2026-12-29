@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openSuggestions } from "./support/bob";
 import { PEOPLE, openAs, type Who } from "./support/people";
 
 // Ask Bob's week-ahead question in the demo (the Addams household, seed Thursday Dec 3): answered from the forecast's facts with
@@ -23,6 +24,7 @@ test.describe("Ask Bob: the week ahead", () => {
 			page,
 		}) => {
 			await openAs(page, who, "/bob");
+			await openSuggestions(page);
 			await page.getByRole("button", { name: "What's coming up this week?" }).click();
 			const answer = page.getByRole("log");
 			await expect(answer.getByText(FIRST_LINE, { exact: true })).toBeVisible();
@@ -41,6 +43,7 @@ test.describe("Ask Bob: the week ahead", () => {
 
 	test("#0495 the question is offered as a button of at least 44 pixels", async ({ page }) => {
 		await openAs(page, "member", "/bob");
+		await openSuggestions(page);
 		const chip = page.getByRole("button", { name: "What's coming up this week?" });
 		await expect(chip).toBeVisible();
 		const box = await chip.boundingBox();

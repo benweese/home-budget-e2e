@@ -1,6 +1,7 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectAnswer } from "./support/answers";
+import { openSuggestions } from "./support/bob";
 import { check, openAs, spendReady } from "./support/people";
 
 // The Ask Bob box docked at the top of Can I spend this?, the Dashboard, the Ledger and Envelopes (not on Ask Bob's own page).
@@ -18,7 +19,7 @@ const closeButton = (page: Page): Locator => dock(page).getByRole("button", { na
 const status = (page: Page): Locator => dock(page).getByRole("status");
 const fold = (page: Page): Locator => dock(page).getByText("Suggested questions", { exact: true });
 const firstSuggestion = (page: Page): Locator =>
-	dock(page).locator(".bob-dock-chips").getByRole("button").first();
+	dock(page).locator(".bob-chip-list").getByRole("button").first();
 
 /** Types a question and presses Ask. */
 async function ask(page: Page, question: string): Promise<void> {
@@ -174,6 +175,16 @@ test.describe("the Ask Bob box at the top of a page", { tag: "@ask-bob-dock" }, 
 		await dock(page).getByRole("link", { name: "Keep talking in Ask Bob" }).click();
 		await expect(page).toHaveURL(/\/bob(\?|$)/);
 		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	});
+
+	test("#5327 Ask Bob's own page keeps the same questions shut until asked for", async ({ page }) => {
+		await openAs(page, "member", "/bob");
+		const suggestion = page.getByRole("button", { name: "When is the next payday?" });
+		await expect(page.locator("summary", { hasText: "Suggested questions" })).toBeVisible();
+		await expect(suggestion).toBeHidden();
+		await openSuggestions(page);
+		await suggestion.click();
+		await expect(page.getByRole("log").getByText("When is the next payday?", { exact: true })).toBeVisible();
 	});
 
 	test("#0386 Close takes the answer away and puts the cursor back on the field", async ({ page }) => {

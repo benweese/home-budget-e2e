@@ -1,5 +1,6 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test } from "@playwright/test";
+import { openSuggestions } from "./support/bob";
 import { outWithWord } from "./support/money";
 import { PEOPLE, openAs, type Who } from "./support/people";
 
@@ -30,6 +31,7 @@ test.describe("Ask Bob: subscriptions", () => {
 			page,
 		}) => {
 			await openAs(page, who, "/bob", SUBS);
+			await openSuggestions(page);
 			await page.getByRole("button", { name: "What subscriptions do we pay for?" }).click();
 			const answer = page.getByRole("log");
 			await expect(answer.getByText(COST, { exact: true })).toBeVisible();
@@ -52,6 +54,7 @@ test.describe("Ask Bob: subscriptions", () => {
 	test("#0627 with no subscriptions Bob says so, in plain words", async ({ page }) => {
 		// The demo's own list has one subscription (the Gargoyle Gazette), so this asks for the empty Recurring list.
 		await openAs(page, "member", "/bob", "&recurring=empty");
+		await openSuggestions(page);
 		await page.getByRole("button", { name: "What subscriptions do we pay for?" }).click();
 		await expect(
 			page.getByRole("log").getByText("No subscriptions are running.", { exact: true }),
@@ -60,6 +63,7 @@ test.describe("Ask Bob: subscriptions", () => {
 
 	test("#0628 the question is offered as a button of at least 44 pixels", async ({ page }) => {
 		await openAs(page, "member", "/bob");
+		await openSuggestions(page);
 		const chip = page.getByRole("button", { name: "What subscriptions do we pay for?" });
 		await expect(chip).toBeVisible();
 		const box = await chip.boundingBox();

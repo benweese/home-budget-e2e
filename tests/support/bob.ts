@@ -6,6 +6,14 @@ export function bobDock(page: Page): Locator {
 }
 
 /**
+ * Opens the "Suggested questions" fold, shut until asked for on Ask Bob and in the docked box alike. `scope` is the page or the
+ * box. It takes the fold's summary, since Ask Bob shows the same words as a heading while the questions load.
+ */
+export async function openSuggestions(scope: Page | Locator): Promise<void> {
+	await scope.locator("summary", { hasText: "Suggested questions" }).click();
+}
+
+/**
  * Types a question into the docked Ask Bob box and presses Ask. Returns Bob's answer (the turn that appears under the box), so a
  * test reads only what he said. The demo answers from the app's own numbers with no AI, so there is nothing to wait for but the text.
  */
