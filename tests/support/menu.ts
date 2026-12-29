@@ -82,13 +82,13 @@ export async function expectMenu(
 }
 
 /**
- * One page's link, by its words. Some links carry a count in their name ("Dashboard, 3 flags", "Reminders, 2 due"), so
+ * One page's link, by its words. Some links carry a count in their name ("Dashboard, 3 to do"), so
  * the words match exactly, or followed by that count.
  */
 export function menuLink(nav: Locator, name: string): Locator {
 	// `name` is fixed text from the tests, never user input.
 	// eslint-disable-next-line security/detect-non-literal-regexp
-	return nav.getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}( ?, \\d+ (flags?|due))?$`) });
+	return nav.getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}( ?, \\d+ to do)?$`) });
 }
 
 function escapeRegExp(text: string): string {

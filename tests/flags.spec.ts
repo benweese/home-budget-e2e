@@ -5,8 +5,10 @@ import {
 	noJustThisTimeButtons,
 	stillGoingButtons,
 	flagTitles,
-	expectOpenFlags,
-	openFlagCount,
+	countedRows,
+	reminderRows,
+	expectToDo,
+	toDoCount,
 	openFlags,
 	remindButtons,
 	remindedLine,
@@ -101,31 +103,90 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 		await expect(remindedLine(page, "Bigger than usual")).toBeVisible();
 	});
 
-	test("#0280 the Dashboard link shows how many flags are open, on every page, for both people", async ({
+	test("#0280 the Dashboard link shows how many are to do, on every page, for both people", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/spend");
 		const nav = await openMenu(page);
-		const count = await openFlagCount(nav);
+		const count = await toDoCount(nav);
 		expect(count).toBeGreaterThan(1);
-		// The same number the card lists (and the number is also drawn, apart from the screen reader's words).
+		// The same number the card lists, flags and due reminders (and the number is also drawn, apart from the screen reader's words).
 		const card = await openFlags(page);
-		await expect(flagTitles(card)).toHaveCount(count);
+		await expect(countedRows(card)).toHaveCount(count);
 		const member = await openAs(page, "member", "/spend").then(() => openMenu(page));
-		expect(await openFlagCount(member)).toBeGreaterThan(0);
+		expect(await toDoCount(member)).toBeGreaterThan(0);
 	});
 
 	test("#0281 an answer moves the Dashboard count at once, and Undo moves it back", async ({ page }) => {
 		const card = await openFlags(page);
 		const nav = await openMenu(page);
-		const count = await openFlagCount(nav);
+		const count = await toDoCount(nav);
 		expect(count).toBeGreaterThan(2);
 		await closeMenuPanel(page);
 		await fineButtons(card).first().click();
-		await expectOpenFlags(page, count - 1);
+		await expectToDo(page, count - 1);
 		await remindButtons(card).first().click();
-		await expectOpenFlags(page, count - 2);
+		await expectToDo(page, count - 2);
 		await undoButton(card).first().click();
-		await expectOpenFlags(page, count - 1);
+		await expectToDo(page, count - 1);
+	});
+
+	test("#5327 the To do card is one list: the admin's bank row and payment notes sit with the flags, and a Member has no bank row", async ({
+		page,
+	}) => {
+		const card = await openFlags(page);
+		const bank = card.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Bank" }) });
+		await expect(bank).toContainText(/\d+ items? needs? you on Reconcile\./);
+		await expect(bank.getByRole("link", { name: "Open Reconcile" })).toBeVisible();
+		await expect(card).toContainText(/Venmo payments? needs? a note/);
+		const member = await openFlags(page, "member");
+		await expect(member.getByRole("heading", { name: "Bank" })).toHaveCount(0);
+		await expect(member).toContainText(/Venmo payments? needs? a note/);
+	});
+
+	test("#5328 a reminder is ticked off or put off a week on the card, each with Undo, and the Dashboard count follows", async ({
+		page,
+	}) => {
+		const card = await openFlags(page, "admin", "&reminders=list");
+		const nav = await openMenu(page);
+		const count = await toDoCount(nav);
+		await closeMenuPanel(page);
+		const rows = reminderRows(card);
+		await expect(rows).toHaveCount(2);
+		await rows
+			.first()
+			.getByRole("button", { name: /^Mark done: / })
+			.click();
+		await expect(rows).toHaveCount(1);
+		await expect(undoButton(card).first()).toBeFocused();
+		await expectToDo(page, count - 1);
+		await undoButton(card).first().click();
+		await expect(rows).toHaveCount(2);
+		await rows
+			.first()
+			.getByRole("button", { name: /^Remind me in a week: / })
+			.click();
+		await expect(rows).toHaveCount(1);
+		await expect(card.getByRole("status")).toHaveText(/^Moved to [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}: /);
+		await undoButton(card).first().click();
+		await expect(rows).toHaveCount(2);
+		await expectToDo(page, count);
+	});
+
+	test("#5329 the To do card fits a 402px phone, and its answers are 44px", async ({ page }) => {
+		await page.setViewportSize({ width: 402, height: 874 });
+		const card = await openFlags(page, "admin", "&reminders=list");
+		const sideways = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect(sideways).toBe(0);
+		for (const button of [
+			card.getByRole("button", { name: /^Mark done: / }).first(),
+			card.getByRole("button", { name: /^Remind me in a week: / }).first(),
+			card.getByRole("link", { name: "Open Reconcile" }),
+		]) {
+			const box = await button.boundingBox();
+			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+		}
 	});
 });

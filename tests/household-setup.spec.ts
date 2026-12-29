@@ -130,7 +130,7 @@ test.describe("the Household setup wizard", () => {
 		await openAs(page, "admin", "/setup", DONE);
 		await expect(page.getByText("5 of 5 steps are done.").first()).toBeVisible();
 		await expect(page.getByRole("button", { name: "Review step 4: Envelopes" })).toBeVisible();
-		await expect(page.getByText("To do")).toHaveCount(0);
+		await expect(page.getByText("To do", { exact: true })).toHaveCount(0);
 		await page.getByRole("button", { name: "Skip for now" }).click();
 		for (const name of ["Bank connection", "Paydays", "Envelopes", "Settings"]) {
 			await expect(step(page, name)).toBeVisible();
