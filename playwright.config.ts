@@ -37,8 +37,22 @@ function avatarMenuOn(): boolean {
 	// eslint-disable-next-line security/detect-non-literal-fs-filename
 	return existsSync(path.join(APP_DIR, "apps/web/src/components/AccountMenu.tsx"));
 }
+/**
+ * Leaves out the tests of the last 4 digits at the bank, the plan's two pulls from checking and the agency's dates
+ * (@bank-and-pulls) unless the app has the plan form's pulls, `plan-form.ts`. BANK_AND_PULLS=1 forces them on, 0 off.
+ */
+function bankAndPullsOn(): boolean {
+	if (process.env.BANK_AND_PULLS === "1") return true;
+	if (process.env.BANK_AND_PULLS === "0") return false;
+	// APP_DIR is this machine's own setting, never test input.
+	// eslint-disable-next-line security/detect-non-literal-fs-filename
+	return existsSync(path.join(APP_DIR, "apps/web/src/pages/debts/plan-form.ts"));
+}
 /** Tags every demo project leaves out, on top of the other devices' tags. */
-const off: RegExp[] = avatarMenuOn() ? [] : [/@avatar-menu/];
+const off: RegExp[] = [
+	...(avatarMenuOn() ? [] : [/@avatar-menu/]),
+	...(bankAndPullsOn() ? [] : [/@bank-and-pulls/]),
+];
 
 export default defineConfig({
 	testDir: "./tests",

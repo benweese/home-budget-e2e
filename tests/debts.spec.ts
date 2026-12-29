@@ -6,7 +6,7 @@ import { openAs, type Who } from "./support/people";
 // month, the store-deal reminders, and the admin's add, change and Mark paid off (kept in memory in the demo, so a page load starts
 // over). The Addams household's demo has a card, a car loan, a furniture deal that ends Jan 31, a payment plan, money owed to a
 // relative and one paid-off debt; today is Thu Dec 3 (the demo's clock is fixed there; #0912 and #0916 rely on it for their amounts and day counts). `?debts=empty|promo|never|kinds` picks another household. Numbers #0910
-// and up. Fictional lenders and amounts only.
+// and up (the `@bank-and-pulls` one is #5332). Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
 	page.getByRole("heading", { level, name, exact: true });
@@ -379,5 +379,36 @@ test.describe("the Debts page", () => {
 		await expect(said).toHaveCount(0);
 		await extra.blur();
 		await expect(said).toContainText("with $500.00 extra a month");
+	});
+});
+
+test.describe("the last 4 digits at the bank", { tag: "@bank-and-pulls" }, () => {
+	test("#5332 the admin saves a debt's last 4: four digits only, kept in the form and never on the card", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await addButton(page).click();
+		const last4 = page.getByLabel("Last 4 digits at the bank (optional)");
+		const bankHint = page.getByText("the bank pull replaces this with the bank's number");
+		await expect(bankHint).toHaveCount(0);
+		await page.getByLabel("Name", { exact: true }).fill("Test Bank Card");
+		await page.getByLabel("What is owed now").fill("700");
+		await page.getByLabel("Yearly rate (%)").fill("18");
+		await page.getByLabel("Payment each month").fill("35");
+		await last4.fill("12");
+		await expect(bankHint).toBeVisible();
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(last4).toBeFocused();
+		await expect(last4).toHaveAttribute("aria-invalid", "true");
+		await last4.fill("4321");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(page.getByText("Saved.")).toBeVisible();
+		await expect(card(page, "Test Bank Card")).toBeVisible();
+		await expect(card(page, "Test Bank Card")).not.toContainText("4321");
+		await page.getByRole("button", { name: "Change Test Bank Card", exact: true }).click();
+		await expect(last4).toHaveValue("4321");
+		// Money owed to a person has no bank account.
+		await page.getByLabel("What kind of debt is it?").selectOption({ label: "Owed to a person" });
+		await expect(last4).toHaveCount(0);
 	});
 });
