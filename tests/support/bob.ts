@@ -5,12 +5,12 @@ export function bobDock(page: Page): Locator {
 	return page.getByRole("region", { name: "Ask Bob" });
 }
 
-/**
- * Opens the "Suggested questions" fold, shut until asked for on Ask Bob and in the docked box alike. `scope` is the page or the
- * box. It takes the fold's summary, since Ask Bob shows the same words as a heading while the questions load.
- */
-export async function openSuggestions(scope: Page | Locator): Promise<void> {
-	await scope.locator("summary", { hasText: "Suggested questions" }).click();
+/** Opens the box's "Suggested questions" fold, shut until asked for, and presses one. Returns Bob's answer. */
+export async function askSuggested(page: Page, question: string): Promise<Locator> {
+	const dock = bobDock(page);
+	await dock.locator("summary", { hasText: "Suggested questions" }).click();
+	await dock.getByRole("button", { name: question, exact: true }).click();
+	return dock.getByRole("status");
 }
 
 /**

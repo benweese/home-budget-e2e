@@ -1,16 +1,16 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectAnswer } from "./support/answers";
-import { openSuggestions } from "./support/bob";
 import { check, openAs, spendReady } from "./support/people";
 
-// The Ask Bob box docked at the top of Can I spend this?, the Dashboard, the Ledger and Envelopes (not on Ask Bob's own page).
+// The Ask Bob box docked at the top of Can I spend this?, the Dashboard, the Ledger and Envelopes: Bob has no page of
+// his own.
 // The demo answers from the app's own numbers (no AI): a suggested question, or a plain "Can I spend $12.50?". The wording of an
 // answer is the app's and changes (the demo's insights answers arrive with a newer build), so these tests check what the box does
 // (what it shows, where focus goes, what a keyboard can reach) and read an answer only where a spec has to. Each test runs on the
 // phone (402px) and desktop projects alike; the 320px check is phone-only.
 
-/** The box: a region named "Ask Bob" (the page's own phone tab and sidebar link are links, never a region). */
+/** The box: a region named "Ask Bob". */
 const dock = (page: Page): Locator => page.getByRole("region", { name: "Ask Bob" });
 const field = (page: Page): Locator => dock(page).getByRole("textbox", { name: "Ask Bob" });
 const askButton = (page: Page): Locator => dock(page).getByRole("button", { name: "Ask", exact: true });
@@ -55,9 +55,6 @@ test.describe("the Ask Bob box at the top of a page", { tag: "@ask-bob-dock" }, 
 				heading?.y ?? Number.POSITIVE_INFINITY,
 			);
 		}
-		// Ask Bob's own page has the whole conversation, so no second box.
-		await openAs(page, "admin", "/bob");
-		await expect(dock(page)).toHaveCount(0);
 	});
 
 	test("#0381 asking 'what are my insights' puts the question and Bob's reply in the box, and the cursor stays on the field", async ({
@@ -74,8 +71,7 @@ test.describe("the Ask Bob box at the top of a page", { tag: "@ask-bob-dock" }, 
 		// The field is empty and ready for the next question, and it has the cursor (the Ask button does not keep it).
 		await expect(field(page)).toBeEmpty();
 		await expect(field(page)).toBeFocused();
-		// What to do next is offered: carry on in Ask Bob, or close the answer.
-		await expect(dock(page).getByRole("link", { name: "Keep talking in Ask Bob" })).toBeVisible();
+		// What to do next is offered: close the answer.
 		await expect(closeButton(page)).toBeVisible();
 	});
 
@@ -116,11 +112,9 @@ test.describe("the Ask Bob box at the top of a page", { tag: "@ask-bob-dock" }, 
 		await expect(status(page).getByText("what are my insights", { exact: true })).toBeVisible();
 		// Enter asked from the field, and focus never left it.
 		await expect(field(page)).toBeFocused();
-		// Tab order is the page order: the Ask button, then the answer's link and Close button.
+		// Tab order is the page order: the Ask button, then the answer's Close button.
 		await page.keyboard.press("Tab");
 		await expect(askButton(page)).toBeFocused();
-		await page.keyboard.press("Tab");
-		await expect(dock(page).getByRole("link", { name: "Keep talking in Ask Bob" })).toBeFocused();
 		await page.keyboard.press("Tab");
 		await expect(closeButton(page)).toBeFocused();
 		await page.keyboard.press("Enter");
@@ -171,20 +165,29 @@ test.describe("the Ask Bob box at the top of a page", { tag: "@ask-bob-dock" }, 
 		await expect(status(page).locator(".bob-msg--bob")).toBeVisible();
 		expect(await bobSaid(page)).not.toBe("");
 		await expect(suggestion).toBeFocused();
-		// "Keep talking in Ask Bob" carries on in the full page.
-		await dock(page).getByRole("link", { name: "Keep talking in Ask Bob" }).click();
-		await expect(page).toHaveURL(/\/bob(\?|$)/);
-		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	});
 
-	test("#5327 Ask Bob's own page keeps the same questions shut until asked for", async ({ page }) => {
+	test("#5327 the old Ask Bob address lands on Can I spend this?, with the box and the questions shut", async ({
+		page,
+	}) => {
 		await openAs(page, "member", "/bob");
-		const suggestion = page.getByRole("button", { name: "When is the next payday?" });
-		await expect(page.locator("summary", { hasText: "Suggested questions" })).toBeVisible();
-		await expect(suggestion).toBeHidden();
-		await openSuggestions(page);
-		await suggestion.click();
-		await expect(page.getByRole("log").getByText("When is the next payday?", { exact: true })).toBeVisible();
+		await expect(page).toHaveURL(/\/spend(\?|$)/);
+		await expect(dock(page)).toBeVisible();
+		await expect(fold(page)).toBeVisible();
+		await expect(firstSuggestion(page)).toBeHidden();
+	});
+
+	test("#5328 something Bob would save waits for Confirm in the box, and Undo takes it back", async ({
+		page,
+	}) => {
+		await openAs(page, "member", "/spend");
+		await spendReady(page);
+		await ask(page, "I put $25 toward the greenhouse");
+		await expect(dock(page).getByRole("heading", { name: "What would be saved" })).toBeVisible();
+		await dock(page).getByRole("button", { name: "Confirm", exact: true }).click();
+		await expect(dock(page).getByText("Saved.", { exact: true })).toBeVisible();
+		await dock(page).getByRole("button", { name: "Undo", exact: true }).click();
+		await expect(dock(page).getByText("Undone.", { exact: true })).toBeVisible();
 	});
 
 	test("#0386 Close takes the answer away and puts the cursor back on the field", async ({ page }) => {
