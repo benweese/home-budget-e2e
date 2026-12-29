@@ -135,3 +135,46 @@ test.describe("Bank (phone)", { tag: ["@reconcile", "@iphone-only"] }, () => {
 		await expect(page.getByRole("heading", { level: 1, name: "This page is for the admin" })).toBeVisible();
 	});
 });
+
+test.describe("Bank accounts", { tag: "@reconcile" }, () => {
+	test("#5327 a tile for each connected account, and the ones in trouble say what to do", async ({
+		page,
+	}) => {
+		await openAs(page, "admin", "/reconcile");
+		const accounts = page.getByRole("region", { name: "Accounts", exact: true });
+		await expect(accounts.getByRole("listitem")).toHaveCount(5);
+		await expect(accounts).toContainText("2 of 5 need attention.");
+		const card = accounts.getByRole("listitem").filter({ hasText: "Rewards Card" });
+		await expect(card).toContainText("Needs a new login");
+		await expect(card).toContainText("As of Tue, Dec 1");
+		const trouble = page.getByRole("region", { name: "Accounts in trouble" });
+		await expect(trouble.getByRole("heading", { level: 3 })).toHaveText([
+			/^Rewards Card/,
+			/^Retirement Plan/,
+		]);
+		await expect(trouble).toContainText("Sign in to Crypt Card again.");
+		await expect(trouble.getByRole("link", { name: "Open SimpleFIN Bridge" }).first()).toHaveAttribute(
+			"href",
+			"https://beta-bridge.simplefin.org/",
+		);
+	});
+
+	test("#5328 when every account is fine there is no trouble section", async ({ page }) => {
+		await openAs(page, "admin", "/reconcile", "&mock=cleanrun");
+		const accounts = page.getByRole("region", { name: "Accounts", exact: true });
+		await expect(accounts).toContainText("All 3 are up to date.");
+		await expect(page.getByRole("region", { name: "Accounts in trouble" })).toHaveCount(0);
+	});
+
+	test("#5329 the page reads in order: last run, what needs you, balances, then accounts in trouble", async ({
+		page,
+	}) => {
+		await openAs(page, "admin", "/reconcile");
+		await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /./ })).toContainText([
+			"Last run",
+			"Needs you",
+			"Accounts",
+			"Accounts in trouble",
+		]);
+	});
+});
