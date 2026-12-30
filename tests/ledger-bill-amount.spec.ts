@@ -65,7 +65,7 @@ test.describe("the Lynx Ledger: update the recurring amount from now on?", { tag
 		await expect(yes(page)).toHaveCount(0);
 	});
 
-	/** The Flags card's Gargoyle Gazette price flag: the buttons are named "<words>: The price went up, $12.99, Wed, Dec 2". */
+	/** The To do card's Gargoyle Gazette price flag: the buttons are named "<words>: The price went up, $12.99, Wed, Dec 2". */
 	const priceButtons = (card: Locator) => card.getByRole("button", { name: /: The price went up/ });
 	/** The line that says who asked: a paragraph in the flag (the card's hidden status line repeats the words, so match the paragraph). */
 	const askedLine = (card: Locator, words: string) =>

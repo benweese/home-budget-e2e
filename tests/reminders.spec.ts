@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openMenu, menuLink } from "./support/menu";
+import { dashboardLink, flagsCard, flagTitles, reminderRows } from "./support/flags";
 import { openAs, type Who } from "./support/people";
 
 /**
@@ -27,17 +28,18 @@ async function openList(page: Page, who: Who): Promise<void> {
 }
 
 test.describe("Reminders", () => {
-	test("#4415 it is a page in the menu for both people, opened from the sidebar or the Menu panel, with a count of what is due", async ({
+	test("#4415 it is a page in the menu for both people, opened from the sidebar or the Menu panel, and what is due counts on the Dashboard link", async ({
 		page,
 	}) => {
 		for (const who of PEOPLE) {
 			await openAs(page, who, "/spend", LIST);
 			const nav = await openMenu(page);
+			await expect(dashboardLink(nav).first()).toHaveAccessibleName(/, \d+ to do$/);
 			const hub = menuLink(nav, "Bills and dates");
-			await expect(hub).toContainText("2 due");
+			await expect(hub).toHaveAccessibleName("Bills and dates");
 			await hub.click();
 			const row = menuLink(page.getByRole("main"), "Reminders");
-			await expect(row).toContainText("2 due");
+			await expect(row).toHaveAccessibleName("Reminders");
 			await row.click();
 			await expect(page).toHaveURL(/\/reminders/);
 			await expect(page.getByRole("heading", { level: 1, name: "Reminders" })).toBeVisible();
@@ -162,40 +164,36 @@ test.describe("Reminders", () => {
 		await expect(button(page, "Add a reminder")).toBeVisible();
 	});
 
-	test("#4426 the dashboard's Flags card lists what is due, in words and oldest first, and links to Reminders", async ({
+	test("#4426 the dashboard's To do card lists what is due, in words and oldest first, and links to Reminders", async ({
 		page,
 	}) => {
 		for (const who of PEOPLE) {
 			await test.step(`as ${who}`, async () => {
 				await openAs(page, who, "/dashboard", LIST);
 				await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-				const due = page
-					.getByRole("region", { name: "Flags", exact: true })
-					.getByRole("region", { name: "Reminders due", exact: true });
-				await expect(due).toBeVisible();
-				const rows = due.getByRole("listitem");
+				const todo = flagsCard(page);
+				const rows = reminderRows(todo);
 				await expect(rows).toHaveCount(2);
 				await expect(rows.nth(0)).toContainText("Overdue by 5 days");
 				await expect(rows.nth(0)).toContainText("Cancel the cauldron-polish trial");
 				await expect(rows.nth(1)).toContainText("Due today");
 				await expect(rows.nth(1)).toContainText("Call the crypt insurance guy");
-				// Coming and done ones aren't due, and nothing here ticks anything off.
-				await expect(due).not.toContainText("Renew the hearse parking permit");
-				await expect(due).not.toContainText("Return the library book on poisons");
-				await expect(due.getByRole("button")).toHaveCount(0);
-				await due.getByRole("link", { name: "Open Reminders" }).click();
+				// Coming and done ones aren't due.
+				await expect(todo).not.toContainText("Renew the hearse parking permit");
+				await expect(todo).not.toContainText("Return the library book on poisons");
+				await todo.getByRole("link", { name: "Open Reminders" }).click();
 				await expect(page).toHaveURL(/\/reminders/);
 				await expect(page.getByRole("heading", { level: 1, name: "Reminders" })).toBeVisible();
 			});
 		}
 	});
 
-	test("#4427 the dashboard's Flags card has no Reminders due section when nothing is due", async ({
-		page,
-	}) => {
+	test("#4427 the dashboard's To do card has no reminder rows when nothing is due", async ({ page }) => {
 		await openAs(page, "admin", "/dashboard", "&reminders=empty");
 		await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-		await expect(page.getByRole("region", { name: "Flags", exact: true })).toBeVisible();
-		await expect(page.getByRole("region", { name: "Reminders due", exact: true })).toHaveCount(0);
+		const todo = flagsCard(page);
+		await expect(flagTitles(todo).first()).toBeVisible();
+		await expect(reminderRows(todo)).toHaveCount(0);
+		await expect(todo.getByRole("link", { name: "Open Reminders" })).toHaveCount(0);
 	});
 });

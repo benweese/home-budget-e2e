@@ -10,7 +10,7 @@ const dues = (card: Locator): Locator =>
 	card.locator("li, article, div").filter({ hasText: "Vulture club dues" }).last();
 
 test.describe("the probably-ended flag", { tag: "@flags" }, () => {
-	test("#0738 the Flags card says which bill, how many times and the days, in words", async ({ page }) => {
+	test("#0738 the To do card says which bill, how many times and the days, in words", async ({ page }) => {
 		const card = await openFlags(page);
 		await expect(card.getByRole("heading", { level: 3, name: ENDED })).toBeVisible();
 		await expect(card).toContainText(
@@ -45,7 +45,7 @@ test.describe("the probably-ended flag", { tag: "@flags" }, () => {
 		await expect(remindedLine(card, "Probably ended?")).toBeVisible();
 	});
 
-	test("#0742 no automated accessibility violations found on the Flags card with the flag", async ({
+	test("#0742 no automated accessibility violations found on the To do card with the flag", async ({
 		page,
 	}) => {
 		const card = await openFlags(page);
