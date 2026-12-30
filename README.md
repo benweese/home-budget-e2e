@@ -33,7 +33,7 @@ Two kinds of test, two servers:
 
 | Project   | Device                           | Covers                                                      |
 | --------- | -------------------------------- | ----------------------------------------------------------- |
-| `desktop` | Chromium, 1280×800               | demo tests, axe, forced colours, 3-column layout, Reconcile |
+| `desktop` | Chromium, 1280×800               | demo tests, axe, forced colours, 3-column layout, Bank      |
 | `phone`   | iPhone 16 Pro screen in Chromium | demo tests at 402px, the desktop-only card, 1-column layout |
 | `api`     | Chromium, 1280×800               | the real API (above)                                        |
 | `iphone`  | iPhone 16 Pro (WebKit)           | demo tests, Increase Contrast, 310% text, 1-column layout   |
@@ -87,7 +87,7 @@ Two kinds of test, two servers:
 | `receipts.spec.ts`           | reading, checking and saving receipts                                   |
 | `receipt-gifts.spec.ts`      | marking gifts bought from a receipt                                     |
 | `recent-and-moves.spec.ts`   | Recently added, Undo, Move money                                        |
-| `reconcile.spec.ts`          | Reconcile (wide screen)                                                 |
+| `reconcile.spec.ts`          | Bank (wide screen)                                                      |
 | `reconcile-undo.spec.ts`     | undoing the last reconcile                                              |
 | `reminders.spec.ts`          | free-form reminders                                                     |
 | `report-problem.spec.ts`     | Report a problem and its states                                         |

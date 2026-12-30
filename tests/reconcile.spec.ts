@@ -166,7 +166,7 @@ test.describe("Bank accounts", { tag: "@reconcile" }, () => {
 		await expect(page.getByRole("region", { name: "Accounts in trouble" })).toHaveCount(0);
 	});
 
-	test("#5332 the page reads in order: last run, what needs you, balances, then accounts in trouble", async ({
+	test("#5332 the page reads in order: last run, what needs you, accounts, then accounts in trouble", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/reconcile");
