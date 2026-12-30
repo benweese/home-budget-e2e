@@ -160,7 +160,7 @@ test.describe("the Retirement page", () => {
 		expect(await sideways()).toBe(0);
 	});
 
-	test("#5327 the bank's own deposits stand in for the typed figures, with the percents and salary", async ({
+	test("#5335 the bank's own deposits stand in for the typed figures, with the percents and salary", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -174,7 +174,7 @@ test.describe("the Retirement page", () => {
 		await expect(gomez.getByText("Counted as a deposit").first()).toBeVisible();
 	});
 
-	test("#5328 a Member is shown the figure, not the salary or a bank line", async ({ page }) => {
+	test("#5336 a Member is shown the figure, not the salary or a bank line", async ({ page }) => {
 		await open(page, "member");
 		await expect(part(page, "Gomez")).toContainText("by the bank's deposits");
 		await expect(page.getByRole("main")).not.toContainText("$180,000.00 a year");
