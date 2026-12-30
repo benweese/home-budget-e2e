@@ -137,7 +137,7 @@ test.describe("Bank (phone)", { tag: ["@reconcile", "@iphone-only"] }, () => {
 });
 
 test.describe("Bank accounts", { tag: "@reconcile" }, () => {
-	test("#5327 a tile for each connected account, and the ones in trouble say what to do", async ({
+	test("#5330 a tile for each connected account, and the ones in trouble say what to do", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/reconcile");
@@ -159,14 +159,14 @@ test.describe("Bank accounts", { tag: "@reconcile" }, () => {
 		);
 	});
 
-	test("#5328 when every account is fine there is no trouble section", async ({ page }) => {
+	test("#5331 when every account is fine there is no trouble section", async ({ page }) => {
 		await openAs(page, "admin", "/reconcile", "&mock=cleanrun");
 		const accounts = page.getByRole("region", { name: "Accounts", exact: true });
 		await expect(accounts).toContainText("All 3 are up to date.");
 		await expect(page.getByRole("region", { name: "Accounts in trouble" })).toHaveCount(0);
 	});
 
-	test("#5329 the page reads in order: last run, what needs you, balances, then accounts in trouble", async ({
+	test("#5332 the page reads in order: last run, what needs you, balances, then accounts in trouble", async ({
 		page,
 	}) => {
 		await openAs(page, "admin", "/reconcile");
