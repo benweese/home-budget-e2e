@@ -11,7 +11,7 @@ const gazette = (card: Locator): Locator =>
 	card.locator("li, article, div").filter({ hasText: "Gargoyle Gazette went from" }).last();
 
 test.describe("the price went up flag", { tag: "@flags" }, () => {
-	test("#0460 the Flags card says which item, the old and new price, and the rise, in words", async ({
+	test("#0460 the To do card says which item, the old and new price, and the rise, in words", async ({
 		page,
 	}) => {
 		const card = await openFlags(page);
@@ -44,7 +44,7 @@ test.describe("the price went up flag", { tag: "@flags" }, () => {
 		await expect(remindedLine(card, "The price went up")).toBeVisible();
 	});
 
-	test("#0464 no automated accessibility violations found on the Flags card with the flag", async ({
+	test("#0464 no automated accessibility violations found on the To do card with the flag", async ({
 		page,
 	}) => {
 		const card = await openFlags(page);

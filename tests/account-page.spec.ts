@@ -16,18 +16,15 @@ import { openAs } from "./support/people";
  */
 const PAGES = [
 	"Can I spend this?",
-	// The Dashboard link may carry the count of open flags ("Dashboard, 7 flags" for a screen reader, then the digits).
+	// The Dashboard link may carry the to-do count ("Dashboard, 7 to do" for a screen reader, then the digits).
 	// A fixed pattern over the link's own text, never input.
 	// eslint-disable-next-line security/detect-unsafe-regex
 	/^Dashboard(, \d.*)?$/,
 	"The Lynx Ledger",
 	"Envelopes",
-	// The count of what is due follows the hub's words once something is.
-	// eslint-disable-next-line security/detect-unsafe-regex
-	/^Bills and dates(, \d.*)?$/,
+	"Bills and dates",
 	"Goals",
 	"Reports",
-	"Ask Bob",
 ] as const;
 
 const MANAGE = ["Bank", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;

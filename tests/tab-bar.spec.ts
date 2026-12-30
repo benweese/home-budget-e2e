@@ -4,13 +4,13 @@ import { openAs } from "./support/people";
 
 /**
  * home-budget's phone layout: below the sidebar's width (74rem of the page's own text size) the header has no Menu button and
- * a bar of five icon-only tabs is fixed to the bottom of the screen: four links (Can I spend this?, The Lynx Ledger, Goals,
- * Ask Bob) and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar).
+ * a bar of four icon-only tabs is fixed to the bottom of the screen: three links (Can I spend this?, The Lynx Ledger, Goals)
+ * and ONE button named "Menu" that opens the same panel (Envelopes and the Dashboard are in the panel, not the bar).
  * The phone and iPhone projects run the ones tagged `@iphone-only`; the desktop
  * project runs the one tagged `@desktop-only`. Locators go by role and name; the only class name used is the tab bar's.
  */
 // The third tab, Goals, is the hub that holds Savings plans.
-const TABS = ["Can I spend this?", "The Lynx Ledger", "Goals", "Ask Bob"] as const;
+const TABS = ["Can I spend this?", "The Lynx Ledger", "Goals"] as const;
 
 /** How far the page scrolls sideways (0 when it does not). */
 async function sideways(page: Page): Promise<number> {
@@ -18,7 +18,7 @@ async function sideways(page: Page): Promise<number> {
 }
 
 test.describe("the phone's bottom tab bar", { tag: "@iphone-only" }, () => {
-	test("#0274 five tabs in the owner's order, named for their pages: four links, then the Menu button, for both people", async ({
+	test("#0274 four tabs in the owner's order, named for their pages: three links, then the Menu button, for both people", async ({
 		page,
 	}) => {
 		for (const who of ["admin", "member"] as const) {
@@ -27,12 +27,12 @@ test.describe("the phone's bottom tab bar", { tag: "@iphone-only" }, () => {
 			await expect(tabLinks(page)).toHaveText([...TABS]);
 			await expect(tabBar(page).getByRole("button")).toHaveCount(1);
 			await expect(tabBar(page).getByRole("button")).toHaveAccessibleName("Menu");
-			// The Menu button is the last tab, after the four links.
+			// The Menu button is the last tab, after the three links.
 			const order = await tabBar(page)
 				.getByRole("link")
 				.or(tabBar(page).getByRole("button"))
 				.evaluateAll((els) => els.map((el) => el.tagName));
-			expect(order).toEqual(["A", "A", "A", "A", "BUTTON"]);
+			expect(order).toEqual(["A", "A", "A", "BUTTON"]);
 			// The header has no Menu button any more.
 			await expect(page.getByRole("banner").getByRole("button", { name: "Menu" })).toHaveCount(0);
 		}
@@ -125,7 +125,7 @@ test.describe("the phone's bottom tab bar", { tag: "@iphone-only" }, () => {
 						return { top: Math.round(box.top), width: box.width, height: box.height };
 					}),
 				);
-			expect(boxes).toHaveLength(5);
+			expect(boxes).toHaveLength(4);
 			expect(new Set(boxes.map((box) => box.top)).size, `one row at ${String(width)}px`).toBe(1);
 			for (const box of boxes) {
 				expect(box.width).toBeGreaterThanOrEqual(44);
@@ -190,25 +190,22 @@ test.describe("the phone's bottom tab bar", { tag: "@iphone-only" }, () => {
 		expect(Math.abs(top - barTop)).toBeLessThanOrEqual(1);
 	});
 
-	test("#0280 the Ledger and Ask Bob keep their own bottom controls above the bar", async ({ page }) => {
+	test("#0280 the Ledger keeps its own bottom controls above the bar", async ({ page }) => {
 		await page.setViewportSize({ width: 402, height: 800 });
 		await openAs(page, "admin", "/ledger");
 		await expect(page.getByRole("button", { name: /Later day/ })).toBeVisible();
 		// The pages draw their last controls a moment after they load, so scroll to the end again on each try: the gap is how far
 		// the control's bottom edge is below the bar's top edge (at most 1px).
-		const gapBelowBar = async (name: string | RegExp, exact: boolean): Promise<number> => {
+		const gapBelowBar = async (name: RegExp): Promise<number> => {
 			await page.evaluate(() => {
 				window.scrollTo(0, document.documentElement.scrollHeight);
 			});
-			const control = await page.getByRole("button", { name, exact }).boundingBox();
+			const control = await page.getByRole("button", { name }).boundingBox();
 			const bar = await tabBar(page).boundingBox();
 			// NaN (which fails the comparison) when either box is missing.
 			return (control?.y ?? Number.NaN) + (control?.height ?? Number.NaN) - (bar?.y ?? Number.NaN);
 		};
-		await expect.poll(() => gapBelowBar(/Later day/, false)).toBeLessThanOrEqual(1);
-		await openAs(page, "admin", "/bob");
-		await expect(page.getByRole("button", { name: "Ask Bob", exact: true })).toBeVisible();
-		await expect.poll(() => gapBelowBar("Ask Bob", true)).toBeLessThanOrEqual(1);
+		await expect.poll(() => gapBelowBar(/Later day/)).toBeLessThanOrEqual(1);
 	});
 });
 

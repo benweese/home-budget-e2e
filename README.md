@@ -60,7 +60,7 @@ Two kinds of test, two servers:
 | `dashboard-week.spec.ts`     | the This week card                                                      |
 | `debts.spec.ts`              | the Debts page and payoff plan                                          |
 | `debt-plan.spec.ts`          | the debt management plan and debt tags                                  |
-| `flags.spec.ts`              | the two answers on a warning flag, Undo, the Dashboard link's count     |
+| `flags.spec.ts`              | the To do card: flag answers, reminders, Undo, the Dashboard count      |
 | `fund-goals.spec.ts`         | goals on funds                                                          |
 | `help.spec.ts`               | Help, Emergency, the Text link                                          |
 | `household-setup.spec.ts`    | the first-run setup wizard                                              |

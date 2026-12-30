@@ -3,29 +3,49 @@ import { closeMenuPanel, openMenu } from "./menu";
 import { openAs, type Who } from "./people";
 
 /**
- * Helpers for the warning flags (home-budget's Flags card on `/dashboard` and the flag under a Lynx Ledger line), in the demo:
+ * Helpers for the warning flags (home-budget's To do card on `/dashboard` and the flag under a Lynx Ledger line), in the demo:
  * the Addams household, with the seed's Thursday, Dec 3, as "today". Every page load starts over, so a test can answer anything.
  *
  * A flag takes two answers, "It's fine" and "Remind me in a week" (some word the first as their own question).
  */
 
-/** Opens the dashboard as that person and waits for the Flags card's list. */
-export async function openFlags(page: Page, who: Who = "admin"): Promise<Locator> {
-	await openAs(page, who, "/dashboard");
+/** Opens the dashboard as that person and waits for the card's flags (the list holds bank and reminder rows too). */
+export async function openFlags(page: Page, who: Who = "admin", extra = ""): Promise<Locator> {
+	await openAs(page, who, "/dashboard", extra);
 	await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 	const card = flagsCard(page);
-	await expect(card.getByRole("heading", { level: 3 }).first()).toBeVisible();
+	await expect(flagTitles(card).first()).toBeVisible();
 	return card;
 }
 
-/** The dashboard's Flags card. */
+/** The dashboard's To do card, which holds the flags. */
 export function flagsCard(page: Page): Locator {
-	return page.getByRole("region", { name: "Flags", exact: true });
+	return page.getByRole("region", { name: "To do", exact: true });
 }
 
-/** The title of each flag in the card, highest first (each flag is a level-3 heading). */
+/** A flag's first answer: "It's fine", or its own words where the flag asks a question. */
+const FIRST_ANSWER = /^(It's fine|No, it's still going|No, just this time): /;
+/** A reminder row's own button. */
+const MARK_DONE = /^Mark done: /;
+
+/** The card's rows that have a button of this name. */
+function rowsWith(card: Locator, name: RegExp): Locator {
+	return card.getByRole("listitem").filter({ has: card.page().getByRole("button", { name }) });
+}
+
+/** The title of each flag in the card, highest first (each row's title is a level-3 heading). */
 export function flagTitles(card: Locator): Locator {
-	return card.getByRole("heading", { level: 3 });
+	return rowsWith(card, FIRST_ANSWER).getByRole("heading", { level: 3 });
+}
+
+/** The rows of due reminders in the card. */
+export function reminderRows(card: Locator): Locator {
+	return rowsWith(card, MARK_DONE);
+}
+
+/** Every row the Dashboard link counts: the flags and the due reminders (not the bank or payment-note rows). */
+export function countedRows(card: Locator): Locator {
+	return rowsWith(card, /^(It's fine|No, it's still going|No, just this time|Mark done): /);
 }
 
 /** A flag's own buttons are named "<words>: <title>, <amount>, <day>": the visible words, then which flag. */
@@ -40,46 +60,51 @@ export function stillGoingButtons(scope: Page | Locator): Locator {
 export function noJustThisTimeButtons(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^No, just this time: / });
 }
-/** The "Remind me in a week" buttons. */
+/**
+ * The flags' "Remind me in a week" buttons: a flag's name ends with its day ("..., Fri, Nov 27"), which tells it from a
+ * reminder's button of the same words.
+ */
 export function remindButtons(scope: Page | Locator): Locator {
-	return scope.getByRole("button", { name: /^Remind me in a week: / });
+	return scope.getByRole("button", {
+		name: /^Remind me in a week: .+, [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}$/,
+	});
 }
 /** The Undo line's button after an answer ("Undo. <what was said>"). */
 export function undoButton(scope: Page | Locator): Locator {
 	return scope.getByRole("button", { name: /^Undo\. / });
 }
 
-/** The Dashboard link in the sidebar, with the count of open flags when there is one ("Dashboard, 7 flags"). */
+/** The Dashboard link in the sidebar, with its count when there is one ("Dashboard, 7 to do"). */
 export function dashboardLink(nav: Locator): Locator {
 	return nav.getByRole("link", { name: "Dashboard" });
 }
 
 /**
- * The Dashboard link's name for this many open flags: "Dashboard, 3 flags", "Dashboard, 1 flag", and just "Dashboard" for none
- * (a screen reader's name may put a space before the comma, where the hidden count starts).
+ * The Dashboard link's name for this many things to do (open flags and due reminders): "Dashboard, 3 to do", and just
+ * "Dashboard" for none (a screen reader's name may put a space before the comma, where the hidden count starts).
  */
 export function dashboardName(open: number): RegExp {
 	if (open <= 0) return /^Dashboard$/;
 	// `open` is a number from the test, never user input.
 	// eslint-disable-next-line security/detect-non-literal-regexp
-	return new RegExp(`^Dashboard ?, ${String(open)} ${open === 1 ? "flag" : "flags"}$`);
+	return new RegExp(`^Dashboard ?, ${String(open)} to do$`);
 }
 
 /**
- * Waits until the Dashboard link says this many flags are open. A phone's menu is a modal panel: it is opened to look, and
+ * Waits until the Dashboard link says this many are to do. A phone's menu is a modal panel: it is opened to look, and
  * closed again so the page behind it can be pressed (a wide screen has the sidebar in the page and nothing to open).
  */
-export async function expectOpenFlags(page: Page, open: number): Promise<void> {
+export async function expectToDo(page: Page, open: number): Promise<void> {
 	const nav = await openMenu(page);
 	await expect(dashboardLink(nav).first()).toHaveAccessibleName(dashboardName(open));
 	await closeMenuPanel(page);
 }
 
-/** How many flags the Dashboard link says are open, once it says (it waits for the count to arrive: the shell reads it after sign-in). */
-export async function openFlagCount(nav: Locator): Promise<number> {
-	await expect(dashboardLink(nav).first()).toHaveAccessibleName(/, \d+ flags?$/);
+/** How many the Dashboard link says are to do, once it says (it waits for the count: the shell reads it after sign-in). */
+export async function toDoCount(nav: Locator): Promise<number> {
+	await expect(dashboardLink(nav).first()).toHaveAccessibleName(/, \d+ to do$/);
 	const text = await dashboardLink(nav).first().textContent();
-	const found = /, (\d+) flags?/.exec(text ?? "");
+	const found = /, (\d+) to do/.exec(text ?? "");
 	if (found === null) throw new Error("the Dashboard link has no count");
 	return Number(found[1]);
 }
@@ -117,7 +142,7 @@ export function unmarkButton(page: Page, line: string): Locator {
 export const LOOK_LATER_TITLE = "Marked to look at later";
 export const LOOK_LATER_CHIP = "Flag: look at this later";
 
-/** The Flags card's list item that says this ("Gomez marked Lurch Hardware to look at later."), which holds its title and its buttons. */
+/** The card's list item that says this ("Gomez marked Lurch Hardware to look at later."), which holds its title and its buttons. */
 export function flagItem(card: Locator, reason: string): Locator {
 	return card.getByRole("listitem").filter({ hasText: reason });
 }
