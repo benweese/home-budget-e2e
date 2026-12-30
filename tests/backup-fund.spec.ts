@@ -67,7 +67,7 @@ test.describe("the large deposit flag", { tag: "@flags" }, () => {
 		await expect(card.getByRole("heading", { level: 3, name: LARGE })).toBeVisible();
 	});
 
-	test("#0906 no automated accessibility violations found on the Flags card with the flag", async ({
+	test("#0906 no automated accessibility violations found on the To do card with the flag", async ({
 		page,
 	}) => {
 		const card = await openFlags(page);

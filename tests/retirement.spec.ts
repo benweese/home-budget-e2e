@@ -135,7 +135,7 @@ test.describe("the Retirement page", () => {
 		await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
 	});
 
-	test("#5207 last year's estimates: the admin is asked on the page and in the Flags card, a Member is not", async ({
+	test("#5207 last year's estimates: the admin is asked on the page and in the To do card, a Member is not", async ({
 		page,
 	}) => {
 		await open(page, "admin", "&retirement=due");
