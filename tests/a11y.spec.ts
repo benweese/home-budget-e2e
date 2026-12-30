@@ -17,6 +17,8 @@ const GALLERY_SECTION = "section.gallery-section";
 const BATCH_NODES = 20_000;
 /** How many tests share the gallery scan. A part with no batch left (the gallery shrank) just passes. */
 const GALLERY_PARTS = 4;
+/** A slow runner can take over two minutes to draw it. Leaves time to scan inside the test's own limit. */
+const GALLERY_DRAW_MS = 240_000;
 
 /**
  * Opens the whole gallery and waits for it to be drawn: its script arrives after the page does (in an app that fetches
@@ -24,7 +26,7 @@ const GALLERY_PARTS = 4;
  */
 async function openGallery(page: Page): Promise<void> {
 	await page.goto("/gallery");
-	await expect(page.locator(GALLERY_SECTION).first()).toBeAttached({ timeout: 120_000 });
+	await expect(page.locator(GALLERY_SECTION).first()).toBeAttached({ timeout: GALLERY_DRAW_MS });
 }
 
 /** The sections' label ids, in page order, split into batches that each hold about `BATCH_NODES` nodes (a big one alone). */
