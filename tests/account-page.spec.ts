@@ -27,7 +27,6 @@ const PAGES = [
 	/^Bills and dates(, \d.*)?$/,
 	"Goals",
 	"Reports",
-	"Ask Bob",
 ] as const;
 
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
