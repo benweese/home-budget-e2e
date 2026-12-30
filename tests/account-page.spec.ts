@@ -25,7 +25,6 @@ const PAGES = [
 	"Bills and dates",
 	"Goals",
 	"Reports",
-	"Ask Bob",
 ] as const;
 
 const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
