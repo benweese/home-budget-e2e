@@ -136,8 +136,8 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 	}) => {
 		const card = await openFlags(page);
 		const bank = card.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Bank" }) });
-		await expect(bank).toContainText(/\d+ items? needs? you on Reconcile\./);
-		await expect(bank.getByRole("link", { name: "Open Reconcile" })).toBeVisible();
+		await expect(bank).toContainText(/\d+ items? needs? you on the Bank page\./);
+		await expect(bank.getByRole("link", { name: "Open Bank" })).toBeVisible();
 		await expect(card).toContainText(/Venmo payments? needs? a note/);
 		const member = await openFlags(page, "member");
 		await expect(member.getByRole("heading", { name: "Bank" })).toHaveCount(0);
@@ -183,7 +183,7 @@ test.describe("warning flags: the two answers", { tag: "@flags" }, () => {
 		for (const button of [
 			card.getByRole("button", { name: /^Mark done: / }).first(),
 			card.getByRole("button", { name: /^Remind me in a week: / }).first(),
-			card.getByRole("link", { name: "Open Reconcile" }),
+			card.getByRole("link", { name: "Open Bank" }),
 		]) {
 			const box = await button.boundingBox();
 			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
