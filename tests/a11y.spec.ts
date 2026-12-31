@@ -384,6 +384,29 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
+	test("#5617 no automated violations on the plan's pulls and the agency boxes, with their mistakes", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin&debts=plan");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		await page
+			.getByLabel("First pull from checking", { exact: true })
+			.selectOption({ label: "Add it for me" });
+		await page
+			.getByLabel("Second pull from checking", { exact: true })
+			.selectOption({ label: "Electric (Fester's light bulbs)" });
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(page.getByLabel("Amount of the first pull", { exact: true })).toBeFocused();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=admin&debts=list");
+		await page.getByRole("button", { name: "Add a debt", exact: true }).click();
+		await page.getByRole("checkbox", { name: "A debt management agency handles this one" }).check();
+		await page.getByLabel("Last 4 digits at the bank (optional)").fill("12");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
+		await expectNoA11yViolations(page);
+	});
+
 	test("#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file", async ({
 		page,
 	}) => {
