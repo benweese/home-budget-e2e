@@ -7,7 +7,7 @@ import { openAs, type Who } from "./support/people";
 // what it pays and when it ends, the debts in it, the debts outside it, the plan's set-up, change and end flow, the plan's checkbox on a
 // debt's form, and a debt's Ledger tag. The demo keeps writes in memory, so a page load starts over. `?debts=plan` is the household with
 // the plan (an agency "Example Credit Counseling", three enrolled debts); `?debts=list` is the one without. Numbers #4418 and up.
-// The `@bank-and-pulls` tests (#5610 and up) are the plan's two pulls from checking and the agency's dates.
+// #5610 and up are the plan's two pulls from checking and the agency's dates.
 // Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
@@ -37,9 +37,8 @@ async function sideways(page: Page): Promise<number> {
 	return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-/** The plan form's first bill select, under the words the app had before its two pulls and the words it has now. */
-const planBill = (page: Page): Locator =>
-	page.getByLabel(/^(Bill that pays the plan|First pull from checking)$/);
+/** The plan form's first bill select. */
+const planBill = (page: Page): Locator => page.getByLabel("First pull from checking", { exact: true });
 const addButton = (page: Page) => page.getByRole("button", { name: "Add a debt", exact: true });
 const endButton = (page: Page) => page.getByRole("button", { name: "End plan", exact: true });
 
@@ -53,8 +52,7 @@ test.describe("the debt management plan on the Debts page", () => {
 			await expect(heading(page, "Debt management plan")).toBeVisible();
 			for (const term of [
 				"Plan",
-				// The second is the app's wording since the plan got its two pulls from checking.
-				/^(One monthly payment|To the debts each month)$/,
+				"To the debts each month",
 				"Bill",
 				"Debt free by",
 				"Time left",
@@ -315,7 +313,7 @@ const firstPull = (page: Page) => page.getByLabel("First pull from checking", { 
 const secondPull = (page: Page) => page.getByLabel("Second pull from checking", { exact: true });
 const MANAGED = "A debt management agency handles this one";
 
-test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => {
+test.describe("the agency's money and dates", () => {
 	test("#5610 with no plan, ticking the agency box asks for a plan name, and Save sets up the plan and the debt", async ({
 		page,
 	}) => {
@@ -369,8 +367,8 @@ test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => 
 		// The same demo session: the two bills are on the Recurring items page, named after the plan.
 		await openAdminPage(page, "Recurring");
 		await expect(page.getByRole("heading", { level: 1, name: "Recurring items" })).toBeVisible();
-		// A phone shows cards and a wide screen tables, so each bill is found by its Edit button. Dec 5 and 20 are weekends,
-		// so they move to the Monday after.
+		// A phone shows cards and a wide screen tables, so each bill is found by its Edit button. The demo's clock is fixed
+		// at Thu Dec 3; Dec 5 and 20 are weekends, so they move to the Monday after.
 		for (const day of ["Mon, Dec 7", "Mon, Dec 21"]) {
 			await expect(page.getByRole("button", { name: `Edit ${PLAN}, ${day}`, exact: true })).toBeVisible();
 		}
@@ -393,6 +391,7 @@ test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => 
 		await secondPull(page).selectOption({ label: "None" });
 		await savePlan(page).click();
 		const plan = planSection(page);
+		// $213.50 is the demo's Electric bill: picking a bill keeps that bill's own amount.
 		await expect(plan).toContainText(/−.*\$213\.50.*, on the 20th of every month/);
 		await expect(plan).toContainText("One bill on the Recurring items list");
 		// The plan's bill is the plan's: a debt's payment link does not offer it.
