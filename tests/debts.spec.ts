@@ -6,7 +6,7 @@ import { openAs, type Who } from "./support/people";
 // month, the store-deal reminders, and the admin's add, change and Mark paid off (kept in memory in the demo, so a page load starts
 // over). The Addams household's demo has a card, a car loan, a furniture deal that ends Jan 31, a payment plan, money owed to a
 // relative and one paid-off debt; today is Thu Dec 3 (the demo's clock is fixed there; #0912 and #0916 rely on it for their amounts and day counts). `?debts=empty|promo|never|kinds` picks another household. Numbers #0910
-// and up (the `@bank-and-pulls` one is #5332). Fictional lenders and amounts only.
+// and up (the `@bank-and-pulls` one is #5615). Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
 	page.getByRole("heading", { level, name, exact: true });
@@ -383,7 +383,7 @@ test.describe("the Debts page", () => {
 });
 
 test.describe("the last 4 digits at the bank", { tag: "@bank-and-pulls" }, () => {
-	test("#5332 the admin saves a debt's last 4: four digits only, kept in the form and never on the card", async ({
+	test("#5615 the admin saves a debt's last 4: four digits only, kept in the form and never on the card", async ({
 		page,
 	}) => {
 		await open(page, "admin");

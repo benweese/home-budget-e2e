@@ -7,7 +7,7 @@ import { openAs, type Who } from "./support/people";
 // what it pays and when it ends, the debts in it, the debts outside it, the plan's set-up, change and end flow, the plan's checkbox on a
 // debt's form, and a debt's Ledger tag. The demo keeps writes in memory, so a page load starts over. `?debts=plan` is the household with
 // the plan (an agency "Example Credit Counseling", three enrolled debts); `?debts=list` is the one without. Numbers #4418 and up.
-// The `@bank-and-pulls` tests (#5327 and up) are the plan's two pulls from checking and the agency's dates.
+// The `@bank-and-pulls` tests (#5610 and up) are the plan's two pulls from checking and the agency's dates.
 // Fictional lenders and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
@@ -316,7 +316,7 @@ const secondPull = (page: Page) => page.getByLabel("Second pull from checking", 
 const MANAGED = "A debt management agency handles this one";
 
 test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => {
-	test("#5327 with no plan, ticking the agency box asks for a plan name, and Save sets up the plan and the debt", async ({
+	test("#5610 with no plan, ticking the agency box asks for a plan name, and Save sets up the plan and the debt", async ({
 		page,
 	}) => {
 		await open(page, "admin", "&debts=list");
@@ -342,7 +342,7 @@ test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => 
 		await expect(page.getByRole("button", { name: "Set up a debt management plan" })).toHaveCount(0);
 	});
 
-	test("#5328 the plan adds its two pulls from checking: each needs an amount and a day, and they become bills", async ({
+	test("#5611 the plan adds its two pulls from checking: each needs an amount and a day, and they become bills", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -376,7 +376,7 @@ test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => 
 		}
 	});
 
-	test("#5329 a pull can be a bill already on the list, never the same one twice, and None takes it off", async ({
+	test("#5612 a pull can be a bill already on the list, never the same one twice, and None takes it off", async ({
 		page,
 	}) => {
 		const electric = "Electric (Fester's light bulbs)";
@@ -408,7 +408,7 @@ test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => 
 		await expect(plan).toContainText("No bill is linked to this plan yet.");
 	});
 
-	test("#5330 a debt in the plan takes the agency's payment day and payoff date, and one outside has no box for them", async ({
+	test("#5613 a debt in the plan takes the agency's payment day and payoff date, and one outside has no box for them", async ({
 		page,
 	}) => {
 		await open(page, "admin");
@@ -438,7 +438,7 @@ test.describe("the agency's money and dates", { tag: "@bank-and-pulls" }, () => 
 		await expect(enrolled(page, "Sample Medical Card")).not.toContainText("Agency pays it");
 	});
 
-	test("#5331 at 320px the plan's pulls and the debt form's agency boxes never scroll sideways", async ({
+	test("#5614 at 320px the plan's pulls and the debt form's agency boxes never scroll sideways", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 320, height: 800 });

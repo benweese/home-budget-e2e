@@ -385,7 +385,7 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	});
 
 	test(
-		"#5334 no automated violations on the plan's pulls and the agency boxes, with their mistakes",
+		"#5617 no automated violations on the plan's pulls and the agency boxes, with their mistakes",
 		{ tag: "@bank-and-pulls" },
 		async ({ page }) => {
 			await page.goto("/debts?as=admin&debts=plan");

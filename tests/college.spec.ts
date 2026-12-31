@@ -6,7 +6,7 @@ import { openAs, type Who } from "./support/people";
 // in college in each, the monthly saving that covers it and the household's assumptions. The admin adds, changes and removes (kept
 // in memory in the demo, so a page load starts over); a Member reads the same page with no buttons. The demo has three fictional
 // kids (Kid A, Kid B and Kid C) and two of them are in college at once in 2032–33 and 2033–34; today is Thu Dec 3.
-// `?college=empty|edges` picks another household. Numbers #5300 and up (the `@bank-and-pulls` one is #5333). Made-up names
+// `?college=empty|edges` picks another household. Numbers #5300 and up (the `@bank-and-pulls` one is #5616). Made-up names
 // and amounts only.
 
 const heading = (page: Page, name: string, level = 2) =>
@@ -204,7 +204,7 @@ test.describe("the College page", () => {
 });
 
 test.describe("a 529's last 4 digits", { tag: "@bank-and-pulls" }, () => {
-	test("#5333 the admin saves a kid's last 4: four digits only, kept in the form and never on the card", async ({
+	test("#5616 the admin saves a kid's last 4: four digits only, kept in the form and never on the card", async ({
 		page,
 	}) => {
 		await open(page, "admin");

@@ -113,7 +113,7 @@ narrow screen opens from "Menu" (in the header or the phone's tab bar).
 Tests run against home-budget's `main`, with two exceptions. The avatar menu's own tests (`@avatar-menu`, #0143 to
 #0145): the app replaced that menu with the Account page, so `playwright.config.ts` leaves them out unless
 `AccountMenu.tsx` is there (`AVATAR_MENU=1|0` overrides). The bank digits, plan pulls and agency dates tests
-(`@bank-and-pulls`, #5327 to #5334) are left out unless the app has `pages/debts/plan-form.ts`
+(`@bank-and-pulls`, #5610 to #5617) are left out unless the app has `pages/debts/plan-form.ts`
 (`BANK_AND_PULLS=1|0` overrides); drop that switch once home-budget's `main` has it.
 
 Tests are numbered (`#0001`) and tagged (`@smoke`, `@a11y`, `@layout`, `@spend`, `@ledger`, …), so `--grep @ledger`
