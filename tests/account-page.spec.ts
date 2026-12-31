@@ -27,7 +27,7 @@ const PAGES = [
 	"Reports",
 ] as const;
 
-const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
+const MANAGE = ["Bank", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
 test.describe("the flat sidebar and the Account page", { tag: "@login" }, () => {
 	test("#0198 the sidebar is one flat list of pages in order, the same for both people, with no groups and no Manage link", async ({
@@ -46,9 +46,9 @@ test.describe("the flat sidebar and the Account page", { tag: "@login" }, () => 
 				"aria-current",
 				"page",
 			);
-			// Nothing to fold: no group buttons, and no Manage (or Reconcile, Settings) link in the list.
+			// Nothing to fold: no group buttons, and no Manage (or Bank, Settings) link in the list.
 			await expect(nav.locator("summary, details")).toHaveCount(0);
-			for (const name of ["Manage", "Reconcile", "Aliases", "Settings"])
+			for (const name of ["Manage", "Bank", "Aliases", "Settings"])
 				await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
 		}
 	});

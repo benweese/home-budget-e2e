@@ -63,12 +63,12 @@ test.describe("dashboard", { tag: "@dashboard" }, () => {
 		);
 	});
 
-	test("#0038 the member can read the dashboard but is told only the admin can open Reconcile", async ({
+	test("#0038 the member can read the dashboard but is told only the admin can open Bank", async ({
 		page,
 	}) => {
 		await openAs(page, "member", "/dashboard");
 		await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-		await expect(page.getByText("Only Gomez can open the Reconcile page.")).toBeVisible();
+		await expect(page.getByText("Only Gomez can open the Bank page.")).toBeVisible();
 	});
 
 	test("#0161 the dashboard has no Open ... link in the page; the Menu goes to Can I spend this? and keeps who you are", async ({
