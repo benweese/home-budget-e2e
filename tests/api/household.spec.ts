@@ -99,28 +99,26 @@ test.describe("the real API", { tag: "@api" }, () => {
 		await expect(await envelopes(page)).toContainText("$117.60 left");
 	});
 
-	test("#0080 Reconcile: Skip this one is saved, and the item is still gone after a reload", async ({
-		page,
-	}) => {
+	test("#0080 Bank: Skip this one is saved, and the item is still gone after a reload", async ({ page }) => {
 		await open(page, "gomez", "/reconcile");
-		await expect(page.getByRole("heading", { level: 1, name: "Reconcile" })).toBeVisible();
+		await expect(page.getByRole("heading", { level: 1, name: "Bank" })).toBeVisible();
 		await page.getByRole("button", { name: /^Skip this one: Cauldron repair/ }).click();
 		await expect(
 			page.getByRole("status").filter({ hasText: "Skipped. It's archived, not deleted" }),
 		).toBeVisible();
 		await page.reload();
-		await expect(page.getByRole("heading", { level: 1, name: "Reconcile" })).toBeVisible();
+		await expect(page.getByRole("heading", { level: 1, name: "Bank" })).toBeVisible();
 		await expect(page.getByRole("region", { name: /^Didn't post/ })).toBeVisible();
 		await expect(page.getByText("Cauldron repair")).toHaveCount(0);
 	});
 
-	test("#0081 the member is told Reconcile is for the admin and sees none of its items", async ({ page }) => {
+	test("#0081 the member is told Bank is for the admin and sees none of its items", async ({ page }) => {
 		await open(page, "morticia", "/reconcile");
 		await expect(page.getByRole("heading", { level: 1, name: "This page is for the admin" })).toBeVisible();
 		await expect(page.getByText("Cauldron repair")).toHaveCount(0);
 	});
 
-	test("#0082 the Worker itself refuses Reconcile: 401 with no login, 403 for the member, 200 for the admin", async ({
+	test("#0082 the Worker itself refuses Bank: 401 with no login, 403 for the member, 200 for the admin", async ({
 		request,
 	}) => {
 		// Each person's stub login, straight to the API (unsigned and public by design; only the local Worker takes it).

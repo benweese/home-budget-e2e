@@ -58,28 +58,28 @@ test.describe("login and avatars", { tag: "@login" }, () => {
 	});
 
 	test(
-		"#0018 on a wide screen the admin is offered Reconcile (in the menu, or on the Account page); the member has neither Reconcile nor Settings",
+		"#0018 on a wide screen the admin is offered Bank (in the menu, or on the Account page); the member has neither Bank nor Settings",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
 			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"] });
-			await expectAdminPages(page, { has: ["Reconcile"] });
+			await expectAdminPages(page, { has: ["Bank"] });
 			await openAs(page, "member", "/spend");
-			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile", "Settings"] });
-			await expectAdminPages(page, { has: [], lacks: ["Reconcile", "Settings"] });
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Bank", "Settings"] });
+			await expectAdminPages(page, { has: [], lacks: ["Bank", "Settings"] });
 		},
 	);
 
 	test(
-		"#0032 on a phone the admin is offered Reconcile (in the menu, or on the Account page) and the member is not",
+		"#0032 on a phone the admin is offered Bank (in the menu, or on the Account page) and the member is not",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await openAs(page, "admin", "/spend");
 			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"] });
-			await expectAdminPages(page, { has: ["Reconcile"] });
+			await expectAdminPages(page, { has: ["Bank"] });
 			await openAs(page, "member", "/spend");
-			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Reconcile"] });
-			await expectAdminPages(page, { has: [], lacks: ["Reconcile"] });
+			await expectMenu(page, { has: ["Dashboard", "Can I spend this?"], lacks: ["Bank"] });
+			await expectAdminPages(page, { has: [], lacks: ["Bank"] });
 		},
 	);
 
