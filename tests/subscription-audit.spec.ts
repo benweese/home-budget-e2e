@@ -1,5 +1,6 @@
 import { expectNoA11yViolations } from "@benweese/playwright-test-commons";
 import { expect, test } from "@playwright/test";
+import { askBob, askSuggested, bobDock } from "./support/bob";
 import { outWithWord } from "./support/money";
 import { PEOPLE, openAs, type Who } from "./support/people";
 
@@ -29,9 +30,8 @@ test.describe("Ask Bob: subscriptions", () => {
 		test(`#0625 the suggested question answers ${name} with the cost, each subscription and what went up`, async ({
 			page,
 		}) => {
-			await openAs(page, who, "/bob", SUBS);
-			await page.getByRole("button", { name: "What subscriptions do we pay for?" }).click();
-			const answer = page.getByRole("log");
+			await openAs(page, who, "/spend", SUBS);
+			const answer = await askSuggested(page, "What subscriptions do we pay for?");
 			await expect(answer.getByText(COST, { exact: true })).toBeVisible();
 			await expect(answer.getByText(RISE, { exact: true })).toBeVisible();
 			for (const line of LINES) await expect(answer.getByText(line, { exact: true })).toBeVisible();
@@ -39,10 +39,8 @@ test.describe("Ask Bob: subscriptions", () => {
 
 		for (const wording of ["how much do we spend on subscriptions", "Did any subscription go up?"]) {
 			test(`#0626 typing "${wording}" gives ${name} the same answer`, async ({ page }) => {
-				await openAs(page, who, "/bob", SUBS);
-				await page.getByRole("textbox", { name: "Your question" }).fill(wording);
-				await page.getByRole("button", { name: "Ask Bob", exact: true }).click();
-				const answer = page.getByRole("log");
+				await openAs(page, who, "/spend", SUBS);
+				const answer = await askBob(page, wording);
 				await expect(answer.getByText(COST, { exact: true })).toBeVisible();
 				await expect(answer.getByText(RISE, { exact: true })).toBeVisible();
 			});
@@ -51,16 +49,15 @@ test.describe("Ask Bob: subscriptions", () => {
 
 	test("#0627 with no subscriptions Bob says so, in plain words", async ({ page }) => {
 		// The demo's own list has one subscription (the Gargoyle Gazette), so this asks for the empty Recurring list.
-		await openAs(page, "member", "/bob", "&recurring=empty");
-		await page.getByRole("button", { name: "What subscriptions do we pay for?" }).click();
-		await expect(
-			page.getByRole("log").getByText("No subscriptions are running.", { exact: true }),
-		).toBeVisible();
+		await openAs(page, "member", "/spend", "&recurring=empty");
+		const answer = await askSuggested(page, "What subscriptions do we pay for?");
+		await expect(answer.getByText("No subscriptions are running.", { exact: true })).toBeVisible();
 	});
 
 	test("#0628 the question is offered as a button of at least 44 pixels", async ({ page }) => {
-		await openAs(page, "member", "/bob");
-		const chip = page.getByRole("button", { name: "What subscriptions do we pay for?" });
+		await openAs(page, "member", "/spend");
+		await bobDock(page).locator("summary", { hasText: "Suggested questions" }).click();
+		const chip = bobDock(page).getByRole("button", { name: "What subscriptions do we pay for?" });
 		await expect(chip).toBeVisible();
 		const box = await chip.boundingBox();
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { askBob, askSuggested, bobDock } from "./support/bob";
 import { PEOPLE, openAs, type Who } from "./support/people";
 
 // Ask Bob's week-ahead question in the demo (the Addams household, seed Thursday Dec 3): answered from the forecast's facts with
@@ -22,26 +23,24 @@ test.describe("Ask Bob: the week ahead", () => {
 		test(`#0493 the suggested question answers ${name} with the week's bills and lowest balance`, async ({
 			page,
 		}) => {
-			await openAs(page, who, "/bob");
-			await page.getByRole("button", { name: "What's coming up this week?" }).click();
-			const answer = page.getByRole("log");
+			await openAs(page, who, "/spend");
+			const answer = await askSuggested(page, "What's coming up this week?");
 			await expect(answer.getByText(FIRST_LINE, { exact: true })).toBeVisible();
 			for (const line of BILL_LINES) await expect(answer.getByText(line, { exact: true })).toBeVisible();
 		});
 
 		test(`#0494 typing "any bills this week?" gives ${name} the same answer`, async ({ page }) => {
-			await openAs(page, who, "/bob");
-			await page.getByRole("textbox", { name: "Your question" }).fill("any bills this week?");
-			await page.getByRole("button", { name: "Ask Bob", exact: true }).click();
-			const answer = page.getByRole("log");
+			await openAs(page, who, "/spend");
+			const answer = await askBob(page, "any bills this week?");
 			await expect(answer.getByText(FIRST_LINE, { exact: true })).toBeVisible();
 			await expect(answer.getByText(BILL_LINES[0] ?? "", { exact: true })).toBeVisible();
 		});
 	}
 
 	test("#0495 the question is offered as a button of at least 44 pixels", async ({ page }) => {
-		await openAs(page, "member", "/bob");
-		const chip = page.getByRole("button", { name: "What's coming up this week?" });
+		await openAs(page, "member", "/spend");
+		await bobDock(page).locator("summary", { hasText: "Suggested questions" }).click();
+		const chip = bobDock(page).getByRole("button", { name: "What's coming up this week?" });
 		await expect(chip).toBeVisible();
 		const box = await chip.boundingBox();
 		expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

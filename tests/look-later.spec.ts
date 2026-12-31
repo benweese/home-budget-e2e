@@ -13,7 +13,7 @@ import {
 } from "./support/flags";
 import { closeMenuPanel, openMenu, menuLink } from "./support/menu";
 
-// "Look at this later": a hand-set mark on a Lynx Ledger line, made in its Edit form, that shows in the Flags card and under the
+// "Look at this later": a hand-set mark on a Lynx Ledger line, made in its Edit form, that shows in the To do card and under the
 // line for both people. The demo starts with one mark, Morticia's on Nevermore Pharmacy (Wed Dec 2, $34.80). Every page load
 // starts the demo over, so a page load is never used between a press and its check: the Dashboard is reached through the menu.
 
@@ -73,7 +73,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: "@flags" }
 		await expect(page.getByLabel("Status")).toHaveValue("charged");
 	});
 
-	test("#0285 a marked line shows its flag under the line, and the Flags card lists it", async ({ page }) => {
+	test("#0285 a marked line shows its flag under the line, and the To do card lists it", async ({ page }) => {
 		await openLurch(page);
 		await markButton(page, "Lurch Hardware").click();
 		await expect(unmarkButton(page, "Lurch Hardware")).toBeVisible();
@@ -86,7 +86,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: "@flags" }
 		await expect(card.getByText("Gomez marked Lurch Hardware to look at later.")).toBeVisible();
 	});
 
-	test("#0286 the other person sees a mark, and the line it is on, in the Ledger and in the Flags card", async ({
+	test("#0286 the other person sees a mark, and the line it is on, in the Ledger and in the To do card", async ({
 		page,
 	}) => {
 		// The demo's own mark is Morticia's on Nevermore Pharmacy: Gomez sees it, and so does she.
@@ -97,7 +97,7 @@ test.describe("look at this later: a hand-set mark on a line", { tag: "@flags" }
 			await expect(page.getByText(LOOK_LATER_CHIP)).toBeVisible();
 			await page.getByText(LOOK_LATER_CHIP).click();
 			await expect(page.getByText(reason)).toBeVisible();
-			// The same mark in the Flags card (reached through the menu: a page load would start the demo over).
+			// The same mark in the To do card (reached through the menu: a page load would start the demo over).
 			await toDashboard(page);
 			const card = flagsCard(page);
 			await expect(card.getByText(reason)).toBeVisible();

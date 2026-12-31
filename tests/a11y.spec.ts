@@ -17,6 +17,8 @@ const GALLERY_SECTION = "section.gallery-section";
 const BATCH_NODES = 20_000;
 /** How many tests share the gallery scan. A part with no batch left (the gallery shrank) just passes. */
 const GALLERY_PARTS = 4;
+/** A slow runner can take over two minutes to draw it. Leaves time to scan inside the test's own limit. */
+const GALLERY_DRAW_MS = 240_000;
 
 /**
  * Opens the whole gallery and waits for it to be drawn: its script arrives after the page does (in an app that fetches
@@ -24,7 +26,7 @@ const GALLERY_PARTS = 4;
  */
 async function openGallery(page: Page): Promise<void> {
 	await page.goto("/gallery");
-	await expect(page.locator(GALLERY_SECTION).first()).toBeAttached({ timeout: 120_000 });
+	await expect(page.locator(GALLERY_SECTION).first()).toBeAttached({ timeout: GALLERY_DRAW_MS });
 }
 
 /** The sections' label ids, in page order, split into batches that each hold about `BATCH_NODES` nodes (a big one alone). */
@@ -382,6 +384,29 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
+	test("#5617 no automated violations on the plan's pulls and the agency boxes, with their mistakes", async ({
+		page,
+	}) => {
+		await page.goto("/debts?as=admin&debts=plan");
+		await page.getByRole("button", { name: "Change plan", exact: true }).click();
+		await page
+			.getByLabel("First pull from checking", { exact: true })
+			.selectOption({ label: "Add it for me" });
+		await page
+			.getByLabel("Second pull from checking", { exact: true })
+			.selectOption({ label: "Electric (Fester's light bulbs)" });
+		await page.getByRole("button", { name: "Save the changes" }).click();
+		await expect(page.getByLabel("Amount of the first pull", { exact: true })).toBeFocused();
+		await expectNoA11yViolations(page);
+		await page.goto("/debts?as=admin&debts=list");
+		await page.getByRole("button", { name: "Add a debt", exact: true }).click();
+		await page.getByRole("checkbox", { name: "A debt management agency handles this one" }).check();
+		await page.getByLabel("Last 4 digits at the bank (optional)").fill("12");
+		await page.getByRole("button", { name: "Save the debt" }).click();
+		await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
+		await expectNoA11yViolations(page);
+	});
+
 	test("#0727 no automated violations on the Account page's avatar picker: as it opens, with a picture ready, and with a refused file", async ({
 		page,
 	}) => {
@@ -401,14 +426,14 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 		await expectNoA11yViolations(page);
 	});
 
-	test("#0071 no automated violations on Reconcile", { tag: "@desktop-only" }, async ({ page }) => {
+	test("#0071 no automated violations on Bank", { tag: "@desktop-only" }, async ({ page }) => {
 		await page.goto("/reconcile?as=admin");
 		await expect(page.getByText("3 items need you.")).toBeVisible();
 		await expectNoA11yViolations(page);
 	});
 
 	test(
-		"#0181 no automated violations on Reconcile on a phone, with a failed pull",
+		"#0181 no automated violations on Bank on a phone, with a failed pull",
 		{
 			tag: "@iphone-only",
 		},
@@ -424,22 +449,25 @@ test.describe("accessibility", { tag: "@a11y" }, () => {
 	);
 
 	test(
-		"#0250 no automated violations on Reconcile while Undo asks, and with the Activity list",
+		"#0250 no automated violations on Bank while Undo asks, and with the Activity list",
 		{ tag: "@desktop-only" },
 		async ({ page }) => {
 			await page.goto("/reconcile?as=admin");
+			await page.locator("details.rec-undo summary").click();
 			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
 			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
+			await page.locator("details.rec-activity-fold summary").click();
 			await expect(page.getByText("Showing 25 of 32 changes.")).toBeVisible();
 			await expectNoA11yViolations(page);
 		},
 	);
 
 	test(
-		"#0251 no automated violations on Reconcile on a phone, with Undo asking and the Activity list open",
+		"#0251 no automated violations on Bank on a phone, with Undo asking and the Activity list open",
 		{ tag: "@iphone-only" },
 		async ({ page }) => {
 			await page.goto("/reconcile?as=admin");
+			await page.locator("details.rec-undo summary").click();
 			await page.getByRole("button", { name: "Undo the last reconcile" }).click();
 			await expect(page.getByRole("group", { name: "Undo the last reconcile?" })).toBeVisible();
 			await page.locator("details.rec-activity-fold summary").click();

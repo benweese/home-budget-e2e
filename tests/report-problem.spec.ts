@@ -43,7 +43,7 @@ test.describe("report a problem", () => {
 				.getByRole("link")
 				.filter({ hasNotText: /^(Household setup|Monthly recap|Spending breakdown|Retirement)$/ }),
 		).toHaveText([
-			"Reconcile",
+			"Bank",
 			"Aliases",
 			"Merchant cleanup",
 			"Cards",

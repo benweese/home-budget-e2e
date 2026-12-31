@@ -16,21 +16,18 @@ import { openAs } from "./support/people";
  */
 const PAGES = [
 	"Can I spend this?",
-	// The Dashboard link may carry the count of open flags ("Dashboard, 7 flags" for a screen reader, then the digits).
+	// The Dashboard link may carry the to-do count ("Dashboard, 7 to do" for a screen reader, then the digits).
 	// A fixed pattern over the link's own text, never input.
 	// eslint-disable-next-line security/detect-unsafe-regex
 	/^Dashboard(, \d.*)?$/,
 	"The Lynx Ledger",
 	"Envelopes",
-	// The count of what is due follows the hub's words once something is.
-	// eslint-disable-next-line security/detect-unsafe-regex
-	/^Bills and dates(, \d.*)?$/,
+	"Bills and dates",
 	"Goals",
 	"Reports",
-	"Ask Bob",
 ] as const;
 
-const MANAGE = ["Reconcile", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
+const MANAGE = ["Bank", "Aliases", "Cards", "Tags", "Recurring", "Money movements"] as const;
 
 test.describe("the flat sidebar and the Account page", { tag: "@login" }, () => {
 	test("#0198 the sidebar is one flat list of pages in order, the same for both people, with no groups and no Manage link", async ({
@@ -49,9 +46,9 @@ test.describe("the flat sidebar and the Account page", { tag: "@login" }, () => 
 				"aria-current",
 				"page",
 			);
-			// Nothing to fold: no group buttons, and no Manage (or Reconcile, Settings) link in the list.
+			// Nothing to fold: no group buttons, and no Manage (or Bank, Settings) link in the list.
 			await expect(nav.locator("summary, details")).toHaveCount(0);
-			for (const name of ["Manage", "Reconcile", "Aliases", "Settings"])
+			for (const name of ["Manage", "Bank", "Aliases", "Settings"])
 				await expect(nav.getByRole("link", { name, exact: true })).toHaveCount(0);
 		}
 	});
