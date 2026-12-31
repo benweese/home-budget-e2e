@@ -160,10 +160,34 @@ test.describe("the Retirement page", () => {
 		expect(await sideways()).toBe(0);
 	});
 
+	test("#5335 the bank's own deposits stand in for the typed figures, with the percents and salary", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		const gomez = part(page, "Gomez");
+		await expect(gomez).toContainText("$1,200.00 a month, by the bank's deposits");
+		await expect(gomez).toContainText("Own percent of pay");
+		await expect(gomez).toContainText("$180,000.00 a year");
+		await expect(gomez.getByText("Employer match").first()).toBeHidden();
+		await gomez.getByText("Latest lines from the bank (6), Sample 401(k)").click();
+		await expect(gomez.getByText("Employer match").first()).toBeVisible();
+		await expect(gomez.getByText("Counted as a deposit").first()).toBeVisible();
+	});
+
+	test("#5336 a Member is shown the figure, not the salary or a bank line", async ({ page }) => {
+		await open(page, "member");
+		await expect(part(page, "Gomez")).toContainText("by the bank's deposits");
+		await expect(page.getByRole("main")).not.toContainText("$180,000.00 a year");
+		await expect(page.getByRole("main")).not.toContainText("Latest lines from the bank");
+	});
+
 	test(
 		"#5209 no automated violations on the Retirement page: the admin's, a Member's, nothing entered, a form with mistakes",
 		{ tag: ["@a11y"] },
 		async ({ page }) => {
+			await open(page, "admin");
+			await page.getByText("Latest lines from the bank (6), Sample 401(k)").click();
+			await expectNoA11yViolations(page);
 			await open(page, "admin", "&retirement=over");
 			await expectNoA11yViolations(page);
 			await button(page, "Add an account for Gomez").click();
