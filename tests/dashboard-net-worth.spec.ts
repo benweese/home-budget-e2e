@@ -15,8 +15,8 @@ const open = async (page: Page, who: "admin" | "member"): Promise<void> => {
 
 test.describe("dashboard Net worth card", { tag: ["@dashboard"] }, () => {
 	for (const [id, who] of [
-		["#5600", "admin"],
-		["#5601", "member"],
+		["#5618", "admin"],
+		["#5619", "member"],
 	] as const) {
 		test(`${id} the ${who} sees what is owned less what is owed, and how it moved`, async ({ page }) => {
 			await open(page, who);
@@ -27,17 +27,18 @@ test.describe("dashboard Net worth card", { tag: ["@dashboard"] }, () => {
 			await expect(card(page)).toContainText(/Change since [A-Z][a-z]{2} \d{1,2}:/);
 			const points = card(page).getByRole("listitem");
 			await expect(points.last()).toContainText("Today");
-			await expect(points.last()).toContainText("$");
+			await expect(points.last()).toContainText(/\$\d/);
 			await expect(points.first()).not.toContainText("Today");
 		});
 	}
 
-	test("#5602 it can be hidden and added back like any card", async ({ page }) => {
+	test("#5620 it can be hidden and added back like any card", async ({ page }) => {
 		await open(page, "admin");
 		await page.getByRole("button", { name: "Edit dashboard" }).click();
 		await page.getByRole("button", { name: "Hide Net worth" }).click();
 		await expect(card(page)).toHaveCount(0);
 		await page.getByRole("button", { name: "Add Net worth" }).click();
 		await expect(card(page).getByRole("heading", { level: 2 })).toHaveText("Net worth");
+		await expect(card(page).getByRole("heading", { level: 3, name: "Over time" })).toBeVisible();
 	});
 });
