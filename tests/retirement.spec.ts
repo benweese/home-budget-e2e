@@ -96,7 +96,8 @@ test.describe("the Retirement page", () => {
 
 		await button(page, "Add an account for Gomez").click();
 		await page.getByLabel("Account name").fill("Test 401(k)");
-		await page.getByLabel("Own contribution a month").fill("500");
+		await page.getByLabel("Own percent of pay").fill("6");
+		await page.getByLabel("Salary, a year, before tax").fill("100000");
 		await page.getByLabel("Balance now (optional)").fill("100000");
 		await save(page);
 		await expect(heading(page, "Test 401(k)", 4)).toBeVisible();
@@ -160,13 +161,13 @@ test.describe("the Retirement page", () => {
 		expect(await sideways()).toBe(0);
 	});
 
-	test("#5335 the bank's own deposits stand in for the typed figures, with the percents and salary", async ({
+	test("#5335 the bank's own deposits stand in for the figures from pay, with the percents and salary", async ({
 		page,
 	}) => {
 		await open(page, "admin");
 		const gomez = part(page, "Gomez");
 		await expect(gomez).toContainText("$1,200.00 a month, by the bank's deposits");
-		await expect(gomez).toContainText("Own percent of pay");
+		await expect(gomez).toContainText("6% of pay");
 		await expect(gomez).toContainText("$180,000.00 a year");
 		await expect(gomez.getByText("Employer match").first()).toBeHidden();
 		await gomez.getByText("Latest lines from the bank (6), Sample 401(k)").click();
@@ -179,6 +180,25 @@ test.describe("the Retirement page", () => {
 		await expect(part(page, "Gomez")).toContainText("by the bank's deposits");
 		await expect(page.getByRole("main")).not.toContainText("$180,000.00 a year");
 		await expect(page.getByRole("main")).not.toContainText("Latest lines from the bank");
+	});
+
+	test("#5621 a 401(k)'s monthly money comes from the percents of pay, once the salary is in", async ({
+		page,
+	}) => {
+		await open(page, "admin");
+		await button(page, "Add an account for Morticia").click();
+		await page.getByLabel("Account name").fill("Test 401(k)");
+		await page.getByLabel("Own percent of pay").fill("9");
+		await page.getByLabel("Company percent of pay").fill("3");
+		await save(page);
+		const card = page.getByRole("listitem").filter({ has: heading(page, "Test 401(k)", 4) });
+		await expect(card).toContainText("the salary isn't entered");
+		await expect(card).not.toContainText("$0.00");
+		await button(page, "Change Test 401(k)").click();
+		await page.getByLabel("Salary, a year, before tax").fill("100000");
+		await save(page);
+		await expect(card).toContainText("9% of pay, $750.00 a month");
+		await expect(card).toContainText("3% of pay, $250.00 a month");
 	});
 
 	test(
